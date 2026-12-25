@@ -146,19 +146,20 @@
         <section class="card card-pad expediente-ancho" aria-labelledby="t-mas">
             <h2 id="t-mas" class="bloque-titulo">Notas y estado de cuenta</h2>
             <div class="accesos">
-                @if (Route::has('boletines.index'))
-                    <a href="{{ route('boletines.index', ['alumno' => $alumno->id]) }}" class="acceso-rapido pressable">
+                @php($ultimaMatricula = $matriculas->first())
+                @if (Route::has('boletines.show') && $ultimaMatricula)
+                    <a href="{{ route('boletines.show', $ultimaMatricula) }}" class="acceso-rapido pressable">
                         <strong>Boletín de notas</strong><span class="td-sub">Notas por corte y nota final</span><span aria-hidden="true">›</span>
                     </a>
                 @else
-                    <div class="acceso-rapido is-off"><strong>Boletín de notas</strong><span class="td-sub">Disponible cuando se active el módulo de notas</span></div>
+                    <div class="acceso-rapido is-off"><strong>Boletín de notas</strong><span class="td-sub">Aparece cuando tenga una matrícula</span></div>
                 @endif
-                @if (Route::has('cuentas.index'))
-                    <a href="{{ route('cuentas.index', ['alumno' => $alumno->id]) }}" class="acceso-rapido pressable">
+                @if (Route::has('cuentas.alumno'))
+                    <a href="{{ route('cuentas.alumno', $alumno) }}" class="acceso-rapido pressable">
                         <strong>Estado de cuenta</strong><span class="td-sub">Cargos, pagos y saldo</span><span aria-hidden="true">›</span>
                     </a>
                 @else
-                    <div class="acceso-rapido is-off"><strong>Estado de cuenta</strong><span class="td-sub">Disponible cuando se active el módulo de cobros</span></div>
+                    <div class="acceso-rapido is-off"><strong>Estado de cuenta</strong><span class="td-sub">No disponible</span></div>
                 @endif
             </div>
         </section>

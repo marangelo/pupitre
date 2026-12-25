@@ -128,7 +128,7 @@ class MatriculaController extends Controller
         return view('matricula.matriculas.show', [
             'matricula' => $matricula,
             'secciones' => $this->cupos->delAnio($matricula->periodo_id),
-            'rutaCobros' => Route::has('cuentas.index') ? route('cuentas.index', ['alumno' => $matricula->alumno_id]) : null,
+            'rutaCobros' => Route::has('cuentas.alumno') ? route('cuentas.alumno', $matricula->alumno_id) : null,
             'rutaAlumno' => Route::has('alumnos.show') ? route('alumnos.show', $matricula->alumno_id) : null,
         ]);
     }
