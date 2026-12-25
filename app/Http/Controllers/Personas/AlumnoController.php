@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Personas\AlumnoRequest;
 use App\Models\Alumno;
 use App\Models\Matricula;
-use App\Servicios\Personas\PeriodoEnCurso;
+use App\Servicios\Academico\PeriodoActual;
 use App\Support\Listado;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -34,7 +34,7 @@ class AlumnoController extends Controller
 
     private const DISCO = 'local';
 
-    public function __construct(private readonly PeriodoEnCurso $periodoEnCurso) {}
+    public function __construct(private readonly PeriodoActual $periodoActual) {}
 
     public function index(Request $request)
     {
@@ -96,7 +96,7 @@ class AlumnoController extends Controller
         return view('personas.alumnos.show', [
             'alumno' => $alumno,
             'matriculas' => $matriculas,
-            'periodo' => $this->periodoEnCurso->obtener(),
+            'periodo' => $this->periodoActual->obtener(),
         ]);
     }
 
@@ -186,7 +186,7 @@ class AlumnoController extends Controller
     private function listado(Request $request): array
     {
         $l = Listado::desde($request, self::FILTROS, self::ORDENES);
-        $periodo = $this->periodoEnCurso->obtener();
+        $periodo = $this->periodoActual->obtener();
 
         $base = Alumno::query()->when($l->q !== '', fn (Builder $b) => $b->where(fn (Builder $w) => $this->filtroTexto($w, $l->q)));
 

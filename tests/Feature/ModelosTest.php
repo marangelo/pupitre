@@ -113,13 +113,13 @@ class ModelosTest extends TestCase
         $this->assertTrue($actual->docente->asignaciones->contains($actual));
         $this->assertTrue($actual->materia->asignaciones->contains($actual));
         $this->assertSame(2, $seccion->asignaciones()->count());
-        $this->assertEquals([$actual->id], $seccion->asignaciones()->vigentes()->pluck('id')->all());
+        $this->assertEquals([$actual->id], $seccion->asignaciones()->vigentes($actual->fecha_inicio)->pluck('id')->all());
         $this->assertEquals([$vieja->id], $seccion->asignaciones()->vigentes($vieja->fecha_inicio)->pluck('id')->all());
 
         $guia = SeccionGuia::factory()->for($seccion)->create();
         $this->assertTrue($guia->seccion->guias->contains($guia));
         $this->assertTrue($guia->docente->guias->contains($guia));
-        $this->assertTrue(SeccionGuia::vigentes()->whereKey($guia->id)->exists());
+        $this->assertTrue(SeccionGuia::vigentes($guia->fecha_inicio)->whereKey($guia->id)->exists());
     }
 
     public function test_notas(): void
