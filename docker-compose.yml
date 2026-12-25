@@ -1,7 +1,6 @@
-version: "3"
-
-# App ACM (PHP 8.4 + Nginx). La base de datos es el MySQL de WAMP en el equipo anfitrión:
-# dentro del contenedor se llega a él como host.docker.internal (ver DB_HOST en .env).
+# App ACM (PHP 8.4 + Nginx) y MySQL 8.4.
+# Usuario, clave y base salen del .env (DB_USERNAME, DB_PASSWORD, DB_DATABASE).
+# La primera vez que arranca, MySQL crea la base y corre db/db_colegio_mysql57.sql.
 services:
   acm:
     container_name: cn_acm
@@ -12,6 +11,8 @@ services:
       - "./default.tmpl:/kool/default.tmpl"
     ports:
       - "8188:80"
+    depends_on:
+      - mysql
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
@@ -28,3 +29,22 @@ services:
       - NGINX_FASTCGI_READ_TIMEOUT=60s
       - NGINX_FASTCGI_BUFFERS=8 8k
       - NGINX_FASTCGI_BUFFER_SIZE=16k
+
+  mysql:
+    container_name: cn_acm_mysql
+    image: mysql:8.4
+    restart: always
+    ports:
+      # 3306 y 3307 los usa WAMP. Desde Windows: 127.0.0.1:3308
+      - "3308:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD}
+      - MYSQL_DATABASE=${DB_DATABASE:-db_acm}
+      - TZ=America/Managua
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - "acm_mysql:/var/lib/mysql"
+      - "./db/db_colegio_mysql57.sql:/docker-entrypoint-initdb.d/01-colegio.sql:ro"
+
+volumes:
+  acm_mysql:

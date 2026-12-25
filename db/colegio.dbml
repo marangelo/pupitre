@@ -1,0 +1,644 @@
+// Base de datos: colegio pequeño
+// Versión 14: estructura académica, matrícula, pagos, notas y usuarios
+
+Project colegio {
+  database_type: 'MySQL'
+  Note: 'Control de matrícula, secciones, materias, pagos, notas y accesos'
+}
+
+// ---------- Listas de valores ----------
+
+Enum sexo {
+  femenino
+  masculino
+}
+
+Enum estado_matricula {
+  pendiente
+  activa
+  retirada
+  finalizada
+}
+
+Enum tipo_ingreso {
+  nuevo [note: 'Primera vez en el colegio']
+  continuidad [note: 'Estuvo el periodo anterior y sigue']
+  reingreso [note: 'Se había retirado y regresa']
+  traslado [note: 'Viene de otro colegio']
+}
+
+Enum tipo_concepto {
+  matricula
+  papeleria
+  mensualidad
+  actividad [note: 'Paseos, marchas patrias, etc.']
+  otro
+}
+
+Enum metodo_pago {
+  efectivo
+  transferencia
+  deposito
+  tarjeta
+}
+
+Enum rol_usuario {
+  administrador [note: 'Configura todo: matrículas, secciones, asignaciones, precios y usuarios']
+  docente [note: 'Ingresa notas solo de las secciones y materias que tiene asignadas']
+  caja [note: 'Registra pagos y consulta saldos']
+  encargado [note: 'Padre, madre o tutor: solo consulta la información de sus hijos']
+}
+
+// ---------- Estructura académica ----------
+
+Table periodos_lectivos {
+  id integer [pk, increment]
+  nombre varchar(50) [not null, unique, note: 'Ej.: 2027']
+  fecha_inicio date [not null]
+  fecha_fin date [not null]
+  nota_minima decimal(5,2) [not null, default: 60, note: 'Nota para aprobar']
+}
+
+Table grados {
+  id integer [pk, increment]
+  nombre varchar(50) [not null, unique, note: 'Ej.: Primero']
+  orden integer [not null, unique, note: 'Para ordenar y promover al grado siguiente']
+}
+
+Table secciones {
+  id integer [pk, increment]
+  grado_id integer [not null]
+  periodo_id integer [not null]
+  nombre varchar(10) [not null, note: 'Ej.: A, B']
+  cupo_maximo integer [not null, default: 30]
+
+  indexes {
+    (grado_id, periodo_id, nombre) [unique]
+    (id, periodo_id) [unique, note: 'Requerido por la referencia desde matriculas']
+  }
+}
+
+Table materias {
+  id integer [pk, increment]
+  codigo varchar(20) [not null, unique]
+  nombre varchar(100) [not null]
+  escala_id integer [not null, note: 'Escala con la que se obtiene su nota cualitativa']
+  orden_boletin integer [not null, note: 'Posición en el boletín']
+}
+
+Table grado_materias {
+  grado_id integer [not null]
+  materia_id integer [not null]
+
+  indexes {
+    (grado_id, materia_id) [pk]
+  }
+
+  Note: 'Plan de estudio: qué materias lleva cada grado'
+}
+
+// ---------- Personas ----------
+
+Table alumnos {
+  id integer [pk, increment]
+  codigo varchar(20) [not null, unique, note: 'Código interno del colegio']
+  documento varchar(30) [unique, note: 'Documento de identidad o partida de nacimiento. Ayuda a no registrar dos veces al mismo alumno']
+  nombres varchar(100) [not null]
+  apellidos varchar(100) [not null]
+  fecha_nacimiento date [not null]
+  sexo sexo [not null]
+  direccion varchar(255)
+  foto_ruta varchar(255) [note: 'Ruta o enlace de la foto; la imagen se guarda fuera de la base']
+  activo boolean [not null, default: true]
+  creado_en timestamp [not null, default: `now()`]
+
+  indexes {
+    (apellidos, nombres)
+  }
+}
+
+Table encargados {
+  id integer [pk, increment]
+  documento varchar(30) [unique, note: 'Documento de identidad']
+  nombres varchar(100) [not null]
+  apellidos varchar(100) [not null]
+  telefono varchar(20) [not null]
+  correo varchar(150)
+}
+
+Table alumno_encargados {
+  alumno_id integer [not null]
+  encargado_id integer [not null]
+  parentesco varchar(30) [not null, note: 'Ej.: madre, padre, abuelo']
+  es_principal boolean [not null, default: false]
+  acceso_en_linea boolean [not null, default: true, note: 'Si puede consultar en línea la información de este alumno']
+
+  indexes {
+    (alumno_id, encargado_id) [pk]
+  }
+
+  Note: 'Permite hermanos con el mismo encargado y varios encargados por alumno'
+}
+
+Table docentes {
+  id integer [pk, increment]
+  documento varchar(30) [not null, unique]
+  nombres varchar(100) [not null]
+  apellidos varchar(100) [not null]
+  fecha_nacimiento date
+  sexo sexo
+  direccion varchar(255)
+  telefono varchar(20)
+  correo varchar(150) [unique]
+  foto_ruta varchar(255) [note: 'Ruta o enlace de la foto; la imagen se guarda fuera de la base']
+  especialidad varchar(100) [note: 'Título o especialidad']
+  fecha_ingreso date [note: 'Cuándo empezó en el colegio']
+  fecha_salida date [note: 'Vacío = sigue en el colegio']
+  contacto_emergencia varchar(150) [note: 'Nombre de la persona a llamar']
+  telefono_emergencia varchar(20)
+  activo boolean [not null, default: true]
+
+  checks {
+    `fecha_salida IS NULL OR fecha_ingreso IS NULL OR fecha_salida >= fecha_ingreso` [name: 'chk_docente_fechas']
+  }
+}
+
+// ---------- Operación ----------
+
+Table matriculas {
+  id integer [pk, increment]
+  alumno_id integer [not null]
+  seccion_id integer [not null]
+  periodo_id integer [not null]
+  fecha_matricula date [not null, default: `current_date`]
+  tipo tipo_ingreso [not null, default: 'nuevo']
+  estado estado_matricula [not null, default: 'pendiente']
+  colegio_procedencia varchar(150) [note: 'Para traslados: de qué colegio viene']
+  fecha_retiro date [note: 'Solo si se retiró durante el año']
+  motivo_retiro varchar(150)
+  observaciones text
+
+  indexes {
+    (alumno_id, periodo_id) [unique, note: 'Una sola matrícula por alumno en cada periodo']
+    seccion_id
+  }
+
+  checks {
+    `fecha_retiro IS NULL OR fecha_retiro >= fecha_matricula` [name: 'chk_matricula_retiro']
+  }
+
+  Note: 'Registra el ingreso del alumno a una sección en un periodo'
+}
+
+Table asignaciones {
+  id integer [pk, increment]
+  seccion_id integer [not null]
+  materia_id integer [not null]
+  docente_id integer [not null]
+  fecha_inicio date [not null, note: 'Primer día en que imparte la materia']
+  fecha_fin date [note: 'Último día en que la imparte. Vacío = docente actual']
+  motivo_fin varchar(100) [note: 'Ej.: retiro voluntario, licencia, cambio de sección']
+
+  indexes {
+    (seccion_id, materia_id, fecha_inicio) [unique]
+    docente_id
+  }
+
+  checks {
+    `fecha_fin IS NULL OR fecha_fin >= fecha_inicio` [name: 'chk_asignacion_fechas']
+  }
+
+  Note: 'Historial de qué docente imparte cada materia en cada sección. Regla: un solo docente a la vez por materia y sección'
+}
+
+Table seccion_guias {
+  id integer [pk, increment]
+  seccion_id integer [not null]
+  docente_id integer [not null]
+  fecha_inicio date [not null]
+  fecha_fin date [note: 'Vacío = docente guía actual']
+  motivo_fin varchar(100) [note: 'Ej.: retiro voluntario, licencia, cambio de sección']
+
+  indexes {
+    (seccion_id, fecha_inicio) [unique]
+    docente_id
+  }
+
+  checks {
+    `fecha_fin IS NULL OR fecha_fin >= fecha_inicio` [name: 'chk_guia_fechas']
+  }
+
+  Note: 'Historial del docente guía de cada sección. Regla: un solo guía a la vez por sección'
+}
+
+// ---------- Notas ----------
+// Año (periodo) > 2 semestres > 2 cortes cada uno > acumulativo + examen
+
+Table semestres {
+  id integer [pk, increment]
+  periodo_id integer [not null]
+  numero integer [not null, note: '1 o 2']
+  fecha_inicio date [not null]
+  fecha_fin date [not null]
+
+  indexes {
+    (periodo_id, numero) [unique]
+  }
+
+  checks {
+    `fecha_fin >= fecha_inicio` [name: 'chk_semestre_fechas']
+  }
+
+  Note: 'Nota del semestre = promedio de sus 2 cortes. Nota final = promedio de los 4 cortes, redondeado solo al final. Se calculan, no se guardan'
+}
+
+Table cortes {
+  id integer [pk, increment]
+  semestre_id integer [not null]
+  numero integer [not null, note: 'De 1 a 4, como en el boletín']
+  fecha_inicio date [not null]
+  fecha_fin date [not null]
+  cerrado boolean [not null, default: false, note: 'Si está cerrado, el docente ya no puede cambiar notas']
+
+  indexes {
+    (semestre_id, numero) [unique]
+  }
+
+  checks {
+    `fecha_fin >= fecha_inicio` [name: 'chk_corte_fechas']
+  }
+}
+
+Table componentes_nota {
+  id integer [pk, increment]
+  periodo_id integer [not null]
+  nombre varchar(50) [not null, note: 'Ej.: Acumulativo, Examen']
+  porcentaje decimal(5,2) [not null, note: 'Ej.: 70 y 30']
+
+  indexes {
+    (periodo_id, nombre) [unique]
+  }
+
+  checks {
+    `porcentaje > 0 AND porcentaje <= 100` [name: 'chk_componente_porcentaje']
+  }
+
+  Note: 'Cuánto vale cada parte de la nota de un corte. Se define por año. Regla: los porcentajes de un mismo año deben sumar 100'
+}
+
+Table evaluaciones {
+  id integer [pk, increment]
+  seccion_id integer [not null]
+  materia_id integer [not null]
+  corte_id integer [not null]
+  componente_id integer [not null, note: 'Indica si suma al acumulativo o al examen']
+  nombre varchar(100) [not null, note: 'Ej.: Tarea 1, Exposición, Examen']
+  fecha date
+  puntaje_maximo decimal(5,2) [not null, note: 'Ej.: tarea de 10 puntos']
+  creado_por integer [not null, note: 'Usuario que la creó']
+
+  indexes {
+    (seccion_id, materia_id, corte_id, nombre) [unique]
+  }
+
+  checks {
+    `puntaje_maximo > 0` [name: 'chk_evaluacion_puntaje']
+  }
+
+  Note: 'Tareas, asignaciones y exámenes que crea el docente. Reglas: solo si tiene la asignación vigente de esa sección y materia; sección, corte y componente deben ser del mismo año'
+}
+
+Table calificaciones {
+  id integer [pk, increment]
+  evaluacion_id integer [not null]
+  matricula_id integer [not null, note: 'Identifica al alumno y el año']
+  puntos decimal(5,2) [not null]
+  observacion varchar(255)
+  registrado_por integer [not null, note: 'Usuario que ingresó la nota']
+  registrado_en timestamp [not null, default: `now()`]
+  modificado_por integer [note: 'Último usuario que la cambió']
+  modificado_en timestamp
+
+  indexes {
+    (evaluacion_id, matricula_id) [unique]
+    matricula_id
+  }
+
+  checks {
+    `puntos >= 0` [name: 'chk_calificacion_puntos']
+  }
+
+  Note: 'Puntos de cada alumno en cada evaluación. Nota del corte = suma, por componente, de (puntos obtenidos / puntos posibles) x porcentaje. Una evaluación sin calificar cuenta como 0. Reglas: los puntos no superan el puntaje máximo; el alumno debe ser de la sección evaluada'
+}
+
+Table escalas {
+  id integer [pk, increment]
+  nombre varchar(80) [not null, unique, note: 'Ej.: Escala de Calificaciones, Desempeño Personal y Ciudadano']
+}
+
+Table escala_niveles {
+  id integer [pk, increment]
+  escala_id integer [not null]
+  codigo varchar(5) [not null, note: 'Ej.: AA, AS, AE, AF, AI']
+  nombre varchar(50) [not null, note: 'Ej.: Aprendizaje Avanzado']
+  minimo integer [not null]
+  maximo integer [not null]
+
+  indexes {
+    (escala_id, codigo) [unique]
+    (escala_id, minimo) [unique]
+  }
+
+  checks {
+    `minimo >= 0 AND maximo <= 100 AND minimo <= maximo` [name: 'chk_nivel_rango']
+  }
+
+  Note: 'Convierte la nota cuantitativa (ya redondeada) en cualitativa. Regla: los rangos de una escala no se cruzan ni dejan huecos'
+}
+
+Table asistencias_corte {
+  id integer [pk, increment]
+  matricula_id integer [not null]
+  corte_id integer [not null]
+  porcentaje_asistencia decimal(5,2) [not null]
+  porcentaje_puntualidad decimal(5,2) [not null]
+  inasistencias integer [not null, default: 0]
+  registrado_por integer [not null, note: 'Usuario que la ingresó']
+
+  indexes {
+    (matricula_id, corte_id) [unique]
+  }
+
+  checks {
+    `porcentaje_asistencia >= 0 AND porcentaje_asistencia <= 100` [name: 'chk_asistencia']
+    `porcentaje_puntualidad >= 0 AND porcentaje_puntualidad <= 100` [name: 'chk_puntualidad']
+    `inasistencias >= 0` [name: 'chk_inasistencias']
+  }
+
+  Note: 'Totales por corte que el docente guía obtiene de su control físico de asistencia'
+}
+
+// ---------- Usuarios y accesos ----------
+
+Table usuarios {
+  id integer [pk, increment]
+  nombre varchar(150) [not null]
+  correo varchar(150) [not null, unique, note: 'Con este correo inicia sesión']
+  contrasena_hash varchar(255) [not null, note: 'Contraseña cifrada, nunca en texto normal']
+  docente_id integer [unique, note: 'Solo si el usuario es docente']
+  encargado_id integer [unique, note: 'Solo si el usuario es padre, madre o tutor']
+  activo boolean [not null, default: true, note: 'Al retirarse se desactiva, no se borra']
+  creado_en timestamp [not null, default: `now()`]
+}
+
+Table usuario_roles {
+  usuario_id integer [not null]
+  rol rol_usuario [not null]
+
+  indexes {
+    (usuario_id, rol) [pk]
+  }
+
+  Note: 'Una persona puede tener más de un rol, ej.: administrador y docente'
+}
+
+// ---------- Pagos ----------
+
+Table conceptos_cobro {
+  id integer [pk, increment]
+  nombre varchar(100) [not null, unique, note: 'Ej.: Matrícula, Papelería, Mensualidad, Transporte de paseo']
+  tipo tipo_concepto [not null]
+  activo boolean [not null, default: true]
+
+  Note: 'Catálogo de todo lo que el colegio puede cobrar'
+}
+
+Table tarifas {
+  id integer [pk, increment]
+  concepto_id integer [not null]
+  periodo_id integer [not null]
+  grado_id integer [not null]
+  monto decimal(10,2) [not null]
+
+  indexes {
+    (concepto_id, periodo_id, grado_id) [unique]
+  }
+
+  checks {
+    `monto >= 0` [name: 'chk_tarifa_monto']
+  }
+
+  Note: 'Precio de matrícula, papelería y mensualidad por grado y año'
+}
+
+Table actividades {
+  id integer [pk, increment]
+  periodo_id integer [not null]
+  nombre varchar(100) [not null, note: 'Ej.: Paseo al museo, Marchas patrias']
+  descripcion text
+  fecha date
+  obligatoria boolean [not null, default: false]
+
+  indexes {
+    (periodo_id, nombre) [unique]
+  }
+
+  Note: 'Eventos del año. Sus precios están en actividad_costos'
+}
+
+Table actividad_costos {
+  id integer [pk, increment]
+  actividad_id integer [not null]
+  concepto_id integer [not null, note: 'Ej.: Uniforme de marcha, Traje de abanderado, Transporte']
+  grado_id integer [note: 'Precio para todo un grado. Vacío = no se limita a un grado']
+  seccion_id integer [note: 'Precio para una sola sección. Vacío = no se limita a una sección']
+  sexo sexo [note: 'Vacío = mismo precio para niñas y niños']
+  monto decimal(10,2) [not null]
+
+  indexes {
+    (actividad_id, concepto_id, grado_id, seccion_id, sexo) [unique]
+  }
+
+  checks {
+    `monto >= 0` [name: 'chk_actividad_costo_monto']
+    `grado_id IS NULL OR seccion_id IS NULL` [name: 'chk_actividad_costo_alcance']
+  }
+
+  Note: 'Precio de cada concepto de una actividad. Se usa el más específico: sección, luego grado, luego general (ambos vacíos); en cada nivel, primero el del sexo del alumno. El cargo se genera solo a los alumnos que participan. Reglas: no repetir un precio con el mismo alcance; la sección debe ser del mismo periodo que la actividad'
+}
+
+Table cargos {
+  id integer [pk, increment]
+  matricula_id integer [not null, note: 'Identifica al alumno y el año']
+  concepto_id integer [not null]
+  actividad_id integer [note: 'Solo si el cargo viene de una actividad']
+  mes date [note: 'Solo para mensualidad: primer día del mes que se cobra']
+  descripcion varchar(150)
+  monto decimal(10,2) [not null, note: 'Copia del precio al generar el cargo; no cambia si sube la tarifa']
+  descuento decimal(10,2) [not null, default: 0, note: 'Becas o rebajas']
+  fecha_emision date [not null, default: `current_date`]
+  fecha_vencimiento date [not null]
+  anulado boolean [not null, default: false]
+
+  indexes {
+    (matricula_id, concepto_id, mes) [unique, note: 'Evita cobrar dos veces el mismo mes']
+    (matricula_id, concepto_id, actividad_id) [unique, note: 'Evita cobrar dos veces la misma actividad']
+    fecha_vencimiento
+  }
+
+  checks {
+    `monto > 0` [name: 'chk_cargo_monto']
+    `descuento >= 0 AND descuento <= monto` [name: 'chk_cargo_descuento']
+  }
+
+  Note: 'Lo que el alumno DEBE. Saldo = monto - descuento - pagos aplicados no anulados. El saldo se calcula, no se guarda. Regla: matrícula y papelería se cobran una sola vez por matrícula'
+}
+
+Table pagos {
+  id integer [pk, increment]
+  numero_recibo varchar(30) [not null, unique]
+  encargado_id integer [note: 'Quién pagó, si está registrado']
+  fecha_pago date [not null, default: `current_date`]
+  metodo metodo_pago [not null]
+  referencia varchar(50) [note: 'Número de transferencia o depósito']
+  registrado_por integer [not null, note: 'Usuario de caja que recibió el pago']
+  anulado boolean [not null, default: false, note: 'Un recibo se anula, no se borra']
+  anulado_por integer [note: 'Usuario que anuló el recibo']
+  observaciones text
+
+  Note: 'Recibo. Su total es la suma de pago_detalles'
+}
+
+Table pago_detalles {
+  pago_id integer [not null]
+  cargo_id integer [not null]
+  monto_aplicado decimal(10,2) [not null]
+
+  indexes {
+    (pago_id, cargo_id) [pk]
+    cargo_id
+  }
+
+  checks {
+    `monto_aplicado > 0` [name: 'chk_monto_aplicado']
+  }
+
+  Note: 'Reparte un recibo entre uno o varios cargos. Regla: lo aplicado no debe superar el saldo del cargo'
+}
+
+// ---------- Relaciones ( > significa muchos a uno ) ----------
+
+Ref: secciones.grado_id > grados.id
+Ref: secciones.periodo_id > periodos_lectivos.id
+Ref: seccion_guias.seccion_id > secciones.id
+Ref: seccion_guias.docente_id > docentes.id
+
+Ref: grado_materias.grado_id > grados.id
+Ref: grado_materias.materia_id > materias.id
+
+Ref: alumno_encargados.alumno_id > alumnos.id
+Ref: alumno_encargados.encargado_id > encargados.id
+
+Ref: matriculas.alumno_id > alumnos.id
+// Garantiza que el periodo de la matrícula sea el mismo de la sección
+Ref: matriculas.(seccion_id, periodo_id) > secciones.(id, periodo_id)
+
+Ref: asignaciones.seccion_id > secciones.id
+Ref: asignaciones.materia_id > materias.id
+Ref: asignaciones.docente_id > docentes.id
+
+Ref: tarifas.concepto_id > conceptos_cobro.id
+Ref: tarifas.periodo_id > periodos_lectivos.id
+Ref: tarifas.grado_id > grados.id
+
+Ref: actividades.periodo_id > periodos_lectivos.id
+Ref: actividad_costos.actividad_id > actividades.id
+Ref: actividad_costos.concepto_id > conceptos_cobro.id
+Ref: actividad_costos.grado_id > grados.id
+Ref: actividad_costos.seccion_id > secciones.id
+
+Ref: cargos.matricula_id > matriculas.id
+Ref: cargos.concepto_id > conceptos_cobro.id
+Ref: cargos.actividad_id > actividades.id
+
+Ref: pagos.encargado_id > encargados.id
+Ref: pago_detalles.pago_id > pagos.id
+Ref: pago_detalles.cargo_id > cargos.id
+
+Ref: pagos.registrado_por > usuarios.id
+Ref: pagos.anulado_por > usuarios.id
+
+Ref: semestres.periodo_id > periodos_lectivos.id
+Ref: cortes.semestre_id > semestres.id
+Ref: componentes_nota.periodo_id > periodos_lectivos.id
+
+Ref: evaluaciones.seccion_id > secciones.id
+Ref: evaluaciones.materia_id > materias.id
+Ref: evaluaciones.corte_id > cortes.id
+Ref: evaluaciones.componente_id > componentes_nota.id
+Ref: evaluaciones.creado_por > usuarios.id
+
+Ref: calificaciones.evaluacion_id > evaluaciones.id
+Ref: calificaciones.matricula_id > matriculas.id
+Ref: calificaciones.registrado_por > usuarios.id
+Ref: calificaciones.modificado_por > usuarios.id
+
+Ref: materias.escala_id > escalas.id
+Ref: escala_niveles.escala_id > escalas.id
+Ref: asistencias_corte.matricula_id > matriculas.id
+Ref: asistencias_corte.corte_id > cortes.id
+Ref: asistencias_corte.registrado_por > usuarios.id
+
+// Ambos campos son únicos: cada docente o encargado tiene como máximo un usuario
+Ref: usuarios.docente_id > docentes.id
+Ref: usuarios.encargado_id > encargados.id
+Ref: usuario_roles.usuario_id > usuarios.id
+
+// ---------- Grupos visuales del diagrama ----------
+
+TableGroup academico {
+  periodos_lectivos
+  grados
+  secciones
+  materias
+  grado_materias
+}
+
+TableGroup personas {
+  alumnos
+  encargados
+  alumno_encargados
+  docentes
+}
+
+TableGroup operacion {
+  matriculas
+  asignaciones
+  seccion_guias
+}
+
+TableGroup finanzas {
+  conceptos_cobro
+  tarifas
+  actividades
+  actividad_costos
+  cargos
+  pagos
+  pago_detalles
+}
+
+TableGroup notas {
+  semestres
+  cortes
+  componentes_nota
+  evaluaciones
+  calificaciones
+  escalas
+  escala_niveles
+  asistencias_corte
+}
+
+TableGroup accesos {
+  usuarios
+  usuario_roles
+}
