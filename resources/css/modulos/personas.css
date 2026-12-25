@@ -1,3 +1,319 @@
-/* Estilos propios del módulo personas. Usar los colores del @theme de app.css (var(--color-…)). */
+/* Estilos propios del módulo personas (alumnos, encargados, docentes). Colores del @theme de app.css. */
 @layer components {
+    /* ---------- Navegación ---------- */
+    .volver {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+        margin: -8px 0 8px;
+        color: var(--color-azul);
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .volver:hover {
+        text-decoration: underline;
+    }
+
+    /* ---------- Persona en una fila: avatar + nombre ---------- */
+    .persona-celda {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 12px;
+        color: inherit;
+        text-decoration: none;
+    }
+    a.persona-celda:hover strong {
+        color: var(--color-azul);
+    }
+    .persona-av {
+        display: inline-grid;
+        width: 40px;
+        height: 40px;
+        flex: none;
+        place-items: center;
+        overflow: hidden;
+        border-radius: 50%;
+        background: var(--color-navy);
+        color: #fff;
+        font: 700 14px / 1 var(--font-sans);
+        letter-spacing: 0.02em;
+    }
+    .persona-av img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .persona-av-xl {
+        width: 72px;
+        height: 72px;
+        font-size: 24px;
+        box-shadow: 0 0 0 3px var(--color-paper), 0 0 0 5px var(--color-oro);
+    }
+
+    /* En el teléfono la tabla se desplaza; la primera columna queda visible. */
+    @media (max-width: 640px) {
+        .tbl-personas th:first-child,
+        .tbl-personas td:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            max-width: 62vw;
+            background: var(--color-paper);
+            box-shadow: 1px 0 0 var(--color-line);
+        }
+    }
+
+    /* Botones pequeños: área táctil de 44px en pantallas táctiles. */
+    @media (pointer: coarse) {
+        .expediente .btn.btn-sm,
+        .tbl-personas .btn.btn-sm,
+        .vinculo-lista .btn.btn-sm {
+            min-height: 44px;
+        }
+    }
+
+    /* ---------- Nuevo alumno: buscar primero ---------- */
+    .paso-titulo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--color-ink);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+    .paso-n {
+        display: inline-grid;
+        width: 26px;
+        height: 26px;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--color-azul);
+        color: #fff;
+        font: 700 14px / 1 var(--font-num);
+    }
+    .coincidencias {
+        display: grid;
+        gap: 6px;
+    }
+    .coincidencia {
+        display: flex;
+        min-height: 56px;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        color: inherit;
+        transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .coincidencia > span:first-child {
+        flex: 1;
+    }
+    .coincidencia:hover {
+        border-color: var(--color-azul);
+        background: var(--color-hover);
+    }
+    .coincidencia-ir {
+        color: var(--color-faint);
+        font-size: 22px;
+    }
+    .coincidencias-vacio {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--color-ok-ink);
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .form-ancho {
+        max-width: 720px;
+    }
+    .foto-campo {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+    }
+    .input-file {
+        height: auto;
+        padding: 8px;
+    }
+
+    /* ---------- Expediente ---------- */
+    .expediente {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    @media (min-width: 1024px) {
+        .expediente {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .expediente > .ficha,
+        .expediente-ancho {
+            grid-column: 1 / -1;
+        }
+    }
+    .ficha {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+    }
+    .ficha-nombre {
+        color: var(--color-ink);
+        font-size: 22px;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+    .ficha-sub {
+        margin-top: 2px;
+        color: var(--color-ink-soft);
+        font-size: 14px;
+    }
+    .ficha-accion {
+        margin-left: auto;
+    }
+    .bloque-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .bloque-titulo {
+        color: var(--color-ink);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        margin-bottom: 12px;
+    }
+    .bloque-head .bloque-titulo {
+        margin: 0;
+    }
+    .datos {
+        display: grid;
+        gap: 0;
+    }
+    .datos > div {
+        display: grid;
+        gap: 2px 16px;
+        grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr);
+        padding: 10px 0;
+        border-top: 1px solid var(--color-border-soft);
+    }
+    .datos > div:first-child {
+        border-top: 0;
+        padding-top: 0;
+    }
+    .datos dt {
+        color: var(--color-ink-soft);
+        font-size: 13px;
+    }
+    .datos dd {
+        color: var(--color-ink);
+        font-size: 14px;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+    .vacio-sm {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--color-mist);
+        color: var(--color-ink-soft);
+        font-size: 14px;
+    }
+    .lista-personas {
+        display: grid;
+    }
+    .lista-personas > li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        padding: 12px 0;
+        border-top: 1px solid var(--color-border-soft);
+    }
+    .lista-personas > li:first-child {
+        border-top: 0;
+        padding-top: 0;
+    }
+    .lista-personas > li.row-off {
+        opacity: 0.6;
+    }
+    .cuenta-estado {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .accesos {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+    .acceso-rapido {
+        position: relative;
+        display: grid;
+        min-height: 64px;
+        align-content: center;
+        padding: 12px 36px 12px 14px;
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        color: var(--color-ink);
+    }
+    .acceso-rapido > span[aria-hidden] {
+        position: absolute;
+        top: 50%;
+        right: 14px;
+        color: var(--color-faint);
+        font-size: 22px;
+        transform: translateY(-50%);
+    }
+    a.acceso-rapido:hover {
+        border-color: var(--color-azul);
+        background: var(--color-hover);
+    }
+    .acceso-rapido.is-off {
+        border-style: dashed;
+        color: var(--color-ink-soft);
+    }
+    .salida-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px;
+    }
+
+    /* ---------- Vincular alumno ↔ encargado ---------- */
+    .vinculo-lista {
+        display: grid;
+        gap: 10px;
+    }
+    .vinculo-form {
+        display: grid;
+        gap: 12px;
+    }
+    .vinculo-campos {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+    }
+    .vinculo-campos .field {
+        min-width: 180px;
+        flex: 1;
+    }
+    .check.check-sm {
+        min-height: 44px;
+        align-items: center;
+        padding: 8px 12px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .check.check-sm input {
+        margin-top: 0;
+    }
 }
