@@ -20,8 +20,8 @@ instalados en Windows; el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o s
 2. **Levantar.**
    ```bash
    docker compose up -d
-   docker exec -it cn_acm composer install
-   docker exec -it cn_acm php artisan key:generate   # si APP_KEY está vacía
+   docker exec -it -w /app/acm cn_acm composer install
+   docker exec -it -w /app/acm cn_acm php artisan key:generate   # si APP_KEY está vacía
    ```
    La **primera vez**, MySQL crea `db_acm`, ejecuta `db/db_colegio_mysql57.sql` (29 tablas,
    49 relaciones) y deja `root` con `mysql_native_password` (`db/docker/02-root-native.sh`), para
@@ -69,7 +69,7 @@ Para un listado, copiar `usuarios/index.blade.php`, `usuarios/_resultados.blade.
 ## Pruebas
 
 ```bash
-docker exec -it cn_acm php artisan test
+docker exec -it -w /app/acm cn_acm php artisan test
 ```
 
 Usan SQLite en memoria (`phpunit.xml`), no tocan `db_acm`.
