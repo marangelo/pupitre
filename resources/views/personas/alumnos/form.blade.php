@@ -5,7 +5,7 @@
     <a href="{{ $nuevo ? route('alumnos.index') : route('alumnos.show', $alumno) }}" class="volver pressable">← Volver</a>
 
     <section class="card card-pad">
-        <form method="POST" action="{{ $nuevo ? route('alumnos.store') : route('alumnos.update', $alumno) }}" enctype="multipart/form-data" class="alumno-form" novalidate
+        <form method="POST" action="{{ $nuevo ? route('alumnos.store') : route('alumnos.update', $alumno) }}" enctype="multipart/form-data" class="persona-form" novalidate
               @if ($nuevo) data-coincidencias data-endpoint="{{ route('alumnos.coincidencias', ['aviso' => 1]) }}" @endif>
             @csrf
             @unless ($nuevo) @method('PUT') @endunless
@@ -38,7 +38,7 @@
                 <input type="hidden" name="quitar_foto" value="0" data-foto-quitar-valor>
             </div>
 
-            <div class="alumno-campos">
+            <div class="persona-campos">
             @error('confirmar_duplicado')
                 <div class="alerta" role="alert">
                     <p>{{ $message }}</p>
@@ -59,7 +59,7 @@
                 <div data-coincidencias-lista aria-live="polite"></div>
             @endif
 
-            <div class="alumno-datos-4">
+            <div class="persona-fila-4">
             <div class="form-grid-2">
                 <x-campo.fecha name="fecha_nacimiento" label="Fecha de nacimiento" :value="$alumno->fecha_nacimiento" required :max="now()->subDay()->toDateString()" />
                 <x-campo.seleccion name="sexo" label="Sexo" :opciones="$sexos" :value="$alumno->sexo" vacio="Elige" required />

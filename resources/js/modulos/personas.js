@@ -92,5 +92,22 @@ function initFotoPrevia() {
         });
     });
 }
+/** Sin foto (encargado): el círculo muestra las iniciales mientras se escriben nombres y apellidos. */
+function initInicialesVivo() {
+    document.querySelectorAll('[data-iniciales-vivo]').forEach((caja) => {
+        const form = caja.closest('form');
+        const av = caja.querySelector('.persona-av');
+        if (!form || !av) return;
+        const pintar = () => {
+            const n = (form.elements.nombres?.value.trim() || '?')[0];
+            const a = (form.elements.apellidos?.value.trim() || '')[0] ?? '';
+            av.textContent = (n + a).toUpperCase();
+        };
+        form.elements.nombres?.addEventListener('input', pintar);
+        form.elements.apellidos?.addEventListener('input', pintar);
+    });
+}
+
 initCoincidencias();
 initFotoPrevia();
+initInicialesVivo();
