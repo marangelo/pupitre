@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\ContrasenaController;
 use App\Http\Controllers\Auth\SesionController;
+use App\Http\Controllers\InicioController;
 use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,7 +22,7 @@ Route::middleware(['auth', 'cuenta'])->group(function () {
     Route::get('/contrasena', [ContrasenaController::class, 'edit'])->name('contrasena.edit');
     Route::put('/contrasena', [ContrasenaController::class, 'update'])->name('contrasena.update');
 
-    Route::view('/panel', 'inicio')->name('inicio');
+    Route::get('/panel', InicioController::class)->name('inicio');
 
     // Módulos del sistema: un archivo por módulo en routes/modulos/ (cada uno protege sus rutas por rol).
     foreach (glob(__DIR__.'/modulos/*.php') as $modulo) {
