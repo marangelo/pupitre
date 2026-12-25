@@ -1,8 +1,8 @@
 @props(['section' => null, 'menu' => [], 'usuario' => null])
 <aside class="side no-print" id="appSide" aria-label="Navegación principal">
     <svg class="side-waves" viewBox="0 0 300 190" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d="M0 190 L0 140 C 80 118, 170 86, 300 52 L300 190 Z" fill="#3446b3" opacity=".55"></path>
-        <path d="M0 122 C 82 100, 172 66, 300 30" fill="none" stroke="#29b6e8" stroke-width="4"></path>
+        <path d="M0 190 L0 140 C 80 118, 170 86, 300 52 L300 190 Z" fill="#2c62a4" opacity=".55"></path>
+        <path d="M0 122 C 82 100, 172 66, 300 30" fill="none" stroke="#fbbf06" stroke-width="4"></path>
         <path d="M0 108 C 84 86, 174 52, 300 16" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"></path>
         <path d="M110 190 C 170 160, 236 146, 300 140" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".35"></path>
     </svg>

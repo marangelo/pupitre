@@ -37,7 +37,7 @@ export async function swal() {
     return Swal.mixin({
         buttonsStyling: false,
         reverseButtons: true,
-        iconColor: '#29b6e8', // cian de la marca
+        iconColor: '#1b5899', // azul del colegio
         customClass: {
             popup: 'swal-acm',
             confirmButton: 'swal-confirmar',
@@ -51,7 +51,7 @@ export async function swal() {
  * toast(mensaje, icono): aviso breve arriba a la derecha (no bloquea).
  * icono: 'error' (no se guardó / sin conexión), 'warning' (revisa algo), 'success', 'info'.
  */
-export const COLOR_ICONO = { error: '#c42b3a', warning: '#a34d00', success: '#1e9e57', info: '#29b6e8', question: '#29b6e8' };
+export const COLOR_ICONO = { error: '#c42b3a', warning: '#a34d00', success: '#1e9e57', info: '#1b5899', question: '#1b5899' };
 export async function toast(message, icono = 'info') {
     if (!message) return;
     const Swal = await swal();

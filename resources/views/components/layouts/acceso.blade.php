@@ -6,7 +6,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#2b3b9e">
+    <meta name="theme-color" content="#1b5899">
     <title>{{ $title }} · {{ config('acm.nombre') }}</title>
     <link rel="icon" type="image/png" href="/img/favicon.png">
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -18,8 +18,8 @@
 <body>
     <main class="acceso">
         <svg class="acceso-waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path d="M0 400 L0 260 C 300 210, 620 160, 980 130 C 1180 114, 1320 90, 1440 70 L1440 400 Z" fill="#3446b3" opacity=".55"></path>
-            <path d="M0 230 C 300 180, 640 130, 990 100 C 1190 84, 1330 60, 1440 44" fill="none" stroke="#29b6e8" stroke-width="5"></path>
+            <path d="M0 400 L0 260 C 300 210, 620 160, 980 130 C 1180 114, 1320 90, 1440 70 L1440 400 Z" fill="#2c62a4" opacity=".55"></path>
+            <path d="M0 230 C 300 180, 640 130, 990 100 C 1190 84, 1330 60, 1440 44" fill="none" stroke="#fbbf06" stroke-width="5"></path>
             <path d="M0 212 C 310 164, 650 114, 1000 84 C 1200 68, 1335 46, 1440 30" fill="none" stroke="#ffffff" stroke-width="2" opacity=".9"></path>
         </svg>
 
