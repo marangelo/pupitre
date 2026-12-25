@@ -1,63 +1,57 @@
-# ACM
+# Sistema de control escolar
 
-Base en Laravel 13 + Tailwind 4 (Vite) con la misma UI/UX del
-[Cotizador](https://github.com/GUMADESARROLLO/cotizador): menú lateral colapsable,
-barra superior, barra de pestañas en móvil, tablas con búsqueda/filtros/orden/paginación
-por fetch, avisos y confirmaciones con SweetAlert2 y calendario en panel inferior.
+Sistema para un colegio pequeño: matrícula, docentes, notas, cobros y consulta en línea para los padres.
 
-La base de datos es el **MySQL 5.7 de WAMP** (puerto 3306). La app corre en Docker
-(PHP 8.4 + Nginx), porque el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o superior.
+**Estado (25/12/2026):** la base de datos está diseñada e instalada en MySQL 8.4 (Docker), sin datos. La aplicación es Laravel 13 y por ahora solo tiene la interfaz base, tomada del Cotizador.
 
-## Puesta en marcha
+![Entidades y relaciones](docs/diagrama_colegio.png)
 
-1. **Base de datos.** En phpMyAdmin (o la consola de MySQL de WAMP), como root, corre
-   `database/wamp/crear-base.sql`. Antes cambia la clave del usuario `acm`.
-2. **Entorno.**
-   ```bash
-   cp .env.example .env      # y pon la clave en DB_PASSWORD
-   ```
-3. **Levantar la app.**
-   ```bash
-   docker-compose up -d
-   docker exec -it cn_acm composer install
-   docker exec -it cn_acm php artisan key:generate
-   docker exec -it cn_acm php artisan migrate --seed
-   ```
-4. **CSS/JS.** Compila los assets en `public/build`:
-   ```bash
-   docker-compose -f docker-compose.assets.yml run --rm assets
-   # o, con Node local: npm ci && npm run build   (npm run dev para desarrollo)
-   ```
-5. Abre <http://localhost:8188>.
+## Archivos
 
-> Si la app no conecta a MySQL desde Docker: revisa que WAMP esté en línea, que el
-> usuario `acm` exista con host `'%'` y que el Firewall de Windows permita el puerto 3306.
-
-## Estructura
-
-| Dónde | Qué |
+| Archivo | Contenido |
 |---|---|
-| `config/acm.php` | Nombre, usuario del pie del menú, moneda y **menú lateral** |
-| `resources/views/components/layouts/app.blade.php` | Shell: `<x-layouts.app title sub section>` con slots `actions`, `leading`, `trailing` |
-| `resources/views/components/` | `sidebar`, `paginador`, `th-orden` (encabezado ordenable), `calendario`, `band-waves` |
-| `resources/css/app.css` | Paleta de marca (`@theme`) y todos los componentes (`.card`, `.tbl`, `.kpi`, `.tag`, `.btn`…) |
-| `resources/js/ui.js` | `toast`, `swal`, `postJson`, `initListado`, `ordenarTablas`, `hoja`, `crearCalendario`, `initConfirmaciones` |
-| `resources/js/app.js` | Arranque de la interfaz y el muestrario de la portada |
-| `app/Http/Controllers/UsuarioController.php` | Ejemplo del patrón de listado (`index` + `buscar`) |
-| `app/Support/` | `Orden` (orden por columna seguro) y helpers `dinero()`, `fecha_larga()`, `fecha_corta()` |
+| [AGENTS.md](AGENTS.md) | Contexto y reglas para trabajar con asistentes de IA |
+| [docs/desarrollo.md](docs/desarrollo.md) | Levantar la aplicación con Docker, estructura y cómo agregar secciones |
+| [docs/contexto-y-metas.md](docs/contexto-y-metas.md) | Qué se construye, para quién y en qué orden |
+| [docs/reglas-de-negocio.md](docs/reglas-de-negocio.md) | Cómo funciona el colegio y qué debe validar la aplicación |
+| [docs/modelo-de-datos.md](docs/modelo-de-datos.md) | Tablas, decisiones de diseño y consultas probadas |
+| [docs/pendientes.md](docs/pendientes.md) | Decisiones sin tomar y supuestos por confirmar |
+| [db/colegio.dbml](db/colegio.dbml) | Modelo de datos, versión 14. Es la fuente principal |
+| [db/db_colegio_mysql57.sql](db/db_colegio_mysql57.sql) | Script de creación; corre en MySQL 5.7 y 8.4 |
 
-## Agregar una sección
+## Instalar la base de datos
 
-1. Ruta con nombre en `routes/web.php`.
-2. Vista con `<x-layouts.app title="…" section="clave">`.
-3. Ítem en `config/acm.php` → `menu` con la misma `clave`.
+Con Docker es automático: `docker compose up -d` crea `db_acm` y ejecuta el script la primera vez (ver [docs/desarrollo.md](docs/desarrollo.md)).
 
-Para un listado, copia `usuarios/index.blade.php`, `usuarios/_resultados.blade.php` y el
-método `listado()` del controlador: el JS (`initListado`) ya maneja `q`, `f`, `per`, `page`, `o`, `d`.
+A mano, en otro servidor MySQL:
 
-## Pruebas
+1. Crear una base vacía:
 
-```bash
-docker exec -it cn_acm php artisan test
-```
-Usan SQLite en memoria (ver `phpunit.xml`), no tocan la base de WAMP.
+   ```sql
+   CREATE DATABASE db_acm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+
+2. Ejecutar el script:
+
+   ```
+   mysql -u USUARIO -p db_acm < db/db_colegio_mysql57.sql
+   ```
+
+   En PowerShell, `<` no funciona: usar `cmd` o importar el archivo desde el cliente gráfico.
+
+3. Comprobar que haya **29 tablas y 49 relaciones**:
+
+   ```sql
+   SELECT
+     (SELECT COUNT(*) FROM information_schema.tables
+      WHERE table_schema = DATABASE()) AS tablas,
+     (SELECT COUNT(*) FROM information_schema.table_constraints
+      WHERE table_schema = DATABASE()
+        AND constraint_type = 'FOREIGN KEY') AS relaciones;
+   ```
+
+No ejecutar el script dos veces sobre la misma base.
+
+## Ver o editar el modelo
+
+Importar `db/colegio.dbml` en drawDB (Archivo > Importar desde > DBML) o pegarlo en dbdiagram.io.

@@ -1,0 +1,142 @@
+# Reglas de negocio
+
+## Matrícula
+
+- Un alumno tiene **una sola matrícula por año**, en una sección. La base lo impide si se repite.
+- Antes de registrar a un alumno, buscarlo por documento, código o apellido.
+
+| `tipo` | Cuándo se usa |
+|---|---|
+| `nuevo` | Primera vez en el colegio |
+| `continuidad` | Estuvo el año anterior y sigue |
+| `reingreso` | Se había retirado y regresa |
+| `traslado` | Viene de otro colegio; llenar `colegio_procedencia` |
+
+- **Retiro:** estado `retirada`, con fecha y motivo. Anular las mensualidades que ya no correspondan.
+- **Regreso en el mismo año:** se reactiva la misma matrícula y se vacía la fecha de retiro. Anotar la salida en `observaciones`.
+
+## Docentes
+
+- Se asignan a **sección + materia**. Un mismo docente puede dar materias distintas en grados distintos.
+- Solo puede haber un docente a la vez por materia y sección, y un guía a la vez por sección.
+- **Relevo:** cerrar las asignaciones con `fecha_fin` y `motivo_fin`, crear las del reemplazo y hacer lo mismo en `seccion_guias` si era guía. Las notas anteriores se conservan.
+- Si deja el colegio: `fecha_salida`, `activo = 0` y desactivar su usuario.
+
+## Notas
+
+El año tiene **2 semestres y 4 cortes**. Cada corte se compone de **acumulativo 70%** (tareas y asignaciones) y **examen 30%**. Los porcentajes se guardan por año en `componentes_nota`.
+
+| Nota | Cálculo |
+|---|---|
+| Corte | Por componente: puntos obtenidos / puntos posibles x porcentaje. Luego se suman |
+| Semestre | Promedio de sus 2 cortes |
+| Final | Promedio de los 4 cortes, **redondeado solo al final** |
+
+- Redondeo: 0.5 sube.
+- Una evaluación sin calificar cuenta como 0.
+- El docente puede registrar cada tarea o una sola evaluación "Acumulativo" con el total.
+- Se aprueba con **60** (`periodos_lectivos.nota_minima`).
+- Con el corte cerrado, el docente no puede cambiar notas.
+
+### Escala cualitativa
+
+Se aplica a la nota ya redondeada.
+
+| Rango | Clases | Desempeño Personal y Ciudadano |
+|---|---|---|
+| 90-100 | AA Aprendizaje Avanzado | AA Aprendizaje Avanzado |
+| 76-89 | AS Aprendizaje Satisfactorio | AS Aprendizaje Satisfactorio |
+| 60-75 | **AE** Aprendizaje Elemental | **AF** Aprendizaje Fundamental |
+| 0-59 | AI Aprendizaje Inicial | AI Aprendizaje Inicial |
+
+El boletín impreso dice "Menos de 59" para AI, lo que deja el 59 sin nivel. Aquí se trata como AI.
+
+### Caso de prueba: boletín de ejemplo
+
+Notas inventadas con el formato del boletín del colegio (no son de ningún alumno). El sistema debe dar exactamente estos resultados. Hay sumas impares a propósito, para probar el redondeo de .5, y niveles AA, AS y AE.
+
+| Clase | C1 | C2 | Sem. I | C3 | C4 | Sem. II | Final | Nivel |
+|---|---|---|---|---|---|---|---|---|
+| Creciendo en Valores | 91 | 86 | 89 | 95 | 90 | 93 | 91 | AA |
+| Derecho y Dignidad de la Mujer | 78 | 83 | 81 | 88 | 85 | 87 | 84 | AS |
+| Educación Física | 97 | 100 | 99 | 94 | 99 | 97 | 98 | AA |
+| AEP | 85 | 85 | 85 | 90 | 90 | 90 | 88 | AS |
+| Geografía | 71 | 76 | 74 | 80 | 79 | 80 | 77 | AS |
+| Lengua y Literatura | 88 | 79 | 84 | 84 | 81 | 83 | 83 | AS |
+| Inglés | 64 | 70 | 67 | 73 | 68 | 71 | 69 | AE |
+| Taller de arte y cultura | 100 | 95 | 98 | 98 | 100 | 99 | 98 | AA |
+| Ciencias Naturales | 75 | 62 | 69 | 81 | 77 | 79 | 74 | AE |
+| Matemática | 83 | 90 | 87 | 86 | 95 | 91 | 89 | AS |
+| Biblia | 92 | 89 | 91 | 87 | 93 | 90 | 90 | AA |
+| Computación | 99 | 96 | 98 | 100 | 97 | 99 | 98 | AA |
+| Desempeño Per. y Ciudadano | 87 | 90 | 89 | 92 | 91 | 92 | 90 | AA |
+
+Con notas de un boletín real, el cálculo dio los mismos resultados que el papel salvo diferencias de lectura de la foto. Esas notas no se guardan en el repositorio.
+
+## Asistencia
+
+Por alumno y corte se guarda el porcentaje de asistencia, el de puntualidad y el número de inasistencias. El maestro los obtiene de su control físico.
+
+## Cobros y pagos
+
+| Cobro | Dónde está el precio | Cargos que se generan |
+|---|---|---|
+| Matrícula, papelería | `tarifas`, por grado y año | Uno al año |
+| Mensualidad | `tarifas`, por grado y año | Uno por mes; `mes` = primer día del mes |
+| Actividades | `actividad_costos` | Uno por concepto, solo a quien participa |
+
+- **La base no genera cargos**: lo hace la aplicación.
+- **Precio de una actividad:** se usa el más específico, en este orden: sección, grado, general. En cada nivel, primero el que coincide con el sexo del alumno.
+- **Saldo** = monto - descuento - pagos aplicados que no estén anulados.
+- **Vencido:** tiene saldo y ya pasó `fecha_vencimiento`.
+- Un recibo puede cubrir varios cargos, también de hermanos, y puede ser un abono.
+- Recibos y cargos se anulan, no se borran.
+
+## Permisos
+
+- **Docente:** su usuario tiene `docente_id` y existe una asignación vigente de esa sección y materia.
+- **Encargado:** su usuario tiene `encargado_id`; ve solo a los alumnos vinculados en `alumno_encargados` con `acceso_en_linea = 1`.
+- Los usuarios se desactivan, no se borran.
+
+## Lo que debe validar la aplicación
+
+### Validaciones que la base no aplica
+
+El script de creación no incluye estos `CHECK` (MySQL 5.7 los ignoraba). Aunque el servidor ya es 8.4, hoy los valida solo la aplicación.
+
+| Tabla | Condición |
+|---|---|
+| `docentes` | `fecha_salida IS NULL OR fecha_ingreso IS NULL OR fecha_salida >= fecha_ingreso` |
+| `matriculas` | `fecha_retiro IS NULL OR fecha_retiro >= fecha_matricula` |
+| `asignaciones` | `fecha_fin IS NULL OR fecha_fin >= fecha_inicio` |
+| `seccion_guias` | `fecha_fin IS NULL OR fecha_fin >= fecha_inicio` |
+| `semestres` | `fecha_fin >= fecha_inicio` |
+| `cortes` | `fecha_fin >= fecha_inicio` |
+| `componentes_nota` | `porcentaje > 0 AND porcentaje <= 100` |
+| `evaluaciones` | `puntaje_maximo > 0` |
+| `calificaciones` | `puntos >= 0` |
+| `escala_niveles` | `minimo >= 0 AND maximo <= 100 AND minimo <= maximo` |
+| `asistencias_corte` | `porcentaje_asistencia >= 0 AND porcentaje_asistencia <= 100` |
+| `asistencias_corte` | `porcentaje_puntualidad >= 0 AND porcentaje_puntualidad <= 100` |
+| `asistencias_corte` | `inasistencias >= 0` |
+| `tarifas` | `monto >= 0` |
+| `actividad_costos` | `monto >= 0` |
+| `actividad_costos` | `grado_id IS NULL OR seccion_id IS NULL` |
+| `cargos` | `monto > 0` |
+| `cargos` | `descuento >= 0 AND descuento <= monto` |
+| `pago_detalles` | `monto_aplicado > 0` |
+
+### Reglas entre tablas
+
+| Tabla | Regla |
+|---|---|
+| `secciones` | No superar `cupo_maximo` al matricular |
+| `asignaciones` | Fechas sin cruce para la misma sección y materia; la materia debe estar en el plan del grado |
+| `seccion_guias` | Fechas sin cruce para la misma sección |
+| `componentes_nota` | Los porcentajes de un año suman 100 |
+| `escala_niveles` | Rangos sin cruces ni huecos |
+| `evaluaciones` | Sección, corte y componente del mismo año |
+| `calificaciones` | Puntos no mayores que `puntaje_maximo`; el alumno pertenece a la sección; corte abierto |
+| `actividad_costos` | No repetir un precio con el mismo alcance; la sección es del año de la actividad |
+| `cargos` | Matrícula y papelería una sola vez por matrícula |
+| `pago_detalles` | Lo aplicado no supera el saldo del cargo |
