@@ -41,7 +41,8 @@ services:
       - MYSQL_ROOT_PASSWORD=${DB_PASSWORD}
       - MYSQL_DATABASE=${DB_DATABASE:-db_acm}
       - TZ=America/Managua
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    # mysql-native-password: permite conectar con clientes que no soportan caching_sha2_password.
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --mysql-native-password=ON
     volumes:
       - "acm_mysql:/var/lib/mysql"
       - "./db/db_colegio_mysql57.sql:/docker-entrypoint-initdb.d/01-colegio.sql:ro"
