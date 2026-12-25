@@ -465,24 +465,6 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
         }
     }
-    /* Panel izquierdo sin foto (encargado): iniciales, quién es y para qué sirve. */
-    .persona-panel-titulo {
-        display: block;
-        color: var(--color-ink);
-        font-size: 16px;
-        font-weight: 800;
-    }
-    .persona-panel-vinculo {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-top: 12px;
-        padding: 10px 12px;
-        border-radius: 12px;
-        background: var(--color-paper);
-        text-align: left;
-        font-size: 13.5px;
-    }
     .persona-seccion {
         padding-top: 16px;
         border-top: 1px solid var(--color-border-soft);
@@ -495,11 +477,10 @@
 }
 
 @layer components {
-    /* Panel sin foto (encargado): texto alineado a la izquierda, sin círculo. */
+    /* Formulario sin panel izquierdo (encargado): los campos ocupan todo el ancho. */
     @media (min-width: 1024px) {
-        .persona-form .persona-panel-sin-foto {
-            align-items: stretch;
-            text-align: left;
+        .persona-form.persona-form-simple {
+            grid-template-columns: minmax(0, 1fr);
         }
     }
 }
