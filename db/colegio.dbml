@@ -1,5 +1,6 @@
 // Base de datos: colegio pequeño
-// Versión 14: estructura académica, matrícula, pagos, notas y usuarios
+// Versión 15: estructura académica, matrícula, pagos, notas y usuarios
+// v15: usuarios.debe_cambiar_contrasena y usuarios.ultimo_acceso
 
 Project colegio {
   database_type: 'MySQL'
@@ -387,7 +388,9 @@ Table usuarios {
   contrasena_hash varchar(255) [not null, note: 'Contraseña cifrada, nunca en texto normal']
   docente_id integer [unique, note: 'Solo si el usuario es docente']
   encargado_id integer [unique, note: 'Solo si el usuario es padre, madre o tutor']
-  activo boolean [not null, default: true, note: 'Al retirarse se desactiva, no se borra']
+  activo boolean [not null, default: true, note: 'Al retirarse se desactiva, no se borra. Inactivo no puede iniciar sesión']
+  debe_cambiar_contrasena boolean [not null, default: true, note: 'La clave la puso el administrador (cuenta nueva o restablecida): se cambia al iniciar sesión']
+  ultimo_acceso timestamp [note: 'Último inicio de sesión. Vacío = nunca ha entrado']
   creado_en timestamp [not null, default: `now()`]
 }
 

@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Versión 14: 29 tablas y 49 relaciones. El detalle de cada campo está en [`db/colegio.dbml`](../db/colegio.dbml).
+Versión 15: 29 tablas y 49 relaciones. El detalle de cada campo está en [`db/colegio.dbml`](../db/colegio.dbml).
 
 ![Entidades y relaciones](diagrama_colegio.png)
 
@@ -35,7 +35,7 @@ Versión 14: 29 tablas y 49 relaciones. El detalle de cada campo está en [`db/c
 | | `cargos` | Lo que debe cada alumno |
 | | `pagos` | Recibos |
 | | `pago_detalles` | Cuánto de cada recibo va a cada cargo |
-| Accesos | `usuarios`, `usuario_roles` | Cuentas y sus roles |
+| Accesos | `usuarios`, `usuario_roles` | Cuentas, roles, clave temporal y último acceso. La app inicia sesión con esta tabla |
 
 ## Decisiones de diseño
 
@@ -49,6 +49,14 @@ Versión 14: 29 tablas y 49 relaciones. El detalle de cada campo está en [`db/c
 | Escalas en tablas | Desempeño usa AF donde las demás clases usan AE |
 | Roles en tabla aparte | Una persona puede ser docente, administrador y padre |
 | Foto como ruta | La base se mantiene liviana |
+
+## Cambios por versión
+
+| Versión | Cambio |
+|---|---|
+| 15 | `usuarios.debe_cambiar_contrasena` (la clave la puso el administrador) y `usuarios.ultimo_acceso`. Migración: `database/migrations/2026_12_25_150000_agregar_acceso_a_usuarios.php` |
+
+El diagrama (`diagrama_colegio.png`) sigue rotulado como versión 14: la v15 no cambió tablas ni relaciones.
 
 ## Del DBML a MySQL 5.7
 

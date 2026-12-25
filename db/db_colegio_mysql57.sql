@@ -1,4 +1,4 @@
--- Base de datos del colegio para MySQL 5.7
+-- Base de datos del colegio para MySQL 5.7 y 8.4 (modelo versión 15)
 -- Ejecutar sobre una base de datos vacía
 SET NAMES utf8mb4;
 
@@ -299,7 +299,9 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
 	`contrasena_hash` VARCHAR(255) NOT NULL COMMENT 'Contraseña cifrada, nunca en texto normal',
 	`docente_id` INTEGER UNIQUE COMMENT 'Solo si el usuario es docente',
 	`encargado_id` INTEGER UNIQUE COMMENT 'Solo si el usuario es padre, madre o tutor',
-	`activo` BOOLEAN NOT NULL DEFAULT true COMMENT 'Al retirarse se desactiva, no se borra',
+	`activo` BOOLEAN NOT NULL DEFAULT true COMMENT 'Al retirarse se desactiva, no se borra. Inactivo no puede iniciar sesión',
+	`debe_cambiar_contrasena` BOOLEAN NOT NULL DEFAULT true COMMENT 'La clave la puso el administrador: se cambia al iniciar sesión',
+	`ultimo_acceso` TIMESTAMP NULL DEFAULT NULL COMMENT 'Último inicio de sesión. Vacío = nunca ha entrado',
 	`creado_en` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	PRIMARY KEY(`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
