@@ -1,3 +1,243 @@
 /* Estilos propios del módulo matricula. Usar los colores del @theme de app.css (var(--color-…)). */
 @layer components {
+    /* Botones táctiles: 44px en el teléfono. */
+    .mat-tactil {
+        min-height: 44px;
+    }
+    .mat-acciones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+    @media (max-width: 639px) {
+        .mat-acciones .btn,
+        .mat-tbl .btn {
+            min-height: 44px;
+            padding: 0 16px;
+        }
+    }
+    .mat-enlace {
+        color: var(--color-ink);
+        font-weight: 600;
+    }
+    .mat-enlace:hover {
+        color: var(--color-azul);
+    }
+
+    /* Tablas: en el teléfono, scroll horizontal con la primera columna fija. */
+    @media (max-width: 767px) {
+        .mat-tbl th:first-child,
+        .mat-tbl td:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            background: var(--color-paper);
+            box-shadow: 1px 0 0 var(--color-border-soft);
+        }
+        .mat-tbl th:first-child {
+            background: #f7f9fc;
+        }
+    }
+
+    /* Cupo por sección (listado de matrículas). */
+    .mat-cupos {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scroll-snap-type: x proximity;
+        scrollbar-width: thin;
+    }
+    .mat-cupo {
+        display: grid;
+        min-width: 132px;
+        flex: none;
+        gap: 2px;
+        padding: 10px 12px;
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        background: var(--color-paper);
+        scroll-snap-align: start;
+        transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .mat-cupo:hover {
+        background: var(--color-hover);
+    }
+    .mat-cupo.on {
+        border-color: var(--color-azul);
+        box-shadow: inset 0 0 0 1px var(--color-azul);
+    }
+    .mat-cupo-nombre {
+        color: var(--color-ink);
+        font-size: 14px;
+        font-weight: 650;
+    }
+    .mat-cupo-sub {
+        color: var(--color-ink-soft);
+        font-size: 12.5px;
+    }
+    .mat-cupo.lleno .mat-cupo-sub {
+        color: var(--color-danger);
+        font-weight: 600;
+    }
+    .mat-cupo-barra {
+        display: block;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--color-soft);
+    }
+    .mat-cupo-barra i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--color-azul);
+    }
+    .mat-cupo.lleno .mat-cupo-barra i {
+        background: var(--color-carmesi);
+    }
+
+    /* Elegir sección con su cupo. */
+    .mat-secciones {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+    .mat-seccion {
+        display: grid;
+        min-height: 56px;
+        gap: 2px;
+        padding: 10px 12px;
+        border: 1px solid #d3dbe8;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .mat-seccion input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .mat-seccion:hover {
+        background: var(--color-hover);
+    }
+    .mat-seccion:has(input:checked) {
+        border-color: var(--color-azul);
+        background: #f1f4fc;
+        box-shadow: inset 0 0 0 1px var(--color-azul);
+    }
+    .mat-seccion:has(input:focus-visible) {
+        outline: 2px solid var(--color-oro);
+        outline-offset: 2px;
+    }
+    .mat-seccion.lleno {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+    .mat-seccion-nombre {
+        color: var(--color-ink);
+        font-size: 14px;
+        font-weight: 650;
+    }
+    .mat-seccion-cupo {
+        color: var(--color-ink-soft);
+        font-size: 12.5px;
+    }
+
+    /* Listas en tarjeta (búsqueda de alumno, materias de la sección). */
+    .mat-lista > li + li {
+        border-top: 1px solid var(--color-border-soft);
+    }
+    .mat-lista-item,
+    .mat-materia {
+        display: flex;
+        min-height: 56px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+    }
+    .mat-lista-item {
+        transition: background-color 120ms ease;
+    }
+    .mat-lista-item:hover {
+        background: var(--color-hover);
+    }
+    .mat-lista-item[aria-disabled='true'] {
+        opacity: 0.6;
+    }
+    @media (max-width: 639px) {
+        .mat-materia {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .mat-materia .mat-acciones {
+            justify-content: flex-start;
+        }
+    }
+
+    /* Ficha de la matrícula. */
+    .mat-ficha {
+        display: grid;
+        gap: 16px;
+        align-items: start;
+    }
+    @media (min-width: 1024px) {
+        .mat-ficha {
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        }
+    }
+    .mat-dl {
+        display: grid;
+        gap: 14px 24px;
+    }
+    @media (min-width: 640px) {
+        .mat-dl {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+    .mat-dl dt {
+        color: var(--color-ink-soft);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+    .mat-dl dd {
+        margin-top: 2px;
+        color: var(--color-ink);
+        font-size: 15px;
+    }
+
+    /* Docentes por sección: resumen de secciones. */
+    .mat-grilla-secciones {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+    .mat-tarjeta {
+        display: flex;
+        flex-direction: column;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .mat-tarjeta:hover {
+        border-color: var(--color-azul);
+    }
+
+    /* Continuidad: alumnos a marcar. */
+    .mat-checks {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .mat-cupo,
+        .mat-seccion,
+        .mat-lista-item,
+        .mat-tarjeta {
+            transition: none;
+        }
+    }
 }
