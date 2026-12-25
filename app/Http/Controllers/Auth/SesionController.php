@@ -32,9 +32,15 @@ class SesionController extends Controller
         $usuario = $request->user();
         $usuario->forceFill(['ultimo_acceso' => now()])->save();
 
-        return $usuario->debe_cambiar_contrasena
-            ? redirect()->route('contrasena.edit')
-            : redirect()->intended(route('inicio'));
+        if ($usuario->debe_cambiar_contrasena) {
+            return redirect()->route('contrasena.edit');
+        }
+
+        // Vuelve a la página protegida que se intentó abrir; si era la landing (o nada), al panel.
+        $destino = $request->session()->pull('url.intended');
+        $esLanding = $destino === null || rtrim(parse_url($destino, PHP_URL_PATH) ?? '/', '/') === '';
+
+        return redirect()->to($esLanding ? route('inicio') : $destino);
     }
 
     public function destroy(Request $request)

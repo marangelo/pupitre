@@ -31,6 +31,24 @@ class AccesoTest extends TestCase
         $this->get('/panel')->assertOk()->assertSee($u->nombre);
     }
 
+    public function test_si_la_pagina_guardada_es_la_landing_va_al_panel(): void
+    {
+        Usuario::factory()->conRol(Rol::Caja)->create(['correo' => 'caja@acm.test']);
+
+        $this->withSession(['url.intended' => url('/')])
+            ->post('/login', ['correo' => 'caja@acm.test', 'contrasena' => 'clave-de-prueba'])
+            ->assertRedirect('/panel');
+    }
+
+    public function test_vuelve_a_la_pagina_protegida_que_se_intento_abrir(): void
+    {
+        $this->admin(['correo' => 'jefa@acm.test']);
+
+        $this->get('/usuarios')->assertRedirect('/login');
+        $this->post('/login', ['correo' => 'jefa@acm.test', 'contrasena' => 'clave-de-prueba'])
+            ->assertRedirect(url('/usuarios'));
+    }
+
     public function test_clave_incorrecta_no_entra(): void
     {
         Usuario::factory()->create(['correo' => 'a@acm.test']);
