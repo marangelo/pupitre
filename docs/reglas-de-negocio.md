@@ -102,7 +102,7 @@ Por alumno y corte se guarda el porcentaje de asistencia, el de puntualidad y el
 - Las cuentas nuevas también empiezan con clave temporal.
 - Nueva contraseña: mínimo 8 caracteres, con letras y números, distinta de la actual.
 - Nadie puede desactivarse, restablecerse la clave ni quitarse el rol de administrador a sí mismo.
-- Desde la pantalla Usuarios se asignan los roles **administrador** y **caja**. Las cuentas de docentes y encargados necesitan `docente_id` / `encargado_id` y se crearán desde su expediente (fase 3).
+- Desde la pantalla Usuarios se asignan los roles **administrador** y **caja**. Las cuentas de docentes y encargados se crean desde su expediente (Personas), con `docente_id` / `encargado_id`. Si el correo ya es de una cuenta sin vincular (p. ej. un administrador que también es docente), se vincula a ella y se le agrega el rol.
 
 ## Lo que debe validar la aplicación
 

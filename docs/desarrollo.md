@@ -104,6 +104,23 @@ cuando su ruta existe (`App\Support\Menu`), así que basta con crear la ruta con
 | `<x-marca tono="claro|oscuro">` | Escudo + logotipo ACM |
 | Clases de `app.css` | `.card`, `.tbl`, `.kpi`, `.tag`, `.btn` (`btn-solid`, `btn-line`, `btn-danger`, `btn-sm`), `.form-grid-2`, `.form-seccion`, `.alerta` |
 
+### Servicios compartidos
+
+| Servicio | Para qué |
+|---|---|
+| `Servicios\Academico\PeriodoActual` | Año lectivo vigente: el que contiene la fecha; si no, el más reciente (`obtener()`, `id()`) |
+| `Servicios\Notas\CalculadoraNotas` | Notas en SQL agregado: `boletinDeMatricula`, `boletinesDeSeccion`, `boletinParaFamilia` (solo cortes cerrados), `notasDeCorte` |
+| `Servicios\Notas\PermisosNotas` | Asignación vigente del docente y guía (responde 403) |
+| `Servicios\Cobros\Saldos` | Saldos y vencidos en SQL: `cargosDeMatricula`, `totalesPorMatricula`, `matriculasDeEncargado(..., soloConAcceso: true)`, `morosidad` |
+| `Servicios\Cobros\GeneradorCargos` | Genera cargos sin duplicar, copiando el precio (`paraMatricula`, `paraSeccion`, `paraActividad`) |
+| `Servicios\Cobros\RegistroPagos` | Registrar y anular recibos, con bloqueo de los cargos |
+| `Servicios\Matricula\Relevo`, `Reinscripcion`, `Cupos` | Relevos sin sobrescribir, continuidad en lote, cupo con bloqueo |
+| `Servicios\Portal\Familia` | Hijos con acceso en línea de un encargado (lo ajeno da 404) |
+
+"Ocupa cupo" = toda matrícula salvo las retiradas.
+
+Cuidado en Blade: un `@php(...)` en línea antes de un bloque `@php … @endphp` en la misma vista rompe la compilación.
+
 Para un listado, el ejemplo completo es Usuarios: `UsuarioController` (`index` + `buscar`),
 `usuarios/index.blade.php` y `usuarios/_resultados.blade.php`.
 

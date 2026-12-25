@@ -9,9 +9,10 @@ Sistema de control escolar para un colegio pequeño: matrícula, docentes, notas
 ## Estado actual
 
 - Base de datos diseñada (DBML versión 15) e instalada en **MySQL 8.4** (Docker, base `db_acm`): 29 tablas, 49 relaciones, sin datos.
-- Aplicación: **Laravel 13 + Tailwind 4**, con la interfaz base del Cotizador. Tiene inicio de sesión, roles y la pantalla Usuarios; aún no tiene módulos del colegio. Cómo levantarla: `docs/desarrollo.md`.
+- Aplicación: **Laravel 13 + Tailwind 4** con la marca del colegio (escudo, carmesí, azul, marino, oro). Landing pública en `/` y panel en `/panel`. Módulos hechos: Académico, Personas, Matrícula y docentes por sección, Notas (asistencia, cortes, boletines), Cobros y Portal de familias. Cómo levantarla: `docs/desarrollo.md`.
+- Lo que el colegio no ha decidido está implementado con la opción recomendada en `config/<modulo>.php` y marcado "Por confirmar" en pantalla (`<x-supuesto>`). Lista en `docs/pendientes.md`.
 - **Hosting no decidido**: preguntar, no asumirlo.
-- Siguiente paso: datos iniciales. Falta información del colegio (ver `docs/pendientes.md`).
+- Siguiente paso: cargar los datos reales del colegio desde las pantallas (año, grados, materias, secciones, tarifas). Falta información (ver `docs/pendientes.md`).
 
 ## Dónde está cada cosa
 
