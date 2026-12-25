@@ -487,9 +487,11 @@
 
 /* ---------- Ventana "Vincular" ---------- */
 @layer components {
-    .vincular-busqueda {
+    /* Doble clase: le gana a .search-box (max-width 320px), que se define después en app.css. */
+    .search-box.vincular-busqueda {
         width: 100%;
         max-width: none;
+        flex: none;
         height: 44px;
     }
     .vincular-resultados {
