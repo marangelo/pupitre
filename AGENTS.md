@@ -41,6 +41,14 @@ Sistema de control escolar para un colegio pequeño: matrícula, docentes, notas
 - **`fecha_matricula`, `fecha_emision` y `fecha_pago` no tienen valor automático.** Enviarlas siempre.
 - Un índice único permite repetidos cuando alguna columna es `NULL`.
 
+## Consultas: ORM y rendimiento
+
+El proyecto puede crecer bastante (varios años de matrículas, notas y pagos). Por eso:
+
+- **Eloquent** para lo cotidiano: formularios, listados paginados, un expediente. Con `with()` para las relaciones (fuera de producción, cargarlas en un bucle lanza error: `preventLazyLoading`), `select` de las columnas necesarias y `paginate()`.
+- **Consultas agregadas en SQL** para lo pesado: boletines, promedios, saldos, estado de cuenta, morosidad y reportes. Query Builder (`DB::table()`, `join`, `selectRaw`, `groupBy`) o `withSum()`/`withCount()`; nunca traer miles de filas a PHP para sumarlas. Exportaciones con `lazy()` o `chunk()`.
+- Los cálculos van en clases de `app/Servicios/` (no en controladores ni vistas), con pruebas.
+
 ## Inicio de sesión y Laravel
 
 - El login usa la tabla **`usuarios`** del modelo (`app/Models/Usuario.php`), no la `users` de Laravel. La clave está en `contrasena_hash` (bcrypt).

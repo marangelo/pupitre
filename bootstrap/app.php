@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'rol' => VerificarRol::class,
         ]);
         // Quien ya inició sesión y abre /login va al inicio.
-        $middleware->redirectUsersTo('/');
+        $middleware->redirectUsersTo('/panel');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -8,7 +8,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#2b3b9e">
     <title>{{ $title }} · {{ config('acm.nombre') }}</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" href="/img/favicon.png">
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
@@ -23,7 +24,7 @@
         </svg>
 
         <div class="w-full max-w-[400px]">
-            <img class="acceso-logo" src="/logo-20-white.png" alt="{{ config('acm.nombre') }}" width="196" height="54">
+            <x-marca class="acceso-logo" />
             <div class="acceso-card">
                 {{ $slot }}
             </div>

@@ -5,24 +5,38 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/* Un archivo por módulo (cada equipo edita solo el suyo). */
+@import './modulos/landing.css';
+@import './modulos/academico.css';
+@import './modulos/personas.css';
+@import './modulos/matricula.css';
+@import './modulos/notas.css';
+@import './modulos/cobros.css';
+@import './modulos/portal.css';
+
 /*
- * Línea gráfica heredada del Cotizador (Unimark):
- * blanco arriba con el logo, franja azul rey con ondas cian/blancas abajo.
+ * Línea gráfica de la Academia Cristiana Maranatha (tomada de sus afiches):
+ * escudo carmesí con la M dorada, azul institucional, azul marino y amarillo.
  */
 @theme {
     /* Paleta de marca */
     --color-paper: #ffffff;
-    --color-mist: #f2f5fa;
-    --color-navy: #1b2766;
-    --color-royal: #2b3b9e;
-    --color-royal-2: #3446b3;
-    --color-cyan: #29b6e8;
-    --color-cyan-ink: #0a76a8;
-    --color-cyan-soft: #e6f6fd;
+    --color-mist: #f3f5f9;
+    --color-crema: #f7f0ea; /* fondo de los afiches */
+    --color-navy: #0b2a4f; /* marino del uniforme y las franjas */
+    --color-navy-2: #032040;
+    --color-azul: #1b5899; /* azul de los textos del afiche: acción principal */
+    --color-azul-2: #2c62a4;
+    --color-oro: #fbbf06; /* amarillo de los titulares: acento, foco, indicador activo */
+    --color-oro-soft: #fff5d6;
+    --color-carmesi: #a52020; /* rojo del logotipo ACM: marca y énfasis */
+    --color-carmesi-2: #8a1717;
+    --color-carmesi-soft: #fbeaea;
+    --color-dorado: #c28942; /* M del escudo */
     --color-silver: #c4ccd8;
-    --color-ink: #15204f;
-    --color-ink-soft: #4a5878;
-    --color-on-royal-soft: #cdd6f5;
+    --color-ink: #13223f;
+    --color-ink-soft: #4b5870;
+    --color-on-azul-soft: #d3e0f1;
     --color-line: #dde3ee;
     --color-danger: #c42b3a;
     --color-danger-soft: #fdecee;
@@ -44,8 +58,8 @@
     --color-label-2: var(--color-ink-soft);
     --color-label-3: #a8b2c6;
     --color-separator: var(--color-line);
-    --color-tint: var(--color-royal);
-    --color-tint-soft: rgb(43 59 158 / 0.1);
+    --color-tint: var(--color-azul);
+    --color-tint-soft: rgb(27 88 153 / 0.1);
 
     --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
@@ -95,7 +109,7 @@
     }
 
     :focus-visible {
-        outline: 3px solid var(--color-cyan);
+        outline: 3px solid var(--color-oro);
         outline-offset: 2px;
         border-radius: 8px;
     }
@@ -158,8 +172,8 @@
 
     .segmented > button[aria-checked='true'] {
         background: var(--color-paper);
-        color: var(--color-royal);
-        box-shadow: 0 1px 3px rgb(9 16 56 / 0.15), 0 0 0 0.5px rgb(9 16 56 / 0.06);
+        color: var(--color-azul);
+        box-shadow: 0 1px 3px rgb(3 20 45 / 0.15), 0 0 0 0.5px rgb(3 20 45 / 0.06);
     }
 
     /* ---------- Barras: material blanco translúcido ---------- */
@@ -183,7 +197,7 @@
     .hero-title {
         margin: 0;
         text-wrap: balance;
-        color: var(--color-royal);
+        color: var(--color-azul);
         font: 900 clamp(32px, 7vw, 52px) / 0.95 var(--font-display);
         letter-spacing: -0.03em;
     }
@@ -198,7 +212,7 @@
     .band {
         position: relative;
         isolation: isolate;
-        background: var(--color-royal);
+        background: var(--color-azul);
         color: #fff;
     }
     .band::before {
@@ -207,7 +221,7 @@
         inset: 0;
         z-index: -1;
         pointer-events: none;
-        background: linear-gradient(115deg, transparent 0 55%, var(--color-royal-2) 55% 100%);
+        background: linear-gradient(115deg, transparent 0 55%, var(--color-azul-2) 55% 100%);
         opacity: 0.55;
     }
     .band-edge {
@@ -221,7 +235,7 @@
     /* ---------- Listas agrupadas (tarjetas blancas sobre la franja) ---------- */
     .group-list {
         @apply bg-surface text-label overflow-hidden rounded-[20px];
-        box-shadow: 0 30px 60px -30px rgb(9 16 56 / 0.6);
+        box-shadow: 0 30px 60px -30px rgb(3 20 45 / 0.6);
     }
     /* Separador fino con sangría de 16px */
     .group-list > * + * {
@@ -239,7 +253,7 @@
 
     .section-label {
         @apply px-1 pb-2;
-        color: var(--color-on-royal-soft);
+        color: var(--color-on-azul-soft);
         font: 800 12px / 1 var(--font-display);
         letter-spacing: 0.14em;
         text-transform: uppercase;
@@ -249,24 +263,24 @@
     .btn-primary {
         @apply pressable flex w-full items-center justify-center gap-2 rounded-[14px] px-6;
         min-height: 56px;
-        background: var(--color-cyan);
+        background: var(--color-oro);
         color: var(--color-navy);
         font: 800 16px / 1 var(--font-display);
         letter-spacing: 0.06em;
         text-transform: uppercase;
-        box-shadow: 0 16px 36px -16px rgb(41 182 232 / 0.9), inset 0 -3px 0 rgb(10 118 168 / 0.35);
+        box-shadow: 0 16px 36px -16px rgb(251 191 6 / 0.9), inset 0 -3px 0 rgb(184 132 0 / 0.35);
     }
     .btn-primary:hover:not(:disabled) {
         background: #48c3ef;
     }
     .btn-primary:disabled {
         background: rgb(255 255 255 / 0.14);
-        color: var(--color-on-royal-soft);
+        color: var(--color-on-azul-soft);
         box-shadow: none;
     }
 
     .stepper-btn {
-        @apply pressable text-royal grid size-11 shrink-0 place-items-center rounded-full;
+        @apply pressable text-azul grid size-11 shrink-0 place-items-center rounded-full;
     }
     .stepper-btn:disabled {
         @apply text-label-3;
@@ -294,8 +308,8 @@
     .empty-icon {
         @apply mb-4 grid size-16 place-items-center rounded-full;
         background: rgb(255 255 255 / 0.12);
-        color: var(--color-cyan);
-        box-shadow: 0 0 0 4px rgb(41 182 232 / 0.2);
+        color: var(--color-oro);
+        box-shadow: 0 0 0 4px rgb(251 191 6 / 0.2);
     }
 
     /* ---------- Barra superior: título compacto aparece al desplazar ---------- */
@@ -339,7 +353,7 @@
         overflow: visible;
     }
     .lote-sheet::backdrop {
-        background: rgb(15 24 74 / 0.45);
+        background: rgb(6 26 52 / 0.45);
         backdrop-filter: blur(3px);
         opacity: 0;
         transition: opacity 300ms ease;
@@ -350,7 +364,7 @@
     .sheet-panel {
         background: var(--color-paper);
         border-radius: 22px 22px 0 0;
-        box-shadow: 0 -20px 60px -20px rgb(9 16 56 / 0.5);
+        box-shadow: 0 -20px 60px -20px rgb(3 20 45 / 0.5);
         transform: translateY(100%);
         /* curva de las hojas de iOS: rápida al inicio, asienta suave, sin rebote */
         transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -389,7 +403,7 @@
 
     .lote-opcion[aria-selected='true'],
     .lote-opcion[aria-checked='true'] {
-        background: var(--color-cyan-soft);
+        background: var(--color-oro-soft);
     }
 
     /* ---------- Campos del editor de artículo (número grande + unidad) ---------- */
@@ -406,7 +420,7 @@
         transition: box-shadow 150ms ease;
     }
     .ed-campo:focus-within {
-        box-shadow: inset 0 0 0 2px var(--color-cyan), 0 0 0 3px rgb(41 182 232 / 0.18);
+        box-shadow: inset 0 0 0 2px var(--color-oro), 0 0 0 3px rgb(251 191 6 / 0.18);
     }
     .ed-campo input {
         min-width: 0;
@@ -428,31 +442,31 @@
         font-weight: 700;
     }
 
-    /* ---------- SweetAlert2 con la línea Unimark ---------- */
-    .swal-unimark {
+    /* ---------- SweetAlert2 con la línea del colegio ---------- */
+    .swal-acm {
         border-radius: 22px !important;
         font-family: var(--font-display) !important;
         color: var(--color-ink) !important;
         padding-bottom: 1.25rem !important;
     }
     /* SweetAlert2 carga su CSS después del nuestro: !important donde lo pisa. */
-    .swal-unimark .swal2-title {
-        color: var(--color-royal) !important;
+    .swal-acm .swal2-title {
+        color: var(--color-azul) !important;
         font-weight: 900 !important;
         letter-spacing: -0.02em;
     }
-    .swal-unimark .swal2-html-container {
+    .swal-acm .swal2-html-container {
         color: var(--color-ink);
         line-height: 1.45;
     }
-    .swal-unimark .swal-detalle {
+    .swal-acm .swal-detalle {
         color: var(--color-ink-soft);
         font-size: 0.9em;
     }
-    .swal-unimark .swal-numero {
+    .swal-acm .swal-numero {
         font-family: var(--font-num);
         font-size: 1.6em;
-        color: var(--color-royal);
+        color: var(--color-azul);
     }
     .swal-acciones {
         gap: 0.75rem;
@@ -476,13 +490,13 @@
         transform: scale(0.97);
     }
     .swal-confirmar {
-        background: var(--color-cyan);
+        background: var(--color-oro);
         color: var(--color-navy);
-        box-shadow: inset 0 -3px 0 rgb(10 118 168 / 0.35);
+        box-shadow: inset 0 -3px 0 rgb(184 132 0 / 0.35);
     }
     .swal-cancelar {
         background: var(--color-mist);
-        color: var(--color-royal);
+        color: var(--color-azul);
     }
     /* Acción destructiva (vaciar, borrar…). */
     .swal-confirmar.swal-peligro {
@@ -494,7 +508,7 @@
     .swal-toast {
         border-radius: 14px !important;
         font-family: var(--font-sans) !important;
-        box-shadow: 0 0 0 1px var(--color-line), 0 18px 40px -18px rgb(21 32 79 / 0.45) !important;
+        box-shadow: 0 0 0 1px var(--color-line), 0 18px 40px -18px rgb(11 34 63 / 0.45) !important;
     }
     .swal-toast .swal2-title {
         color: var(--color-ink) !important;
@@ -502,7 +516,7 @@
         font-weight: 600 !important;
     }
     .swal-toast .swal2-timer-progress-bar {
-        background: var(--color-cyan) !important;
+        background: var(--color-oro) !important;
     }
 
     /* Foto del producto: aparece con un fundido al terminar de cargar */
@@ -573,7 +587,7 @@
     :root {
         --color-line: #8b97ae;
         --color-ink-soft: #2c3756;
-        --color-on-royal-soft: #ffffff;
+        --color-on-azul-soft: #ffffff;
     }
 }
 
@@ -625,8 +639,8 @@
         overflow-y: auto;
         isolation: isolate;
         padding: 20px 12px;
-        background: var(--color-royal);
-        color: var(--color-on-royal-soft);
+        background: var(--color-azul);
+        color: var(--color-on-azul-soft);
         transform: translateX(-100%);
         transition: transform 250ms var(--ease-fluid), width 250ms var(--ease-fluid), padding 250ms ease;
     }
@@ -636,7 +650,7 @@
         inset: 0;
         z-index: -1;
         pointer-events: none;
-        background: linear-gradient(160deg, transparent 0 58%, var(--color-royal-2) 58% 100%);
+        background: linear-gradient(160deg, transparent 0 58%, var(--color-azul-2) 58% 100%);
         opacity: 0.55;
     }
     .side-waves {
@@ -659,15 +673,53 @@
         padding: 6px 8px 22px;
     }
     .side-brand-full {
-        display: block;
-        width: 196px;
-        max-width: 100%;
-        height: auto;
+        display: inline-flex;
     }
     .side-brand-iso {
         display: none;
-        width: 44px;
-        height: 44px;
+    }
+
+    /* Marca del colegio (<x-marca>): escudo + ACM | Academia Cristiana Maranatha */
+    .marca {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .marca-escudo {
+        width: auto;
+        height: 46px;
+        filter: drop-shadow(0 2px 4px rgb(3 20 45 / 0.25));
+    }
+    .marca-texto {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+    .marca-sigla {
+        font-family: var(--font-num);
+        font-size: 34px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.01em;
+    }
+    .marca-nombre {
+        padding-left: 9px;
+        border-left: 2px solid currentColor;
+        font-family: var(--font-num);
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.05;
+        letter-spacing: 0.01em;
+    }
+    .marca-oscuro {
+        color: #fff;
+    }
+    .marca-oscuro .marca-nombre {
+        border-color: rgb(255 255 255 / 0.45);
+        color: var(--color-on-azul-soft);
+    }
+    .marca-claro {
+        color: var(--color-carmesi);
     }
     .side-nav {
         display: flex;
@@ -682,7 +734,7 @@
         gap: 11px;
         padding: 0 12px;
         border-radius: 10px;
-        color: var(--color-on-royal-soft);
+        color: var(--color-on-azul-soft);
         font-size: 14px;
         font-weight: 500;
         white-space: nowrap;
@@ -702,7 +754,7 @@
         box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
     }
     .side-item.on svg {
-        color: var(--color-cyan);
+        color: var(--color-oro);
     }
     .side-item:focus-visible {
         outline-color: #fff;
@@ -712,7 +764,7 @@
         min-width: 22px;
         padding: 0 6px;
         border-radius: 999px;
-        background: var(--color-cyan);
+        background: var(--color-oro);
         color: var(--color-navy);
         font: 800 15px / 22px var(--font-num);
         text-align: center;
@@ -760,10 +812,10 @@
         inset: 0;
         z-index: 1025;
         display: none;
-        background: rgb(21 32 79 / 0.42);
+        background: rgb(11 34 63 / 0.42);
     }
     .app-shell.side-open .side {
-        box-shadow: 0 24px 64px rgb(21 32 79 / 0.3);
+        box-shadow: 0 24px 64px rgb(11 34 63 / 0.3);
         transform: none;
     }
     .app-shell.side-open .side-scrim {
@@ -845,7 +897,7 @@
         border: 1px solid #d3dbe8;
         border-radius: 10px;
         background: var(--color-paper);
-        color: #26336b;
+        color: #17345e;
         cursor: pointer;
         transition: transform 100ms ease-out, background-color 150ms ease;
     }
@@ -882,7 +934,7 @@
         flex: none;
         place-items: center;
         border-radius: 50%;
-        background: var(--color-royal);
+        background: var(--color-azul);
         color: #fff;
         font-size: 10px;
         font-weight: 700;
@@ -904,7 +956,7 @@
         height: 36px;
         padding: 0 14px;
         border-radius: 999px;
-        background: var(--color-royal);
+        background: var(--color-azul);
         color: #fff;
         font-size: 13px;
         font-weight: 600;
@@ -980,7 +1032,7 @@
         margin-inline: auto;
         padding: 16px;
         border-radius: 14px;
-        background: var(--color-royal);
+        background: var(--color-azul);
         color: #fff;
     }
     .legacy-band::before {
@@ -990,7 +1042,7 @@
         z-index: -1;
         border-radius: inherit;
         pointer-events: none;
-        background: linear-gradient(115deg, transparent 0 55%, var(--color-royal-2) 55% 100%);
+        background: linear-gradient(115deg, transparent 0 55%, var(--color-azul-2) 55% 100%);
         opacity: 0.55;
     }
 
@@ -1018,7 +1070,7 @@
         cursor: not-allowed;
     }
     .btn-solid {
-        background: var(--color-royal);
+        background: var(--color-azul);
         color: #fff;
     }
     .btn-solid:hover:not(:disabled) {
@@ -1087,7 +1139,7 @@
         border: 1px solid #d3dbe8;
         border-radius: 999px;
         background: var(--color-paper);
-        color: #26336b;
+        color: #17345e;
         font: 500 13px var(--font-sans);
         cursor: pointer;
         transition: background-color 150ms ease, border-color 150ms ease;
@@ -1096,8 +1148,8 @@
         background: var(--color-hover);
     }
     .chip.on {
-        border-color: var(--color-royal);
-        background: var(--color-royal);
+        border-color: var(--color-azul);
+        background: var(--color-azul);
         color: #fff;
     }
     .seg {
@@ -1123,7 +1175,7 @@
         background: var(--color-paper);
         color: var(--color-ink);
         font-weight: 600;
-        box-shadow: 0 1px 3px rgb(21 32 79 / 0.14);
+        box-shadow: 0 1px 3px rgb(11 34 63 / 0.14);
     }
     .seg-n {
         color: var(--color-ink-soft);
@@ -1146,8 +1198,8 @@
         transition: border-color 150ms ease, box-shadow 150ms ease;
     }
     .search-box:focus-within {
-        border-color: var(--color-royal);
-        box-shadow: 0 0 0 3px rgb(43 59 158 / 0.14);
+        border-color: var(--color-azul);
+        box-shadow: 0 0 0 3px rgb(27 88 153 / 0.14);
     }
     /* Ícono en su propio recuadro, separado del campo (input-group). */
     .search-box > svg {
@@ -1218,9 +1270,9 @@
         cursor: pointer;
     }
     .select-sm select:focus-visible {
-        border-color: var(--color-royal);
+        border-color: var(--color-azul);
         outline: none;
-        box-shadow: 0 0 0 3px rgb(43 59 158 / 0.14);
+        box-shadow: 0 0 0 3px rgb(27 88 153 / 0.14);
     }
 
     /* ---------- Tabla ---------- */
@@ -1247,7 +1299,7 @@
         color: var(--color-ink);
     }
     .th-sort:focus-visible {
-        outline: 2px solid var(--color-royal);
+        outline: 2px solid var(--color-azul);
         outline-offset: 1px;
     }
     .th-num .th-sort,
@@ -1263,7 +1315,7 @@
     }
     th[aria-sort='ascending'],
     th[aria-sort='descending'] {
-        color: var(--color-royal);
+        color: var(--color-azul);
     }
     th[aria-sort='ascending'] .th-sort-ico,
     th[aria-sort='descending'] .th-sort-ico {
@@ -1351,7 +1403,7 @@
         background: #fbe6e8;
     }
     .tbl tbody tr[tabindex]:focus-visible {
-        outline: 2px solid var(--color-royal);
+        outline: 2px solid var(--color-azul);
         outline-offset: -2px;
         border-radius: 0;
     }
@@ -1382,7 +1434,7 @@
     }
     .tag-info {
         background: #e9edfa;
-        color: var(--color-royal);
+        color: var(--color-azul);
     }
     .tag-neutral {
         background: var(--color-soft);
@@ -1400,7 +1452,7 @@
         justify-content: center;
         border-radius: 50%;
         background: var(--color-soft);
-        color: #26336b;
+        color: #17345e;
         font-size: 12px;
         font-weight: 650;
         letter-spacing: 0.02em;
@@ -1481,8 +1533,8 @@
         background: var(--color-hover);
     }
     .pager-btn.on {
-        border-color: var(--color-royal);
-        background: var(--color-royal);
+        border-color: var(--color-azul);
+        background: var(--color-azul);
         color: #fff;
     }
     .pager-btn:disabled {
@@ -1595,9 +1647,37 @@
         transition: border-color 150ms ease, box-shadow 150ms ease;
     }
     .input:focus {
-        border-color: var(--color-royal);
+        border-color: var(--color-azul);
         outline: none;
-        box-shadow: 0 0 0 3px rgb(43 59 158 / 0.14);
+        box-shadow: 0 0 0 3px rgb(27 88 153 / 0.14);
+    }
+    .input-select {
+        padding-right: 36px;
+        appearance: none;
+        background: var(--color-paper)
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315204F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+            no-repeat right 12px center / 16px;
+        cursor: pointer;
+    }
+    .input-area {
+        height: auto;
+        min-height: 84px;
+        padding: 10px 12px;
+        line-height: 1.45;
+        resize: vertical;
+    }
+    .form-grid-2 {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+    .form-seccion {
+        margin: 8px 0 0;
+        padding-top: 16px;
+        border-top: 1px solid var(--color-border-soft);
+        color: var(--color-ink);
+        font-size: 15px;
+        font-weight: 650;
     }
     .input[aria-invalid='true'] {
         border-color: var(--color-danger);
@@ -1621,7 +1701,7 @@
         background: var(--color-hover);
     }
     .check:has(input:checked) {
-        border-color: var(--color-royal);
+        border-color: var(--color-azul);
         background: #f1f4fc;
     }
     .check input {
@@ -1629,7 +1709,7 @@
         height: 18px;
         margin-top: 1px;
         flex: none;
-        accent-color: var(--color-royal);
+        accent-color: var(--color-azul);
     }
     .form-actions {
         display: flex;
@@ -1651,7 +1731,7 @@
         min-height: 100dvh;
         place-items: center;
         padding: 24px 16px;
-        background: var(--color-royal);
+        background: var(--color-azul);
         position: relative;
         isolation: isolate;
         overflow: hidden;
@@ -1669,13 +1749,15 @@
         padding: 28px 24px;
         border-radius: 18px;
         background: var(--color-paper);
-        box-shadow: 0 20px 50px rgb(13 20 60 / 0.35);
+        box-shadow: 0 20px 50px rgb(5 22 46 / 0.35);
     }
     .acceso-logo {
-        display: block;
-        width: 180px;
-        height: auto;
+        display: flex;
+        width: fit-content;
         margin: 0 auto 20px;
+    }
+    .acceso-logo .marca-escudo {
+        height: 56px;
     }
     .acceso-titulo {
         margin: 0;
@@ -1695,6 +1777,19 @@
         min-height: 44px;
     }
 
+    /* Encabezado de grupo del menú (Académico, Personas…) */
+    .side-grupo {
+        margin: 14px 12px 4px;
+        color: rgb(211 224 241 / 0.7);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+    .side-nav > .side-grupo:first-child {
+        margin-top: 4px;
+    }
+
     /* Pie del menú: cuenta y salir */
     .side-salir {
         display: grid;
@@ -1704,7 +1799,7 @@
         flex: none;
         place-items: center;
         border-radius: 8px;
-        color: var(--color-on-royal-soft);
+        color: var(--color-on-azul-soft);
         cursor: pointer;
         transition: background-color 150ms ease, color 150ms ease;
     }

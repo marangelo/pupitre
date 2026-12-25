@@ -7,9 +7,10 @@
       $trailing  contenido a la derecha de la barra superior
 --}}
 @php
-    // Ítems del menú que puede ver el usuario actual (config/acm.php → roles).
+    // Menú que puede ver el usuario actual (config/acm.php → roles).
     $usuario = auth()->user();
-    $menu = array_values(array_filter(config('acm.menu', []), fn ($item) => empty($item['roles']) || $usuario?->tieneRol(...$item['roles'])));
+    $menu = \App\Support\Menu::para($usuario);
+    $tabs = \App\Support\Menu::movil($menu);
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -22,7 +23,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="currency" content="{{ config('acm.moneda') }}">
     <title>{{ $title }} · {{ config('acm.nombre') }}</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" href="/img/favicon.png">
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
@@ -66,22 +68,26 @@
         </div>
     </div>
 
-    {{-- Barra de pestañas: solo en móvil/tablet (< lg). Usa los mismos ítems del menú (máx. 5). --}}
-    @php($tabs = array_slice($menu, 0, 5))
+    {{-- Barra de pestañas: solo en móvil/tablet (< lg). Ítems 'movil' del menú + "Menú" (abre el cajón con todo). --}}
     <nav class="material-bar no-print border-line fixed inset-x-0 bottom-0 z-30 border-t lg:hidden"
          style="padding-bottom: env(safe-area-inset-bottom)" aria-label="Secciones">
-        <div class="mx-auto grid h-[56px] max-w-lg" style="grid-template-columns: repeat({{ max(1, count($tabs)) }}, minmax(0, 1fr))">
+        <div class="mx-auto grid h-[56px] max-w-lg" style="grid-template-columns: repeat({{ count($tabs) + 1 }}, minmax(0, 1fr))">
             @foreach ($tabs as $item)
                 @php($on = $section === $item['clave'])
                 <a href="{{ route($item['ruta']) }}" @if ($on) aria-current="page" @endif
-                   class="pressable relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold tracking-[0.04em] uppercase {{ $on ? 'text-royal' : 'text-ink-soft' }}">
+                   class="pressable relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold tracking-[0.04em] uppercase {{ $on ? 'text-azul' : 'text-ink-soft' }}">
                     <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $item['icono'] !!}</svg>
-                    {{ $item['texto'] }}
+                    <span class="max-w-full truncate px-1">{{ $item['texto'] }}</span>
                     @if ($on)
-                        <span class="bg-cyan absolute top-0 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-b-full" aria-hidden="true"></span>
+                        <span class="bg-oro absolute top-0 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-b-full" aria-hidden="true"></span>
                     @endif
                 </a>
             @endforeach
+            <button type="button" data-side-toggle aria-controls="appSide" aria-expanded="false"
+                    class="pressable text-ink-soft flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold tracking-[0.04em] uppercase">
+                <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                Menú
+            </button>
         </div>
     </nav>
 

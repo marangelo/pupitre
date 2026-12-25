@@ -14,7 +14,7 @@ class AccesoTest extends TestCase
 
     public function test_sin_sesion_redirige_al_login(): void
     {
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/panel')->assertRedirect('/login');
         $this->get('/usuarios')->assertRedirect('/login');
         $this->get('/login')->assertOk()->assertSee('Iniciar sesión');
     }
@@ -24,11 +24,11 @@ class AccesoTest extends TestCase
         $u = Usuario::factory()->conRol(Rol::Caja)->create(['correo' => 'caja@acm.test']);
 
         $this->post('/login', ['correo' => 'caja@acm.test', 'contrasena' => 'clave-de-prueba'])
-            ->assertRedirect('/');
+            ->assertRedirect('/panel');
 
         $this->assertAuthenticatedAs($u);
         $this->assertNotNull($u->fresh()->ultimo_acceso);
-        $this->get('/')->assertOk()->assertSee($u->nombre);
+        $this->get('/panel')->assertOk()->assertSee($u->nombre);
     }
 
     public function test_clave_incorrecta_no_entra(): void
@@ -55,7 +55,7 @@ class AccesoTest extends TestCase
         $this->actingAs($u);
         $u->forceFill(['activo' => false])->save();
 
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/panel')->assertRedirect('/login');
         $this->assertGuest();
     }
 
@@ -65,16 +65,16 @@ class AccesoTest extends TestCase
 
         $this->post('/login', ['correo' => 'c@acm.test', 'contrasena' => 'clave-de-prueba'])
             ->assertRedirect('/contrasena');
-        $this->get('/')->assertRedirect('/contrasena');
+        $this->get('/panel')->assertRedirect('/contrasena');
         $this->get('/contrasena')->assertOk()->assertSee('Crea tu contraseña');
 
         $this->put('/contrasena', ['actual' => 'clave-de-prueba', 'nueva' => 'NuevaClave1', 'nueva_confirmation' => 'NuevaClave1'])
-            ->assertRedirect('/');
+            ->assertRedirect('/panel');
 
         $u->refresh();
         $this->assertFalse($u->debe_cambiar_contrasena);
         $this->assertTrue(Hash::check('NuevaClave1', $u->contrasena_hash));
-        $this->get('/')->assertOk();
+        $this->get('/panel')->assertOk();
     }
 
     public function test_la_nueva_clave_se_valida(): void
@@ -98,9 +98,9 @@ class AccesoTest extends TestCase
     public function test_el_menu_muestra_usuarios_solo_al_administrador(): void
     {
         $this->actingAs(Usuario::factory()->conRol(Rol::Caja)->create());
-        $this->get('/')->assertOk()->assertDontSee('href="'.route('usuarios.index').'"', false);
+        $this->get('/panel')->assertOk()->assertDontSee('href="'.route('usuarios.index').'"', false);
 
         $this->actingAs($this->admin());
-        $this->get('/')->assertOk()->assertSee('href="'.route('usuarios.index').'"', false);
+        $this->get('/panel')->assertOk()->assertSee('href="'.route('usuarios.index').'"', false);
     }
 }

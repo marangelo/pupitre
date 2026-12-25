@@ -5,6 +5,9 @@ use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
+// Página pública del colegio (landing). El botón Acceder lleva al login.
+Route::view('/', 'landing')->name('landing');
+
 // Inicio de sesión (con el correo de usuarios). Máximo 5 intentos por minuto.
 Route::middleware('guest')->group(function () {
     Route::get('/login', [SesionController::class, 'create'])->name('login');
@@ -18,7 +21,12 @@ Route::middleware(['auth', 'cuenta'])->group(function () {
     Route::get('/contrasena', [ContrasenaController::class, 'edit'])->name('contrasena.edit');
     Route::put('/contrasena', [ContrasenaController::class, 'update'])->name('contrasena.update');
 
-    Route::view('/', 'inicio')->name('inicio');
+    Route::view('/panel', 'inicio')->name('inicio');
+
+    // Módulos del sistema: un archivo por módulo en routes/modulos/ (cada uno protege sus rutas por rol).
+    foreach (glob(__DIR__.'/modulos/*.php') as $modulo) {
+        require $modulo;
+    }
 
     // Cuentas de acceso: solo administrador. Los usuarios se desactivan, no se borran.
     Route::middleware('rol:administrador')->prefix('usuarios')->name('usuarios.')->group(function () {

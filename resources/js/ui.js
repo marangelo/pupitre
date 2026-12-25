@@ -39,7 +39,7 @@ export async function swal() {
         reverseButtons: true,
         iconColor: '#29b6e8', // cian de la marca
         customClass: {
-            popup: 'swal-unimark',
+            popup: 'swal-acm',
             confirmButton: 'swal-confirmar',
             cancelButton: 'swal-cancelar',
             actions: 'swal-acciones',
@@ -99,8 +99,9 @@ export function initScrollEdge() {
 /* ---------- Shell: menú lateral (cajón en < lg, colapsable en lg+) ---------- */
 export function initShell() {
     const shell = $('#appShell');
-    const toggle = $('[data-side-toggle]');
-    if (!shell || !toggle) return;
+    // Puede haber varios botones: el de la barra superior y "Menú" de la barra inferior (teléfono).
+    const toggles = $$('[data-side-toggle]');
+    if (!shell || !toggles.length) return;
     const desktop = matchMedia('(min-width: 1024px)');
     const cerrar = () => {
         shell.classList.remove('side-open');
@@ -108,9 +109,9 @@ export function initShell() {
     };
     function sync() {
         const abierto = desktop.matches ? !shell.classList.contains('side-collapsed') : shell.classList.contains('side-open');
-        toggle.setAttribute('aria-expanded', String(abierto));
+        toggles.forEach((t) => t.setAttribute('aria-expanded', String(abierto)));
     }
-    toggle.addEventListener('click', () => {
+    const alternar = () => {
         if (desktop.matches) {
             const colapsado = shell.classList.toggle('side-collapsed');
             try {
@@ -120,7 +121,8 @@ export function initShell() {
             shell.classList.toggle('side-open');
         }
         sync();
-    });
+    };
+    toggles.forEach((t) => t.addEventListener('click', alternar));
     $('[data-side-close]')?.addEventListener('click', cerrar);
     addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && shell.classList.contains('side-open')) cerrar();
@@ -450,7 +452,7 @@ export function crearCalendario(sheet, { min = null, max = null, hoy, rapidos = 
             celdas += `<button type="button" data-dia="${iso}" ${enRango(f) ? '' : 'disabled'} aria-pressed="${!!sel}"
                 aria-label="${fechaLarga(f)}${esHoy ? ', hoy' : ''}"
                 class="cal-dia pressable mx-auto grid size-11 place-items-center rounded-full text-[17px] font-semibold
-                       ${!enRango(f) ? 'text-label-3 font-normal' : sel ? 'bg-royal text-white' : esHoy ? 'text-royal ring-cyan ring-2' : 'text-ink'}">${d}</button>`;
+                       ${!enRango(f) ? 'text-label-3 font-normal' : sel ? 'bg-azul text-white' : esHoy ? 'text-azul ring-oro ring-2' : 'text-ink'}">${d}</button>`;
         }
         grid.innerHTML = encabezado + celdas;
 
@@ -459,7 +461,7 @@ export function crearCalendario(sheet, { min = null, max = null, hoy, rapidos = 
             .map(([t, f]) => {
                 const sel = elegida && aIso(f) === aIso(elegida);
                 return `<button type="button" data-dia="${aIso(f)}" aria-pressed="${!!sel}"
-                    class="pressable rounded-full px-4 py-2 text-[14px] font-bold ${sel ? 'bg-royal text-white' : 'bg-mist text-royal'}">${t}</button>`;
+                    class="pressable rounded-full px-4 py-2 text-[14px] font-bold ${sel ? 'bg-azul text-white' : 'bg-mist text-azul'}">${t}</button>`;
             })
             .join('');
     }
@@ -561,7 +563,7 @@ export function initConfirmaciones() {
             cancelButtonText: 'Cancelar',
             focusCancel: true,
             customClass: {
-                popup: 'swal-unimark',
+                popup: 'swal-acm',
                 confirmButton: 'swalPeligro' in d ? 'swal-confirmar swal-peligro' : 'swal-confirmar',
                 cancelButton: 'swal-cancelar',
                 actions: 'swal-acciones',

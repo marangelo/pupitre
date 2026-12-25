@@ -101,3 +101,7 @@ function initDemo() {
 }
 
 initDemo();
+
+/* JS propio de cada módulo: resources/js/modulos/<modulo>.js (se carga solo).
+   Cada archivo debe salir sin hacer nada si su marcado no está en la página. */
+import.meta.glob('./modulos/*.js', { eager: true });

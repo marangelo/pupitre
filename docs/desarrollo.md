@@ -58,12 +58,13 @@ En producción usar `kooldev/php:8.4-nginx-prod` y reiniciar el contenedor en ca
 
 | Dónde | Qué |
 |---|---|
-| `config/acm.php` | Nombre, moneda y **menú lateral** (con los roles que ven cada ítem) |
+| `config/acm.php` | Nombre, colegio, moneda y **menú lateral** por grupos (con los roles que ven cada ítem) |
 | `resources/views/components/layouts/app.blade.php` | Shell: `<x-layouts.app title sub section>` con slots `actions`, `leading`, `trailing` |
 | `resources/views/components/` | `sidebar`, `paginador`, `th-orden` (encabezado ordenable), `calendario`, `band-waves` |
 | `resources/css/app.css` | Paleta de marca (`@theme`) y componentes (`.card`, `.tbl`, `.kpi`, `.tag`, `.btn`…) |
 | `resources/js/ui.js` | `toast`, `swal`, `postJson`, `initListado`, `ordenarTablas`, `hoja`, `crearCalendario`, `initConfirmaciones` |
-| `resources/js/app.js` | Arranque de la interfaz y muestrario de la portada |
+| `resources/js/app.js` | Arranque de la interfaz; carga `resources/js/modulos/*.js` |
+| `resources/views/landing.blade.php` | Página pública del colegio (`/`); textos en `config/landing.php`. El panel está en `/panel` |
 | `app/Models/Usuario.php`, `UsuarioRol.php`, `app/Enums/Rol.php` | Cuenta de acceso sobre `usuarios` / `usuario_roles` |
 | `app/Http/Controllers/Auth/` | Inicio de sesión y cambio de contraseña |
 | `app/Http/Middleware/` | `cuenta` (inactivo o clave temporal) y `rol:…` (permiso por rol) |
@@ -71,15 +72,40 @@ En producción usar `kooldev/php:8.4-nginx-prod` y reiniciar el contenedor en ca
 | `app/Console/Commands/CrearAdmin.php` | `php artisan acm:crear-admin` |
 | `app/Support/` | `Orden` (orden por columna seguro) y helpers `dinero()`, `fecha_larga()`, `fecha_corta()` |
 
-## Agregar una sección
+## Módulos
 
-1. Ruta con nombre en `routes/web.php`.
-2. Vista con `<x-layouts.app title="…" section="clave">`.
-3. Ítem en `config/acm.php` → `menu` con la misma `clave` (y `roles` si no es para todos).
-4. Si es solo para ciertos roles, proteger la ruta con `->middleware('rol:administrador')`.
+Cada módulo vive en sus propios archivos, así varios pueden avanzar sin pisarse:
 
-Para un listado, copiar `usuarios/index.blade.php`, `usuarios/_resultados.blade.php` y el método
-`listado()` del controlador: `initListado` ya maneja `q`, `f`, `per`, `page`, `o`, `d`.
+| Qué | Dónde |
+|---|---|
+| Rutas | `routes/modulos/<modulo>.php` (las carga `web.php` dentro de `auth` + `cuenta`), protegidas con `->middleware('rol:…')` |
+| Controladores | `app/Http/Controllers/<Modulo>/` |
+| Validación | Form Requests en `app/Http/Requests/<Modulo>/` (incluye las validaciones que la base no aplica, ver `reglas-de-negocio.md`) |
+| Cálculos | `app/Servicios/<Modulo>/` (notas, saldos, generación de cargos), con pruebas |
+| Vistas | `resources/views/<modulo>/` |
+| Estilos | `resources/css/modulos/<modulo>.css` (ya importado por `app.css`) y utilidades de Tailwind |
+| JS | `resources/js/modulos/<modulo>.js` (lo carga `app.js`; no debe hacer nada si su marcado no está) |
+| Opciones aún no decididas | `config/<modulo>.php`, con la opción recomendada por defecto y `<x-supuesto>` en la pantalla |
+| Pruebas | `tests/Feature/<Modulo>/` con `DatabaseTransactions` |
+
+**Menú:** los ítems ya están en `config/acm.php` con su `clave`, `ruta` y `roles`. Un ítem aparece solo
+cuando su ruta existe (`App\Support\Menu`), así que basta con crear la ruta con ese nombre.
+
+### Piezas para las pantallas
+
+| Pieza | Uso |
+|---|---|
+| `<x-layouts.app title sub section>` | Shell; slot `actions` para los botones del encabezado |
+| `<x-campo.texto>`, `<x-campo.seleccion>`, `<x-campo.area>`, `<x-campo.casilla>` | Campos con etiqueta, ayuda y error de validación (`old()` incluido) |
+| `<x-form-acciones guardar cancelar>` | Botones al pie del formulario |
+| `<x-listado-toolbar>` + `App\Support\Listado` | Listado con fetch: filtros, búsqueda, filas por página, orden (`initListado`) |
+| `<x-th-orden>`, `<x-paginador>` | Encabezado ordenable y paginación del listado |
+| `<x-supuesto>` | Aviso de una regla que el colegio aún no confirmó |
+| `<x-marca tono="claro|oscuro">` | Escudo + logotipo ACM |
+| Clases de `app.css` | `.card`, `.tbl`, `.kpi`, `.tag`, `.btn` (`btn-solid`, `btn-line`, `btn-danger`, `btn-sm`), `.form-grid-2`, `.form-seccion`, `.alerta` |
+
+Para un listado, el ejemplo completo es Usuarios: `UsuarioController` (`index` + `buscar`),
+`usuarios/index.blade.php` y `usuarios/_resultados.blade.php`.
 
 ## Pruebas
 
