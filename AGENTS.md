@@ -58,9 +58,10 @@ Sistema de control escolar para un colegio pequeño: matrícula, docentes, notas
 
 ## Pruebas
 
-- Corren contra **`db_acm`** (MySQL 8.4, el esquema real), no en SQLite.
+- Corren contra **`db_acm_tests`** (MySQL 8.4, el esquema real del script), no en SQLite ni en `db_acm`. `tests/TestCase.php` se niega a correr si la base no termina en `_tests`.
 - Cada prueba usa **`DatabaseTransactions`**: lo que escribe se deshace al terminar.
-- **Nunca `RefreshDatabase`, `DatabaseMigrations` ni `DatabaseTruncation`**: borrarían `db_acm`. `tests/TestCase.php` hace fallar la prueba si se usan.
+- **Nunca `RefreshDatabase`, `DatabaseMigrations` ni `DatabaseTruncation`**: borrarían el esquema del script. `tests/TestCase.php` hace fallar la prueba si se usan.
+- Al empezar, las pruebas aplican las migraciones pendientes a `db_acm_tests`.
 
 ## Seguridad
 

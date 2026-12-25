@@ -13,6 +13,11 @@ instalados en Windows; el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o s
 | App | `cn_acm` | <http://localhost:8188> |
 | MySQL 8.4 | `cn_acm_mysql` | `127.0.0.1:3308` (3306 y 3307 los usa WAMP) |
 
+| Base | Para qué |
+|---|---|
+| `db_acm` | Desarrollo: la que usa la app |
+| `db_acm_tests` | Solo `php artisan test`; no usarla a mano |
+
 ## Puesta en marcha
 
 1. **Entorno.** `cp .env.example .env` y completar `DB_PASSWORD`. Base: `db_acm`.
@@ -25,8 +30,8 @@ instalados en Windows; el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o s
    docker exec -it -w /app/acm cn_acm php artisan migrate
    docker exec -it -w /app/acm cn_acm php artisan acm:crear-admin  # primer administrador
    ```
-   La **primera vez**, MySQL crea `db_acm`, ejecuta `db/db_colegio_mysql57.sql` (29 tablas,
-   49 relaciones) y deja `root` con `mysql_native_password` (`db/docker/02-root-native.sh`), para
+   La **primera vez**, MySQL crea `db_acm` y `db_acm_tests`, ejecuta en ambas `db/db_colegio_mysql57.sql`
+   (29 tablas, 49 relaciones) y deja `root` con `mysql_native_password` (`db/docker/02-root-native.sh`), para
    que entren clientes de escritorio que no soportan `caching_sha2_password`. Eso ocurre solo con el volumen vacío; para reinstalar desde cero:
    `docker compose down -v` (borra todos los datos de la base).
 3. **CSS/JS.** Compilar en `public/build`:
@@ -82,15 +87,17 @@ Para un listado, copiar `usuarios/index.blade.php`, `usuarios/_resultados.blade.
 docker exec -it -w /app/acm cn_acm php artisan test
 ```
 
-Corren contra la base del `.env` (`db_acm`, MySQL 8.4), con el esquema real del script: el contenedor
-de MySQL tiene que estar arriba.
+Corren contra **`db_acm_tests`** (MySQL 8.4), con el esquema real del script; `db_acm` no se toca.
+La base la fija `phpunit.xml` (`DB_DATABASE`), y el contenedor de MySQL tiene que estar arriba.
 
-- Cada prueba usa `DatabaseTransactions`: todo lo que escribe se deshace al terminar, así que los
-  datos que ya haya en `db_acm` se conservan. Los `AUTO_INCREMENT` sí avanzan (quedan saltos de `id`).
-- **No usar `RefreshDatabase`, `DatabaseMigrations` ni `DatabaseTruncation`**: borrarían las tablas o
-  los datos de `db_acm`. `tests/TestCase.php` hace fallar la prueba si alguno aparece.
+- Si el volumen de MySQL es anterior a `db_acm_tests`, crearla una vez con:
+  `docker exec cn_acm_mysql sh /docker-entrypoint-initdb.d/03-base-de-pruebas.sh`
+- Al empezar, las pruebas aplican las migraciones pendientes a `db_acm_tests` (las mismas de `db_acm`).
+- `tests/TestCase.php` se niega a correr si la base no termina en `_tests`.
+- Cada prueba usa `DatabaseTransactions`: todo lo que escribe se deshace al terminar. Los
+  `AUTO_INCREMENT` sí avanzan (quedan saltos de `id`).
+- **No usar `RefreshDatabase`, `DatabaseMigrations` ni `DatabaseTruncation`**: borrarían el esquema del
+  script. `tests/TestCase.php` hace fallar la prueba si alguno aparece.
 - Las pruebas no deben hacer cambios de estructura (`CREATE`, `ALTER`): en MySQL confirman la
   transacción y lo hecho ya no se deshace.
-- `BaseDeDatosTest` comprueba que se corre en MySQL con las 29 tablas y 49 relaciones.
-
-Cuando haya datos reales, conviene pasar las pruebas a una base aparte (`db_acm_pruebas`).
+- `BaseDeDatosTest` comprueba que se corre en `db_acm_tests` con las 29 tablas y 49 relaciones.

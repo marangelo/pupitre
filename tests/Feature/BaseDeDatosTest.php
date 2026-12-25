@@ -5,12 +5,13 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Las pruebas corren contra el MySQL real, con el esquema del script del colegio. */
+/** Las pruebas corren en db_acm_tests (MySQL real), con el esquema del script del colegio. */
 class BaseDeDatosTest extends TestCase
 {
-    public function test_corre_en_mysql_con_el_esquema_del_colegio(): void
+    public function test_corre_en_db_acm_tests_con_el_esquema_del_colegio(): void
     {
         $this->assertSame('mysql', DB::connection()->getDriverName());
+        $this->assertSame('db_acm_tests', DB::connection()->getDatabaseName());
 
         $esquema = DB::selectOne(
             "SELECT

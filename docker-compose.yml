@@ -1,6 +1,6 @@
 # App ACM (PHP 8.4 + Nginx) y MySQL 8.4.
 # Usuario, clave y base salen del .env (DB_USERNAME, DB_PASSWORD, DB_DATABASE).
-# La primera vez que arranca, MySQL crea la base y corre db/db_colegio_mysql57.sql.
+# La primera vez que arranca, MySQL crea db_acm y db_acm_tests (pruebas) con db/db_colegio_mysql57.sql.
 services:
   acm:
     container_name: cn_acm
@@ -49,6 +49,8 @@ services:
       - "acm_mysql:/var/lib/mysql"
       - "./db/db_colegio_mysql57.sql:/docker-entrypoint-initdb.d/01-colegio.sql:ro"
       - "./db/docker/02-root-native.sh:/docker-entrypoint-initdb.d/02-root-native.sh:ro"
+      # Base de las pruebas (php artisan test), con el mismo esquema.
+      - "./db/docker/03-base-de-pruebas.sh:/docker-entrypoint-initdb.d/03-base-de-pruebas.sh:ro"
 
 volumes:
   acm_mysql:
