@@ -493,3 +493,13 @@
         font-weight: 800;
     }
 }
+
+@layer components {
+    /* Panel sin foto (encargado): texto alineado a la izquierda, sin círculo. */
+    @media (min-width: 1024px) {
+        .persona-form .persona-panel-sin-foto {
+            align-items: stretch;
+            text-align: left;
+        }
+    }
+}

@@ -11,11 +11,8 @@
             @unless ($nuevo) @method('PUT') @endunless
             @if ($alumno)<input type="hidden" name="alumno_id" value="{{ $alumno->id }}">@endif
 
-            {{-- Panel izquierdo (arriba en el teléfono): iniciales que se arman al escribir, y el alumno al que se vincula. --}}
-            <div class="foto-sel">
-                <span data-iniciales-vivo>
-                    @include('personas._avatar', ['nombre' => trim(($encargado->nombres ?? '').' '.($encargado->apellidos ?? '')) ?: '?', 'foto' => null, 'grande' => true])
-                </span>
+            {{-- Panel izquierdo (arriba en el teléfono): quién es, para qué sirve el correo y el alumno al que se vincula. Sin foto. --}}
+            <div class="foto-sel persona-panel-sin-foto">
                 <div class="min-w-0">
                     <strong class="persona-panel-titulo">{{ $nuevo ? 'Padre, madre o tutor' : $encargado->nombres.' '.$encargado->apellidos }}</strong>
                     <span class="field-hint block">Con su correo podrá entrar al portal y ver las notas y la cuenta de sus hijos.</span>
