@@ -46,6 +46,7 @@ services:
     volumes:
       - "acm_mysql:/var/lib/mysql"
       - "./db/db_colegio_mysql57.sql:/docker-entrypoint-initdb.d/01-colegio.sql:ro"
+      - "./db/docker/02-root-native.sh:/docker-entrypoint-initdb.d/02-root-native.sh:ro"
 
 volumes:
   acm_mysql:

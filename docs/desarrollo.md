@@ -23,8 +23,9 @@ instalados en Windows; el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o s
    docker exec -it cn_acm composer install
    docker exec -it cn_acm php artisan key:generate   # si APP_KEY está vacía
    ```
-   La **primera vez**, MySQL crea `db_acm` y ejecuta `db/db_colegio_mysql57.sql` (29 tablas,
-   49 relaciones). Eso ocurre solo con el volumen vacío; para reinstalar desde cero:
+   La **primera vez**, MySQL crea `db_acm`, ejecuta `db/db_colegio_mysql57.sql` (29 tablas,
+   49 relaciones) y deja `root` con `mysql_native_password` (`db/docker/02-root-native.sh`), para
+   que entren clientes de escritorio que no soportan `caching_sha2_password`. Eso ocurre solo con el volumen vacío; para reinstalar desde cero:
    `docker compose down -v` (borra todos los datos de la base).
 3. **CSS/JS.** Compilar en `public/build`:
    ```bash
