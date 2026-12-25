@@ -9,6 +9,7 @@ use App\Models\Grado;
 use App\Models\PeriodoLectivo;
 use App\Models\Seccion;
 use App\Servicios\Academico\PeriodoActual;
+use App\Servicios\Academico\SeccionesDelAnio;
 use App\Support\Listado;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class SeccionController extends Controller
 
     private const ORDENES = ['grado' => 'grado', 'nombre' => 'nombre', 'cupo' => 'cupo_maximo'];
 
-    public function __construct(private readonly PeriodoActual $actual) {}
+    public function __construct(private readonly PeriodoActual $actual, private readonly SeccionesDelAnio $delAnio) {}
 
     public function index(Request $request)
     {
@@ -34,7 +35,19 @@ class SeccionController extends Controller
             'periodo' => $periodo,
             'periodos' => $this->periodos(),
             'listado' => $periodo ? $this->listado($request, $periodo) : null,
+            'sinSeccion' => $periodo ? $this->delAnio->gradosSinSeccion($periodo) : [],
+            'limite' => SeccionesDelAnio::limite(),
         ]);
+    }
+
+    /** Abre la sección de los grados que aún no la tienen en el año (p. ej. un grado agregado después). */
+    public function abrirFaltantes(Request $request)
+    {
+        $periodo = PeriodoLectivo::findOrFail($request->integer('periodo'));
+        $n = $this->delAnio->crearFaltantes($periodo);
+
+        return redirect()->route('secciones.index', ['periodo' => $periodo->id])
+            ->with($n ? 'ok' : 'aviso', $n ? "Se abrió la sección de {$n} ".($n === 1 ? 'grado' : 'grados')." en {$periodo->nombre}." : 'Todos los grados ya tienen su sección.');
     }
 
     public function buscar(Request $request)

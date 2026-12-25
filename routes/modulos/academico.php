@@ -62,6 +62,7 @@ Route::middleware('rol:administrador')->group(function () {
         Route::get('/buscar', 'buscar')->name('buscar');
         Route::get('/nueva', 'create')->name('create');
         Route::post('/', 'store')->name('store');
+        Route::post('/abrir-faltantes', 'abrirFaltantes')->name('faltantes');
         Route::get('/{seccion}/editar', 'edit')->name('edit');
         Route::put('/{seccion}', 'update')->name('update');
         Route::delete('/{seccion}', 'destroy')->name('destroy');

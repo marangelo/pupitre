@@ -9,6 +9,7 @@ use App\Http\Requests\Academico\EstructuraRequest;
 use App\Http\Requests\Academico\PeriodoRequest;
 use App\Models\PeriodoLectivo;
 use App\Servicios\Academico\EstructuraAnio;
+use App\Servicios\Academico\SeccionesDelAnio;
 use App\Servicios\Academico\PeriodoActual;
 use App\Support\Listado;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,8 +49,11 @@ class PeriodoController extends Controller
     public function store(PeriodoRequest $request)
     {
         $periodo = PeriodoLectivo::create($request->validated());
+        // Una sección por grado (config academico.secciones_por_grado): se abren con el año.
+        $secciones = SeccionesDelAnio::limite() === 1 ? app(SeccionesDelAnio::class)->crearFaltantes($periodo) : 0;
+        $extra = $secciones ? " Se abrió la sección de cada grado ({$secciones})." : '';
 
-        return redirect()->route('periodos.show', $periodo)->with('ok', "Se creó el año {$periodo->nombre}. Ahora crea su estructura: semestres, cortes y componentes.");
+        return redirect()->route('periodos.show', $periodo)->with('ok', "Se creó el año {$periodo->nombre}.{$extra} Ahora crea su estructura: semestres, cortes y componentes.");
     }
 
     public function show(PeriodoLectivo $periodo)

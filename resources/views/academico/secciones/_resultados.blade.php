@@ -7,8 +7,16 @@
             No hay secciones que coincidan con la búsqueda o el filtro.
         @else
             <strong>Aún no hay secciones en {{ $periodo->nombre }}</strong>
-            Abre una sección por cada grupo de cada grado (A, B…).
-            <div class="mt-3"><a href="{{ route('secciones.create', ['periodo' => $periodo->id]) }}" class="btn btn-solid btn-sm pressable">Crear sección</a></div>
+            @if (\App\Servicios\Academico\SeccionesDelAnio::limite() === 1)
+                Cada grado tiene una sola sección. Ábrelas todas de una vez.
+                <form method="POST" action="{{ route('secciones.faltantes', ['periodo' => $periodo->id]) }}" class="mt-3">
+                    @csrf
+                    <button type="submit" class="btn btn-solid btn-sm pressable">Abrir las secciones</button>
+                </form>
+            @else
+                Abre una sección por cada grupo de cada grado (A, B…).
+                <div class="mt-3"><a href="{{ route('secciones.create', ['periodo' => $periodo->id]) }}" class="btn btn-solid btn-sm pressable">Crear sección</a></div>
+            @endif
         @endif
     </div>
 @else

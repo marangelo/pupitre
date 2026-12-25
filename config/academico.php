@@ -16,6 +16,13 @@ return [
     // Nota mínima para aprobar (confirmada: 60).
     'nota_minima' => 60,
 
+    // Confirmado (2026-12-25): cada grado tiene una sola sección por año. Al crear el año se abre
+    // la de cada grado y no se permite una segunda. null = sin límite (varias secciones por grado).
+    'secciones_por_grado' => 1,
+
+    // Nombre de la sección que se abre sola en cada grado.
+    'nombre_seccion' => 'A',
+
     // Cupo que se propone al crear una sección (default de la base).
     'cupo_sugerido' => 30,
 

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Academico;
 
 use App\Models\Seccion;
+use App\Servicios\Academico\SeccionesDelAnio;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -49,8 +50,29 @@ class SeccionRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $v) {
+            if ($v->errors()->isNotEmpty()) {
+                return;
+            }
             $seccion = $this->route('seccion');
-            if (! $seccion instanceof Seccion || $v->errors()->isNotEmpty()) {
+
+            // Límite de secciones por grado y año (config academico.secciones_por_grado).
+            $limite = SeccionesDelAnio::limite();
+            if ($limite !== null) {
+                $otras = Seccion::query()
+                    ->where('grado_id', (int) $this->input('grado_id'))
+                    ->where('periodo_id', (int) $this->input('periodo_id'))
+                    ->when($seccion instanceof Seccion, fn ($q) => $q->whereKeyNot($seccion->id))
+                    ->pluck('nombre');
+                if ($otras->count() >= $limite) {
+                    $v->errors()->add('grado_id', $limite === 1
+                        ? "Cada grado tiene una sola sección: este grado ya tiene la sección {$otras->first()} en ese año."
+                        : "Cada grado puede tener hasta {$limite} secciones por año.");
+
+                    return;
+                }
+            }
+
+            if (! $seccion instanceof Seccion) {
                 return;
             }
             $matriculados = $seccion->matriculadosQueOcupanCupo();
