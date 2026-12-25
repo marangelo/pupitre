@@ -92,5 +92,62 @@ function initFotoPrevia() {
         });
     });
 }
+/** Ventana "Vincular": busca mientras se escribe, se elige con un toque y aparecen los datos del vínculo. */
+function initVincular() {
+    const form = $('form[data-vincular]');
+    if (!form) return;
+    const buscar = $('[data-vincular-buscar]', form);
+    const datos = $('[data-vincular-datos]', form);
+    const q = $('[data-vincular-q]', form);
+    const res = $('[data-vincular-resultados]', form);
+    const id = $('[data-vincular-id]', form);
+    const enviar = $('[data-vincular-enviar]', form);
+    let timer;
+    let controller;
+
+    const pedir = async () => {
+        controller?.abort();
+        const mio = (controller = new AbortController());
+        const url = new URL(form.dataset.endpoint, location.origin);
+        url.searchParams.set('q', q.value.trim());
+        url.searchParams.set('parcial', '1');
+        try {
+            const r = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: mio.signal });
+            if (r.ok) res.innerHTML = await r.text();
+        } catch (e) {
+            if (e.name !== 'AbortError') res.innerHTML = '<p class="field-error">No se pudo buscar. Intenta de nuevo.</p>';
+        }
+    };
+    q.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(pedir, 250);
+    });
+    q.addEventListener('keydown', (e) => e.key === 'Enter' && e.preventDefault());
+
+    const mostrar = (elegido) => {
+        buscar.hidden = elegido;
+        datos.hidden = !elegido;
+        enviar.disabled = !elegido;
+    };
+    res.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-vincular-elegir]');
+        if (!b) return;
+        id.value = b.dataset.id;
+        $('[data-vincular-nombre]', form).textContent = b.dataset.nombre;
+        $('[data-vincular-detalle]', form).textContent = b.dataset.detalle;
+        $('[data-vincular-nombre-valor]', form).value = b.dataset.nombre;
+        $('[data-vincular-detalle-valor]', form).value = b.dataset.detalle;
+        $('[data-vincular-av]', form).innerHTML = b.querySelector('.persona-av')?.innerHTML ?? '';
+        mostrar(true);
+        form.elements.parentesco?.focus();
+    });
+    $('[data-vincular-cambiar]', form).addEventListener('click', () => {
+        id.value = '';
+        mostrar(false);
+        q.focus();
+    });
+}
+
 initCoincidencias();
 initFotoPrevia();
+initVincular();

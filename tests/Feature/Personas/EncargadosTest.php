@@ -161,4 +161,29 @@ class EncargadosTest extends TestCase
         $this->assertTrue($u->tieneRol(Rol::Caja));
         $this->assertTrue($u->tieneRol(Rol::Encargado));
     }
+
+    public function test_vincular_en_ventana_modal(): void
+    {
+        $this->actingAs($this->admin());
+        $alumno = Alumno::factory()->create(['nombres' => 'Hija', 'apellidos' => 'Modal Inventada']);
+        $e = Encargado::factory()->create(['nombres' => 'Tutora', 'apellidos' => 'Modal Inventada']);
+
+        // Las dos fichas traen la ventana y el botón que la abre.
+        $this->get("/encargados/{$e->id}")->assertOk()->assertSee('data-modal-abrir="vincular"', false)->assertSee('<dialog id="vincular"', false)->assertSee('Vincular alumno');
+        $this->get("/alumnos/{$alumno->id}")->assertOk()->assertSee('data-modal-abrir="vincular"', false)->assertSee('Vincular encargado');
+
+        // El buscador de la ventana recibe solo la lista (sin el layout), con botones para elegir.
+        $this->get("/encargados/{$e->id}/vincular?q=Modal Inv&parcial=1")->assertOk()
+            ->assertSee('data-vincular-elegir', false)->assertSee('Modal Inventada')->assertDontSee('<html', false);
+        $this->get("/encargados/{$e->id}/vincular?q=x&parcial=1")->assertOk()->assertSee('Escribe el nombre');
+
+        // Error (sin parentesco): vuelve a la ficha con la ventana abierta y la persona elegida.
+        $this->followingRedirects()->from("/encargados/{$e->id}")
+            ->post('/vinculos', ['_modal' => 'vincular', '_nombre' => 'Hija Modal Inventada', '_detalle' => 'AL', 'alumno_id' => $alumno->id, 'encargado_id' => $e->id, 'volver' => 'encargado'])
+            ->assertOk()->assertSee('data-abrir-al-cargar', false)->assertSee('Hija Modal Inventada');
+
+        $this->post('/vinculos', ['_modal' => 'vincular', 'alumno_id' => $alumno->id, 'encargado_id' => $e->id, 'parentesco' => 'madre', 'acceso_en_linea' => 1, 'volver' => 'encargado'])
+            ->assertRedirect("/encargados/{$e->id}")->assertSessionHas('ok');
+        $this->assertDatabaseHas('alumno_encargados', ['alumno_id' => $alumno->id, 'encargado_id' => $e->id, 'parentesco' => 'madre']);
+    }
 }

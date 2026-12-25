@@ -37,7 +37,7 @@
         <section class="card card-pad expediente-ancho" aria-labelledby="t-alumnos">
             <div class="bloque-head">
                 <h2 id="t-alumnos" class="bloque-titulo">Alumnos a su cargo</h2>
-                <a href="{{ route('encargados.vincular', $encargado) }}" class="btn btn-solid btn-sm pressable">Vincular alumno</a>
+                <button type="button" class="btn btn-solid btn-sm pressable" data-modal-abrir="vincular">Vincular alumno</button>
             </div>
             @if ($encargado->alumnos->isEmpty())
                 <p class="vacio-sm">No tiene alumnos vinculados.</p>
@@ -87,4 +87,5 @@
             </section>
         @endif
     </div>
+    @include('personas.vinculos._modal', ['desde' => 'encargado', 'alumno' => null, 'encargado' => $encargado])
 </x-layouts.app>

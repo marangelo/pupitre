@@ -59,7 +59,7 @@
             <div class="bloque-head">
                 <h2 id="t-encargados" class="bloque-titulo">Encargados</h2>
                 <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('alumnos.vincular', $alumno) }}" class="btn btn-line btn-sm pressable">Vincular existente</a>
+                    <button type="button" class="btn btn-line btn-sm pressable" data-modal-abrir="vincular">Vincular existente</button>
                     <a href="{{ route('encargados.create', ['alumno' => $alumno->id]) }}" class="btn btn-solid btn-sm pressable">Registrar nuevo</a>
                 </div>
             </div>
@@ -164,4 +164,5 @@
             </div>
         </section>
     </div>
+    @include('personas.vinculos._modal', ['desde' => 'alumno', 'alumno' => $alumno, 'encargado' => null])
 </x-layouts.app>

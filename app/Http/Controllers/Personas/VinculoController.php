@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Vínculo alumno ↔ encargado (alumno_encargados): parentesco, es_principal y acceso_en_linea.
- * Se puede hacer desde el expediente del alumno o desde el del encargado.
+ * Se puede hacer desde el expediente del alumno o desde el del encargado, en una ventana modal
+ * (personas.vinculos._modal) que busca con ?parcial=1; la página buscar queda para quien no tiene JS.
  * acceso_en_linea decide si el encargado verá a ese alumno en el portal.
  */
 class VinculoController extends Controller
@@ -35,7 +36,7 @@ class VinculoController extends Controller
             ->orderBy('apellidos')->orderBy('nombres')
             ->limit(15)->get();
 
-        return view('personas.vinculos.buscar', [
+        return view($request->boolean('parcial') ? 'personas.vinculos._resultados' : 'personas.vinculos.buscar', [
             'desde' => 'alumno',
             'alumno' => $alumno,
             'encargado' => null,
@@ -62,7 +63,7 @@ class VinculoController extends Controller
             ->orderBy('apellidos')->orderBy('nombres')
             ->limit(15)->get();
 
-        return view('personas.vinculos.buscar', [
+        return view($request->boolean('parcial') ? 'personas.vinculos._resultados' : 'personas.vinculos.buscar', [
             'desde' => 'encargado',
             'alumno' => null,
             'encargado' => $encargado,

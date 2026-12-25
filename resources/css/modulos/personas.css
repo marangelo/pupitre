@@ -484,3 +484,47 @@
         }
     }
 }
+
+/* ---------- Ventana "Vincular" ---------- */
+@layer components {
+    .vincular-busqueda {
+        width: 100%;
+        max-width: none;
+        height: 44px;
+    }
+    .vincular-resultados {
+        max-height: min(46dvh, 340px);
+        margin-top: 10px;
+        overflow-y: auto;
+    }
+    .vincular-lista {
+        display: grid;
+        gap: 6px;
+    }
+    .vincular-opcion {
+        display: flex;
+        width: 100%;
+        min-height: 56px;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 10px;
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        background: var(--color-paper);
+        color: var(--color-ink);
+    }
+    .vincular-opcion:hover,
+    .vincular-opcion:focus-visible {
+        border-color: var(--color-azul);
+        background: var(--color-hover);
+        outline: none;
+    }
+    .vincular-elegido {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--color-oro-soft);
+    }
+}
