@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Rol;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -27,5 +28,12 @@ class UsuarioRol extends Model
     protected function casts(): array
     {
         return ['rol' => Rol::class];
+    }
+
+    /** Llave compuesta (usuario_id, rol): save() y delete() tocan solo esta fila, no todos los roles del usuario. */
+    protected function setKeysForSaveQuery($query): Builder
+    {
+        return $query->where('usuario_id', $this->getOriginal('usuario_id') ?? $this->usuario_id)
+            ->where('rol', $this->getRawOriginal('rol') ?? $this->getAttributes()['rol']);
     }
 }

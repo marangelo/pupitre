@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Rol;
 use Database\Factories\UsuarioFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
@@ -63,6 +64,18 @@ class Usuario extends Authenticatable
     public function roles(): HasMany
     {
         return $this->hasMany(UsuarioRol::class, 'usuario_id');
+    }
+
+    /** Expediente del docente, si la cuenta es de un docente (docente_id). @return BelongsTo<Docente, $this> */
+    public function docente(): BelongsTo
+    {
+        return $this->belongsTo(Docente::class, 'docente_id');
+    }
+
+    /** Expediente del encargado, si la cuenta es de un padre, madre o tutor (encargado_id). @return BelongsTo<Encargado, $this> */
+    public function encargado(): BelongsTo
+    {
+        return $this->belongsTo(Encargado::class, 'encargado_id');
     }
 
     /** @return list<Rol> */
