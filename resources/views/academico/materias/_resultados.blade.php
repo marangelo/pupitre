@@ -17,7 +17,6 @@
             <thead>
                 <tr>
                     <x-th-orden campo="nombre" :orden="$orden">Materia</x-th-orden>
-                    <x-th-orden campo="orden" :orden="$orden" class="th-num">Boletín</x-th-orden>
                     <th scope="col">Escala</th>
                     <th scope="col" class="th-num">Grados</th>
                     <th scope="col"><span class="sr-only">Acciones</span></th>
@@ -30,7 +29,6 @@
                             <a href="{{ route('materias.edit', $m) }}" class="aca-link"><strong>{{ $m->nombre }}</strong></a>
                             <span class="td-sub">{{ $m->codigo }}</span>
                         </td>
-                        <td class="td-num num">{{ $m->orden_boletin }}</td>
                         <td><span class="tag tag-neutral">{{ $m->escala?->nombre }}</span></td>
                         <td class="td-num">
                             @if ($m->grados_count)

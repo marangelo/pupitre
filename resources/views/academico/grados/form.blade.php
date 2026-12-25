@@ -8,10 +8,13 @@
             @csrf
             @unless ($nuevo) @method('PUT') @endunless
 
-            <div class="form-grid-2">
-                <x-campo.texto name="nombre" label="Nombre" :value="$grado->nombre" maxlength="50" required :autofocus="$nuevo" hint="Ej.: Primero, Séptimo" />
-                <x-campo.texto name="orden" label="Orden" type="number" :value="$grado->orden" min="1" inputmode="numeric" required hint="Posición en la lista; sirve para promover al siguiente." />
-            </div>
+            <x-campo.texto name="nombre" label="Nombre" :value="$grado->nombre" maxlength="50" required :autofocus="$nuevo" hint="Ej.: Primero, Séptimo" />
+
+            <details class="mas-opciones" @if ($errors->has('orden')) open @endif>
+                <summary>Más opciones</summary>
+                <x-campo.texto name="orden" label="Posición en la lista" type="number" :value="$grado->orden" min="1" inputmode="numeric"
+                    hint="Sirve para promover al grado siguiente. Si la dejas vacía, un grado nuevo va al final." />
+            </details>
 
             <x-form-acciones :guardar="$nuevo ? 'Crear grado' : 'Guardar datos'" :cancelar="route('grados.index')" />
         </form>

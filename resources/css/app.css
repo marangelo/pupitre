@@ -2395,3 +2395,41 @@
         }
     }
 }
+
+/* ---------- "Más opciones" en formularios: campos poco usados, plegados ---------- */
+@layer components {
+    .mas-opciones > summary {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+        gap: 6px;
+        color: var(--color-azul);
+        font-size: 14px;
+        font-weight: 650;
+        cursor: pointer;
+        list-style: none;
+    }
+    .mas-opciones > summary::-webkit-details-marker {
+        display: none;
+    }
+    .mas-opciones > summary::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(-45deg);
+        transition: transform 200ms var(--ease-fluid);
+    }
+    .mas-opciones[open] > summary::before {
+        transform: rotate(45deg);
+    }
+    .mas-opciones[open] > summary {
+        margin-bottom: 8px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .mas-opciones > summary::before {
+            transition: none;
+        }
+    }
+}

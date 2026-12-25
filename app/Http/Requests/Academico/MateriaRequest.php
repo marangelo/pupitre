@@ -19,6 +19,10 @@ class MateriaRequest extends FormRequest
             'codigo' => mb_strtoupper(trim((string) $this->input('codigo'))),
             'nombre' => trim((string) $this->input('nombre')),
         ]);
+        if (blank($this->input('orden_boletin'))) {
+            // Posición opcional en pantalla: la de siempre al editar, la última al crear.
+            $this->merge(['orden_boletin' => $this->route('materia')?->orden_boletin ?? ((int) \App\Models\Materia::max('orden_boletin') + 1)]);
+        }
     }
 
     public function rules(): array

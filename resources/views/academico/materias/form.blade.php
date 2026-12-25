@@ -16,13 +16,16 @@
 
                 <x-campo.texto name="nombre" label="Nombre" :value="$materia->nombre" maxlength="100" required :autofocus="$nueva" hint="Como aparece en el boletín. Ej.: Lengua y Literatura" />
 
-                <div class="form-grid-2">
-                    <x-campo.texto name="codigo" label="Código" :value="$materia->codigo" maxlength="20" required autocapitalize="characters" hint="Corto y único. Ej.: LEN" />
-                    <x-campo.texto name="orden_boletin" label="Posición en el boletín" type="number" :value="$materia->orden_boletin" min="1" max="999" inputmode="numeric" required />
-                </div>
+                <x-campo.texto name="codigo" label="Código" :value="$materia->codigo" maxlength="20" required autocapitalize="characters" hint="Corto y único. Ej.: LEN" />
 
                 <x-campo.seleccion name="escala_id" label="Escala" :opciones="$escalas" :value="$materia->escala_id" vacio="Elige una escala" required
                     hint="Desempeño Personal y Ciudadano usa su propia escala (AF en lugar de AE)." />
+
+                <details class="mas-opciones" @if ($errors->has('orden_boletin')) open @endif>
+                    <summary>Más opciones</summary>
+                    <x-campo.texto name="orden_boletin" label="Posición en el boletín" type="number" :value="$materia->orden_boletin" min="1" max="999" inputmode="numeric"
+                        hint="Orden en que sale en el boletín. Si la dejas vacía, una materia nueva va al final." />
+                </details>
 
                 @if (! $nueva && $materia->grados->isNotEmpty())
                     <p class="field-hint">En el plan de: {{ $materia->grados->pluck('nombre')->join(', ', ' y ') }}.</p>

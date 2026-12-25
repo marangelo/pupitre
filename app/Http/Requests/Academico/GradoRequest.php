@@ -16,6 +16,10 @@ class GradoRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge(['nombre' => trim((string) $this->input('nombre'))]);
+        if (blank($this->input('orden'))) {
+            // Posición opcional en pantalla: la de siempre al editar, la última al crear.
+            $this->merge(['orden' => $this->route('grado')?->orden ?? ((int) \App\Models\Grado::max('orden') + 1)]);
+        }
     }
 
     public function rules(): array

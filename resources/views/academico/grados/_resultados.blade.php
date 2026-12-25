@@ -17,7 +17,6 @@
             <thead>
                 <tr>
                     <x-th-orden campo="nombre" :orden="$orden">Grado</x-th-orden>
-                    <x-th-orden campo="orden" :orden="$orden" class="th-num">Orden</x-th-orden>
                     <th scope="col" class="th-num">Materias</th>
                     <th scope="col" class="th-num">Secciones</th>
                     <th scope="col"><span class="sr-only">Acciones</span></th>
@@ -27,7 +26,6 @@
                 @foreach ($grados as $g)
                     <tr>
                         <td><a href="{{ route('grados.edit', $g) }}" class="aca-link"><strong>{{ $g->nombre }}</strong></a></td>
-                        <td class="td-num num">{{ $g->orden }}</td>
                         <td class="td-num">
                             @if ($g->materias_count)
                                 <span class="num">{{ $g->materias_count }}</span>
