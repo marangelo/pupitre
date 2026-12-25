@@ -9,6 +9,15 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 /* Selector de año (Secciones): cambia la página al elegir. */
 function initAutoenvio() {
     $$('form[data-aca-autoenvio] select').forEach((sel) => sel.addEventListener('change', () => sel.form.requestSubmit()));
+    // Año lectivo dentro de la barra de un listado: recarga la página con ?periodo= (sin búsqueda ni página).
+    $$('select[data-ir-periodo]').forEach((sel) =>
+        sel.addEventListener('change', () => {
+            const url = new URL(location.href);
+            url.search = '';
+            url.searchParams.set('periodo', sel.value);
+            location.assign(url);
+        }),
+    );
 }
 
 /* Filas que se agregan y quitan: [data-aca-filas] + <template data-aca-plantilla> con "__i__". */

@@ -3,9 +3,10 @@
     Barra de un listado con fetch (initListado): filtros segmentados, buscador y filas por página.
     Va dentro de <div class="card" data-listado data-endpoint="…">.
     $listado: ['q' => …, 'f' => …, 'contadores' => [clave => n]] (ver App\Support\Listado).
-    $filtros: [clave => texto]. El slot agrega controles propios (p. ej. un <select> de año).
+    $filtros: [clave => texto]. El slot agrega controles propios antes del buscador; $despues, entre
+    el buscador y "filas por página". Con class="toolbar-ancha" el buscador ocupa todo el espacio libre.
 --}}
-<form class="toolbar" role="search" action="{{ $action }}">
+<form {{ $attributes->merge(['class' => 'toolbar']) }} role="search" action="{{ $action }}">
     @if ($filtros)
         <div class="seg" role="group" aria-label="Filtro">
             @foreach ($filtros as $clave => $texto)
@@ -24,6 +25,8 @@
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
     </label>
+
+    {{ $despues ?? '' }}
 
     <label class="select-sm toolbar-grow">
         <span class="sr-only">Filas por página</span>

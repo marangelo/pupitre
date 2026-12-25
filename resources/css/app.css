@@ -1133,6 +1133,12 @@
     .toolbar > .search-box {
         margin-left: auto;
     }
+    /* Sin filtros: el buscador ocupa todo el ancho libre de la fila. */
+    .toolbar-ancha > .search-box {
+        max-width: none;
+        flex: 1 1 280px;
+        margin-left: 0;
+    }
     .chips {
         display: flex;
         flex-wrap: wrap;

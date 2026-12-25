@@ -13,16 +13,6 @@
             <div class="mt-3"><a href="{{ route('periodos.create') }}" class="btn btn-solid btn-sm pressable">Crear año lectivo</a></div>
         </div>
     @else
-        <form method="GET" action="{{ route('secciones.index') }}" class="aca-anio" data-aca-autoenvio>
-            <label class="aca-anio-label" for="f-periodo">Año lectivo</label>
-            <select id="f-periodo" name="periodo" class="input input-select aca-anio-select">
-                @foreach ($periodos as $id => $nombre)
-                    <option value="{{ $id }}" @selected($id === $periodo->id)>{{ $nombre }}</option>
-                @endforeach
-            </select>
-            <noscript><button type="submit" class="btn btn-line btn-sm">Ver</button></noscript>
-        </form>
-
         @if ($limite === 1)
             <p class="field-hint mb-3">Cada grado tiene una sola sección por año; se abre sola al crear el año.</p>
         @endif
@@ -40,8 +30,19 @@
         @endif
 
         <div class="card" data-listado data-endpoint="{{ route('secciones.buscar', ['periodo' => $periodo->id]) }}">
-            <x-listado-toolbar :action="route('secciones.index')" :listado="$listado" buscar="Buscar grado o sección…"
-                :filtros="['todas' => 'Todas', 'con_cupo' => 'Con cupo', 'llenas' => 'Llenas']" />
+            <x-listado-toolbar class="toolbar-ancha" :action="route('secciones.index')" :listado="$listado" buscar="Buscar grado o sección…">
+                <x-slot:despues>
+                    {{-- Sin name: no viaja en la búsqueda; al cambiarlo se recarga la página con ?periodo= --}}
+                    <label class="select-sm">
+                        <span>Año</span>
+                        <select data-ir-periodo aria-label="Año lectivo">
+                            @foreach ($periodos as $id => $nombre)
+                                <option value="{{ $id }}" @selected($id === $periodo->id)>{{ $nombre }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </x-slot:despues>
+            </x-listado-toolbar>
 
             <div data-results aria-live="polite" aria-busy="false">
                 @include('academico.secciones._resultados', $listado)
