@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoMatricula;
 use Database\Factories\SeccionFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -73,5 +76,27 @@ class Seccion extends Model
     public function actividadCostos(): HasMany
     {
         return $this->hasMany(ActividadCosto::class, 'seccion_id');
+    }
+
+    /**
+     * Agrega matriculados_count: matrículas que ocupan cupo (todas menos las retiradas).
+     * Se cuenta en SQL (withCount), sin traer las filas.
+     */
+    #[Scope]
+    protected function conMatriculados(Builder $query): void
+    {
+        $query->withCount(['matriculas as matriculados_count' => fn (Builder $m) => $m->where('estado', '<>', EstadoMatricula::Retirada->value)]);
+    }
+
+    /** Matrículas que ocupan cupo (todas menos las retiradas). */
+    public function matriculadosQueOcupanCupo(): int
+    {
+        return $this->matriculas()->where('estado', '<>', EstadoMatricula::Retirada->value)->count();
+    }
+
+    /** "Primero A" (requiere el grado cargado). */
+    public function nombreCompleto(): string
+    {
+        return trim(($this->grado?->nombre ?? '').' '.$this->nombre);
     }
 }

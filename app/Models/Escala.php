@@ -35,4 +35,13 @@ class Escala extends Model
     {
         return $this->hasMany(Materia::class, 'escala_id');
     }
+
+    /**
+     * Nivel que corresponde a una nota ya redondeada (requiere los niveles cargados: ->load('niveles')).
+     * null si la escala no cubre esa nota.
+     */
+    public function nivelPara(int $nota): ?EscalaNivel
+    {
+        return $this->niveles->first(fn (EscalaNivel $n) => $nota >= $n->minimo && $nota <= $n->maximo);
+    }
 }

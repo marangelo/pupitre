@@ -1,3 +1,377 @@
 /* Estilos propios del módulo academico. Usar los colores del @theme de app.css (var(--color-…)). */
 @layer components {
+    /* ---------- Orientación ---------- */
+    .aca-volver {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: -8px 0 8px;
+        color: var(--color-azul);
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .aca-link {
+        color: var(--color-ink);
+    }
+    .aca-link:hover {
+        color: var(--color-azul);
+    }
+    .aca-h2 {
+        color: var(--color-ink);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+    .aca-p {
+        margin-top: 2px;
+        color: var(--color-ink-soft);
+        font-size: 14px;
+        line-height: 1.45;
+    }
+    .aca-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .aca-alerta-error {
+        background: var(--color-danger-soft);
+        color: var(--color-danger);
+        font-weight: 600;
+    }
+    .aca-contador {
+        color: var(--color-ink-soft);
+        font-size: 13px;
+    }
+    .aca-contador .num {
+        color: var(--color-ink);
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    /* Año con el que trabaja el sistema: bloque marino con el número grande en oro */
+    .aca-actual {
+        display: grid;
+        gap: 2px;
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--color-navy), var(--color-navy-2));
+        color: #fff;
+    }
+    .aca-actual-label {
+        color: var(--color-on-azul-soft);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+    .aca-actual-valor {
+        color: var(--color-oro);
+        font-size: 34px;
+        font-weight: 800;
+        line-height: 1.05;
+    }
+    .aca-actual-sub {
+        color: var(--color-on-azul-soft);
+        font-size: 13.5px;
+    }
+    .aca-kpi-link {
+        display: block;
+        transition: border-color 150ms ease;
+    }
+    .aca-kpi-link:hover {
+        border-color: var(--color-azul);
+    }
+
+    /* Tablas: en el teléfono hacen scroll horizontal con la primera columna fija */
+    .aca-tbl th:first-child,
+    .aca-tbl td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: var(--color-paper);
+    }
+    .aca-tbl tbody tr:hover td:first-child {
+        background: var(--color-hover);
+    }
+    .aca-tbl td {
+        vertical-align: middle;
+    }
+
+    /* ---------- Semestres y cortes ---------- */
+    .aca-semestres {
+        display: grid;
+        gap: 16px;
+    }
+    @media (min-width: 1024px) {
+        .aca-semestres {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+    .aca-semestre {
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+        padding: 14px;
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        background: var(--color-mist);
+    }
+    .aca-semestre-titulo {
+        float: left; /* deja el legend dentro del borde */
+        width: 100%;
+        color: var(--color-navy);
+        font-size: 15px;
+        font-weight: 700;
+    }
+    .aca-cortes {
+        display: grid;
+        gap: 10px;
+    }
+    .aca-corte {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--color-line);
+        border-left: 3px solid var(--color-oro);
+        border-radius: 10px;
+        background: var(--color-paper);
+    }
+    .aca-corte-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .aca-corte-num {
+        color: var(--color-ink);
+        font-size: 15px;
+        font-weight: 700;
+    }
+    .aca-corte .form-grid-2,
+    .aca-semestre .form-grid-2 {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+    }
+
+    /* ---------- Filas editables (componentes y niveles) ---------- */
+    .aca-comp-lista,
+    .aca-niv-lista {
+        display: grid;
+        gap: 10px;
+    }
+    .aca-comp-fila {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 96px 44px;
+        align-items: end;
+        gap: 10px;
+    }
+    .aca-niv-fila {
+        display: grid;
+        grid-template-columns: 76px minmax(0, 1fr) 44px;
+        align-items: end;
+        gap: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--color-border-soft);
+    }
+    .aca-niv-fila .aca-niv-cod {
+        grid-column: 1;
+    }
+    .aca-niv-fila .aca-niv-nom {
+        grid-column: 2 / span 2;
+    }
+    .aca-niv-fila .aca-niv-num {
+        grid-row: 2;
+    }
+    .aca-niv-fila .aca-niv-num:nth-of-type(3) {
+        grid-column: 1;
+    }
+    .aca-niv-fila .aca-niv-num:nth-of-type(4) {
+        grid-column: 2;
+        max-width: 120px;
+    }
+    .aca-niv-fila .aca-comp-quitar {
+        grid-row: 2;
+        grid-column: 3;
+    }
+    @media (min-width: 640px) {
+        .aca-niv-fila {
+            grid-template-columns: 84px minmax(0, 1fr) 96px 96px 44px;
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+        .aca-niv-fila .aca-niv-nom {
+            grid-column: 2;
+        }
+        .aca-niv-fila .aca-niv-num,
+        .aca-niv-fila .aca-comp-quitar {
+            grid-row: 1;
+        }
+        .aca-niv-fila .aca-niv-num:nth-of-type(3) {
+            grid-column: 3;
+        }
+        .aca-niv-fila .aca-niv-num:nth-of-type(4) {
+            grid-column: 4;
+            max-width: none;
+        }
+        .aca-niv-fila .aca-comp-quitar {
+            grid-column: 5;
+        }
+    }
+    .aca-comp-quitar {
+        width: 44px;
+        height: 42px;
+        border-radius: 10px;
+        color: var(--color-ink-soft);
+    }
+    .aca-comp-quitar:hover {
+        background: var(--color-danger-soft);
+        color: var(--color-danger);
+    }
+    .aca-comp-nota {
+        display: grid;
+        place-items: center;
+        height: 42px;
+        color: var(--color-faint);
+        font-size: 11px;
+        font-weight: 600;
+        text-align: center;
+    }
+    .aca-comp-pie {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .aca-suma {
+        color: var(--color-ink-soft);
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+    .aca-suma.is-ok {
+        color: var(--color-ok-ink);
+    }
+    .aca-suma.is-bad {
+        color: var(--color-danger);
+    }
+
+    /* ---------- Plan de estudio ---------- */
+    .aca-plan {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 8px;
+    }
+    .aca-plan .check {
+        min-height: 44px;
+    }
+
+    /* ---------- Escalas ---------- */
+    .aca-escalas {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+    }
+    .aca-niveles {
+        display: grid;
+        gap: 6px;
+        margin-top: 12px;
+    }
+    .aca-niveles li {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        font-size: 13.5px;
+    }
+    .aca-nivel-cod {
+        padding: 2px 0;
+        border-radius: 6px;
+        background: var(--color-navy);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        text-align: center;
+    }
+    .aca-nivel-nom {
+        overflow: hidden;
+        color: var(--color-ink);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .aca-nivel-rango {
+        color: var(--color-ink-soft);
+        font-weight: 700;
+    }
+
+    /* ---------- Secciones ---------- */
+    .aca-anio {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    .aca-anio-label {
+        color: var(--color-ink-soft);
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .aca-anio-select {
+        width: auto;
+        min-width: 140px;
+        height: 44px;
+        font-weight: 700;
+    }
+    .aca-seccion-letra {
+        display: inline-grid;
+        place-items: center;
+        min-width: 26px;
+        height: 26px;
+        margin-left: 4px;
+        padding: 0 6px;
+        border-radius: 8px;
+        background: var(--color-carmesi-soft);
+        color: var(--color-carmesi);
+        font-size: 13px;
+        font-weight: 800;
+    }
+    .aca-cupo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 180px;
+    }
+    .aca-cupo-n {
+        min-width: 52px;
+        color: var(--color-ink);
+        font-size: 15px;
+        font-weight: 700;
+    }
+    .aca-barra {
+        position: relative;
+        flex: 1;
+        max-width: 160px;
+        height: 6px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--color-soft);
+    }
+    .aca-barra-relleno {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: inherit;
+        background: var(--color-azul);
+        transition: width 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .aca-barra-relleno.is-llena {
+        background: var(--color-warn);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .aca-barra-relleno {
+            transition: none;
+        }
+    }
 }

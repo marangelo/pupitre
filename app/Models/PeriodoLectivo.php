@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use Database\Factories\PeriodoLectivoFactory;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -78,5 +81,27 @@ class PeriodoLectivo extends Model
     public function actividades(): HasMany
     {
         return $this->hasMany(Actividad::class, 'periodo_id');
+    }
+
+    /** Vigentes en la fecha dada (hoy si no se indica): fecha_inicio <= fecha <= fecha_fin. */
+    #[Scope]
+    protected function vigentes(Builder $query, DateTimeInterface|string|null $fecha = null): void
+    {
+        $dia = Carbon::parse($fecha ?? now())->toDateString();
+
+        $query->where($query->qualifyColumn('fecha_inicio'), '<=', $dia)
+            ->where($query->qualifyColumn('fecha_fin'), '>=', $dia);
+    }
+
+    /** 'en_curso', 'proximo' o 'terminado' según la fecha dada (hoy si no se indica). */
+    public function estado(DateTimeInterface|string|null $fecha = null): string
+    {
+        $dia = Carbon::parse($fecha ?? now())->startOfDay();
+
+        return match (true) {
+            $dia->lt($this->fecha_inicio) => 'proximo',
+            $dia->gt($this->fecha_fin) => 'terminado',
+            default => 'en_curso',
+        };
     }
 }
