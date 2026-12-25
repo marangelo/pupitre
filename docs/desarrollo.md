@@ -82,6 +82,15 @@ Para un listado, copiar `usuarios/index.blade.php`, `usuarios/_resultados.blade.
 docker exec -it -w /app/acm cn_acm php artisan test
 ```
 
-Usan SQLite en memoria (`phpunit.xml`), no tocan `db_acm`. Como el esquema real sale del script de
-MySQL, `tests/BaseDePrueba.php` crea las tablas que usan las pruebas: usar ese trait en lugar de
-`RefreshDatabase` y mantenerlo al día cuando cambie una de esas tablas.
+Corren contra la base del `.env` (`db_acm`, MySQL 8.4), con el esquema real del script: el contenedor
+de MySQL tiene que estar arriba.
+
+- Cada prueba usa `DatabaseTransactions`: todo lo que escribe se deshace al terminar, así que los
+  datos que ya haya en `db_acm` se conservan. Los `AUTO_INCREMENT` sí avanzan (quedan saltos de `id`).
+- **No usar `RefreshDatabase`, `DatabaseMigrations` ni `DatabaseTruncation`**: borrarían las tablas o
+  los datos de `db_acm`. `tests/TestCase.php` hace fallar la prueba si alguno aparece.
+- Las pruebas no deben hacer cambios de estructura (`CREATE`, `ALTER`): en MySQL confirman la
+  transacción y lo hecho ya no se deshace.
+- `BaseDeDatosTest` comprueba que se corre en MySQL con las 29 tablas y 49 relaciones.
+
+Cuando haya datos reales, conviene pasar las pruebas a una base aparte (`db_acm_pruebas`).

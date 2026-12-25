@@ -4,13 +4,13 @@ namespace Tests\Feature;
 
 use App\Enums\Rol;
 use App\Models\Usuario;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
-use Tests\BaseDePrueba;
 use Tests\TestCase;
 
 class AccesoTest extends TestCase
 {
-    use BaseDePrueba;
+    use DatabaseTransactions;
 
     public function test_sin_sesion_redirige_al_login(): void
     {

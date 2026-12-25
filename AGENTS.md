@@ -54,8 +54,13 @@ Sistema de control escolar para un colegio pequeño: matrícula, docentes, notas
 1. Cambiar `db/colegio.dbml` y subir el número de versión en el encabezado del archivo.
 2. Actualizar `db/db_colegio_mysql57.sql`. El export directo de drawDB **no funciona** en MySQL 5.7 (ver `docs/modelo-de-datos.md`).
 3. Escribir una migración de Laravel en `database/migrations/` para las bases ya instaladas; que no haga nada si el cambio ya está (una base nueva lo trae del script). No borrar ni recrear tablas.
-4. Si la tabla la usan las pruebas, actualizarla también en `tests/BaseDePrueba.php` (las pruebas corren en SQLite).
-5. Actualizar los documentos afectados y este archivo.
+4. Actualizar los documentos afectados y este archivo.
+
+## Pruebas
+
+- Corren contra **`db_acm`** (MySQL 8.4, el esquema real), no en SQLite.
+- Cada prueba usa **`DatabaseTransactions`**: lo que escribe se deshace al terminar.
+- **Nunca `RefreshDatabase`, `DatabaseMigrations` ni `DatabaseTruncation`**: borrarían `db_acm`. `tests/TestCase.php` hace fallar la prueba si se usan.
 
 ## Seguridad
 
