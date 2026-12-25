@@ -34,7 +34,7 @@ Una persona puede tener varios roles con el mismo usuario.
 |---|---|---|
 | 0 | Modelo de datos e instalación en MySQL | Hecho (MySQL 8.4 en Docker) |
 | 1 | Datos iniciales: año, cortes, escalas, grados, materias, secciones | Falta información |
-| 2 | Tecnología (Laravel 13, elegida, con la interfaz base lista); inicio de sesión y roles | En curso |
+| 2 | Tecnología (Laravel 13); inicio de sesión y roles | Hecho: login con `usuarios`, roles, pantalla Usuarios |
 | 3 | Alumnos, encargados, docentes, matrícula y asignaciones | Sin empezar |
 | 4 | Cobros, pagos y recibos | Sin empezar |
 | 5 | Notas, asistencia y boletín | Sin empezar |

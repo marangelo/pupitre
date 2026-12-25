@@ -22,6 +22,8 @@ instalados en Windows; el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o s
    docker compose up -d
    docker exec -it -w /app/acm cn_acm composer install
    docker exec -it -w /app/acm cn_acm php artisan key:generate   # si APP_KEY está vacía
+   docker exec -it -w /app/acm cn_acm php artisan migrate
+   docker exec -it -w /app/acm cn_acm php artisan acm:crear-admin  # primer administrador
    ```
    La **primera vez**, MySQL crea `db_acm`, ejecuta `db/db_colegio_mysql57.sql` (29 tablas,
    49 relaciones) y deja `root` con `mysql_native_password` (`db/docker/02-root-native.sh`), para
@@ -32,12 +34,15 @@ instalados en Windows; el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o s
    docker compose -f docker-compose.assets.yml run --rm assets
    # o con Node local: npm ci && npm run build   (npm run dev mientras se desarrolla)
    ```
-4. Abrir <http://localhost:8188>.
+4. Abrir <http://localhost:8188> e iniciar sesión con el administrador.
 
-> **No ejecutar `php artisan migrate` todavía.** Las migraciones que trae Laravel crean tablas
-> en inglés (`users`, `sessions`, `cache`, `jobs`, `password_reset_tokens`) que chocan con
-> `usuarios` del modelo. Está pendiente decidir cómo se integran (ver `pendientes.md`).
-> Mientras tanto, conviene `SESSION_DRIVER=file` y `CACHE_STORE=file` en el `.env`.
+`migrate` solo corre las migraciones de `database/migrations/` (cambios del modelo posteriores al
+script) y las registra en la tabla `migraciones`. Laravel no agrega `users`, `sessions`, `cache` ni
+`jobs`: el login usa `usuarios`, y sesión y caché van a archivos (`SESSION_DRIVER=file`,
+`CACHE_STORE=file`).
+
+La imagen de la app es la de desarrollo (`kooldev/php:8.4-nginx`), que recarga el PHP al guardar.
+En producción usar `kooldev/php:8.4-nginx-prod` y reiniciar el contenedor en cada despliegue.
 
 ### Alternativa: MySQL de WAMP
 
@@ -48,20 +53,25 @@ instalados en Windows; el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o s
 
 | Dónde | Qué |
 |---|---|
-| `config/acm.php` | Nombre, usuario del pie del menú, moneda y **menú lateral** |
+| `config/acm.php` | Nombre, moneda y **menú lateral** (con los roles que ven cada ítem) |
 | `resources/views/components/layouts/app.blade.php` | Shell: `<x-layouts.app title sub section>` con slots `actions`, `leading`, `trailing` |
 | `resources/views/components/` | `sidebar`, `paginador`, `th-orden` (encabezado ordenable), `calendario`, `band-waves` |
 | `resources/css/app.css` | Paleta de marca (`@theme`) y componentes (`.card`, `.tbl`, `.kpi`, `.tag`, `.btn`…) |
 | `resources/js/ui.js` | `toast`, `swal`, `postJson`, `initListado`, `ordenarTablas`, `hoja`, `crearCalendario`, `initConfirmaciones` |
 | `resources/js/app.js` | Arranque de la interfaz y muestrario de la portada |
-| `app/Http/Controllers/UsuarioController.php` | Ejemplo del patrón de listado (`index` + `buscar`) |
+| `app/Models/Usuario.php`, `UsuarioRol.php`, `app/Enums/Rol.php` | Cuenta de acceso sobre `usuarios` / `usuario_roles` |
+| `app/Http/Controllers/Auth/` | Inicio de sesión y cambio de contraseña |
+| `app/Http/Middleware/` | `cuenta` (inactivo o clave temporal) y `rol:…` (permiso por rol) |
+| `app/Http/Controllers/UsuarioController.php` | Pantalla Usuarios; también es el ejemplo del patrón de listado (`index` + `buscar`) |
+| `app/Console/Commands/CrearAdmin.php` | `php artisan acm:crear-admin` |
 | `app/Support/` | `Orden` (orden por columna seguro) y helpers `dinero()`, `fecha_larga()`, `fecha_corta()` |
 
 ## Agregar una sección
 
 1. Ruta con nombre en `routes/web.php`.
 2. Vista con `<x-layouts.app title="…" section="clave">`.
-3. Ítem en `config/acm.php` → `menu` con la misma `clave`.
+3. Ítem en `config/acm.php` → `menu` con la misma `clave` (y `roles` si no es para todos).
+4. Si es solo para ciertos roles, proteger la ruta con `->middleware('rol:administrador')`.
 
 Para un listado, copiar `usuarios/index.blade.php`, `usuarios/_resultados.blade.php` y el método
 `listado()` del controlador: `initListado` ya maneja `q`, `f`, `per`, `page`, `o`, `d`.
@@ -72,4 +82,6 @@ Para un listado, copiar `usuarios/index.blade.php`, `usuarios/_resultados.blade.
 docker exec -it -w /app/acm cn_acm php artisan test
 ```
 
-Usan SQLite en memoria (`phpunit.xml`), no tocan `db_acm`.
+Usan SQLite en memoria (`phpunit.xml`), no tocan `db_acm`. Como el esquema real sale del script de
+MySQL, `tests/BaseDePrueba.php` crea las tablas que usan las pruebas: usar ese trait en lugar de
+`RefreshDatabase` y mantenerlo al día cuando cambie una de esas tablas.

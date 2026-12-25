@@ -14,7 +14,9 @@
 - [ ] Dónde se alojará
 - [x] Motor: MySQL 8.4 en Docker (antes 5.7, sin actualizaciones de seguridad desde octubre de 2023). Base `db_acm`
 - [ ] ¿Agregar al script los 19 `CHECK`, ahora que MySQL 8.4 sí los aplica? La aplicación debe validarlos igual
-- [ ] Tablas de Laravel (`users`, `sessions`, `cache`, `jobs`, `password_reset_tokens`): el inicio de sesión debe usar `usuarios`; decidir qué pasa con las demás. Hasta entonces no correr `php artisan migrate`
+- [x] Tablas de Laravel: el login usa `usuarios`; sesión y caché en archivos; sin `users`, `jobs` ni `password_reset_tokens`. Solo se agrega `migraciones`
+- [x] Contraseña olvidada: la restablece el administrador (sin enlace por correo)
+- [ ] Cuando haya más de un servidor, o muchos padres en línea: pasar sesión y caché de archivos a Redis o a tablas propias
 - [ ] ¿Los padres ven las notas al cerrar el corte o de inmediato? (Recomendado: al cerrar)
 - [ ] ¿Los padres ven también pagos y saldos?
 - [ ] ¿El docente guía puede ver todas las notas de su sección?

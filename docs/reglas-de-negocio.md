@@ -96,7 +96,13 @@ Por alumno y corte se guarda el porcentaje de asistencia, el de puntualidad y el
 
 - **Docente:** su usuario tiene `docente_id` y existe una asignación vigente de esa sección y materia.
 - **Encargado:** su usuario tiene `encargado_id`; ve solo a los alumnos vinculados en `alumno_encargados` con `acceso_en_linea = 1`.
-- Los usuarios se desactivan, no se borran.
+- Los usuarios se desactivan, no se borran. Un usuario inactivo no puede iniciar sesión, y si lo desactivan con la sesión abierta, sale.
+- Se inicia sesión con el **correo**. Si falla, el mensaje no dice si el correo existe.
+- **Contraseña olvidada:** el administrador la restablece. El sistema genera una clave temporal, se muestra una sola vez para entregarla, y la persona debe cambiarla al entrar (`debe_cambiar_contrasena`). Mientras no la cambie, no puede usar nada más.
+- Las cuentas nuevas también empiezan con clave temporal.
+- Nueva contraseña: mínimo 8 caracteres, con letras y números, distinta de la actual.
+- Nadie puede desactivarse, restablecerse la clave ni quitarse el rol de administrador a sí mismo.
+- Desde la pantalla Usuarios se asignan los roles **administrador** y **caja**. Las cuentas de docentes y encargados necesitan `docente_id` / `encargado_id` y se crearán desde su expediente (fase 3).
 
 ## Lo que debe validar la aplicación
 
