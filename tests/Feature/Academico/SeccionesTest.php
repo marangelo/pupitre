@@ -80,4 +80,30 @@ class SeccionesTest extends TestCase
         $this->delete("/secciones/{$seccion->id}")->assertSessionHas('aviso');
         $this->assertModelExists($seccion);
     }
+
+    public function test_nueva_seccion_en_modal_y_se_reabre_con_errores(): void
+    {
+        config(['academico.secciones_por_grado' => null]);
+        $this->actingAs($this->admin());
+        $periodo = PeriodoLectivo::factory()->anio(2098)->create();
+        $grado = Grado::factory()->create(['nombre' => 'Grado Modal Prueba']);
+        Seccion::factory()->create(['periodo_id' => $periodo->id, 'grado_id' => $grado->id, 'nombre' => 'A']);
+
+        $this->get("/secciones?periodo={$periodo->id}")->assertOk()
+            ->assertSee('data-modal-abrir="nueva-seccion"', false)->assertSee('<dialog id="nueva-seccion"', false)
+            ->assertDontSee('data-abrir-al-cargar', false);
+
+        // Segunda sección del mismo grado: permitida sin límite.
+        $this->post('/secciones', ['_modal' => 'nueva-seccion', 'periodo_id' => $periodo->id, 'grado_id' => $grado->id, 'nombre' => 'B', 'cupo_maximo' => 25])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(2, Seccion::where('periodo_id', $periodo->id)->where('grado_id', $grado->id)->count());
+
+        // Con error vuelve a la lista con la modal abierta y lo escrito.
+        $this->from("/secciones?periodo={$periodo->id}")
+            ->post('/secciones', ['_modal' => 'nueva-seccion', 'periodo_id' => $periodo->id, 'grado_id' => $grado->id, 'nombre' => 'B', 'cupo_maximo' => 25])
+            ->assertRedirect("/secciones?periodo={$periodo->id}")->assertSessionHasErrors('nombre');
+        $this->followingRedirects()->from("/secciones?periodo={$periodo->id}")
+            ->post('/secciones', ['_modal' => 'nueva-seccion', 'periodo_id' => $periodo->id, 'grado_id' => $grado->id, 'nombre' => 'B', 'cupo_maximo' => 27])
+            ->assertOk()->assertSee('data-abrir-al-cargar', false)->assertSee('value="27"', false);
+    }
 }

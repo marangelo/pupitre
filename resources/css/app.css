@@ -2439,3 +2439,101 @@
         }
     }
 }
+/* ---------- Ventana modal (<x-modal>) ---------- */
+@layer components {
+    .modal {
+        width: min(480px, calc(100vw - 24px));
+        max-height: calc(100dvh - 24px);
+        margin: auto;
+        padding: 0;
+        border: 0;
+        border-radius: 20px;
+        background: var(--color-paper, #fff);
+        color: var(--color-ink);
+        box-shadow:
+            0 28px 64px -16px rgb(11 34 63 / 0.4),
+            0 2px 8px rgb(11 34 63 / 0.08);
+    }
+    .modal::backdrop {
+        background: rgb(11 42 79 / 0.4);
+    }
+    .modal[open] {
+        animation: modal-entrar 260ms var(--ease-fluid);
+    }
+    .modal[open]::backdrop {
+        animation: modal-velo 200ms ease-out;
+    }
+    .modal.is-closing {
+        animation: modal-salir 200ms ease-in forwards;
+    }
+    .modal.is-closing::backdrop {
+        animation: modal-velo 200ms ease-in reverse forwards;
+    }
+    .modal-panel {
+        padding: 20px 22px 22px;
+    }
+    .modal-cab {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .modal-titulo {
+        font-size: 19px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+    }
+    .modal-sub {
+        margin-top: 2px;
+        color: var(--color-ink-soft);
+        font-size: 13.5px;
+    }
+    @keyframes modal-entrar {
+        from {
+            opacity: 0;
+            transform: translateY(10px) scale(0.97);
+        }
+    }
+    @keyframes modal-salir {
+        to {
+            opacity: 0;
+            transform: translateY(8px) scale(0.98);
+        }
+    }
+    @keyframes modal-velo {
+        from {
+            opacity: 0;
+        }
+    }
+    /* Teléfono: sube desde abajo y baja por el mismo camino. */
+    @media (max-width: 639px) {
+        .modal {
+            width: 100vw;
+            max-width: none;
+            margin: auto 0 0;
+            border-radius: 20px 20px 0 0;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        @keyframes modal-entrar {
+            from {
+                transform: translateY(100%);
+            }
+        }
+        @keyframes modal-salir {
+            to {
+                transform: translateY(100%);
+            }
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .modal[open],
+        .modal.is-closing {
+            animation-name: modal-velo;
+            animation-duration: 150ms;
+        }
+        .modal.is-closing {
+            animation-direction: reverse;
+        }
+    }
+}

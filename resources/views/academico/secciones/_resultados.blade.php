@@ -15,7 +15,7 @@
                 </form>
             @else
                 Abre una sección por cada grupo de cada grado (A, B…).
-                <div class="mt-3"><a href="{{ route('secciones.create', ['periodo' => $periodo->id]) }}" class="btn btn-solid btn-sm pressable">Crear sección</a></div>
+                <div class="mt-3"><button type="button" class="btn btn-solid btn-sm pressable" data-modal-abrir="nueva-seccion">Crear sección</button></div>
             @endif
         @endif
     </div>

@@ -137,7 +137,7 @@ El script de creación no incluye estos `CHECK` (MySQL 5.7 los ignoraba). Aunque
 | Tabla | Regla |
 |---|---|
 | `secciones` | No superar `cupo_maximo` al matricular |
-| `secciones` | Una sola sección por grado y año (confirmado 2026-12-25; `academico.secciones_por_grado`). Se abre sola al crear el año |
+| `secciones` | Hoy una sección por grado (colegio pequeño, puede crecer: no es regla). Al crear el año se abre la de cada grado (`academico.abrir_seccion_por_grado`); límite opcional en `academico.secciones_por_grado` (null = sin límite) |
 | `asignaciones` | Fechas sin cruce para la misma sección y materia; la materia debe estar en el plan del grado |
 | `seccion_guias` | Fechas sin cruce para la misma sección |
 | `componentes_nota` | Los porcentajes de un año suman 100 |

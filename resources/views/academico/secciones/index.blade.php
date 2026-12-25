@@ -1,8 +1,8 @@
 <x-layouts.app title="Secciones" :sub="$periodo ? 'Secciones de cada grado en '.$periodo->nombre.'. Matriculados contra el cupo de cada una' : 'Secciones de cada grado por año lectivo'" section="secciones">
-    {{-- Con una sección por grado, "Nueva sección" solo aparece si a algún grado le falta la suya. --}}
+    {{-- Con límite de 1 sección por grado, "Nueva sección" solo aparece si a algún grado le falta la suya. --}}
     @if ($periodo && ($limite !== 1 || $sinSeccion))
         <x-slot:actions>
-            <a href="{{ route('secciones.create', ['periodo' => $periodo->id]) }}" class="btn btn-solid pressable">Nueva sección</a>
+            <button type="button" class="btn btn-solid pressable" data-modal-abrir="nueva-seccion">Nueva sección</button>
         </x-slot:actions>
     @endif
 
@@ -13,9 +13,6 @@
             <div class="mt-3"><a href="{{ route('periodos.create') }}" class="btn btn-solid btn-sm pressable">Crear año lectivo</a></div>
         </div>
     @else
-        @if ($limite === 1)
-            <p class="field-hint mb-3">Cada grado tiene una sola sección por año; se abre sola al crear el año.</p>
-        @endif
         @if ($sinSeccion)
             <div class="card card-pad mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
@@ -48,5 +45,26 @@
                 @include('academico.secciones._resultados', $listado)
             </div>
         </div>
+    @endif
+
+    @if ($periodo && $grados && ($limite !== 1 || $sinSeccion))
+        {{-- Nueva sección en ventana modal. Si vuelve con errores, se reabre con lo escrito. --}}
+        @php($conErrores = $errors->any() && old('_modal') === 'nueva-seccion')
+        <x-modal id="nueva-seccion" titulo="Nueva sección" :sub="'Un grupo de un grado en '.$periodo->nombre" :abrir="$conErrores">
+            <form method="POST" action="{{ route('secciones.store') }}" class="form-grid" novalidate>
+                @csrf
+                <input type="hidden" name="_modal" value="nueva-seccion">
+                <input type="hidden" name="periodo_id" value="{{ $periodo->id }}">
+                <x-campo.seleccion name="grado_id" label="Grado" :opciones="$grados" :value="$conErrores ? old('grado_id') : null" vacio="Elige un grado" required />
+                <div class="form-grid-2">
+                    <x-campo.texto name="nombre" label="Sección" :value="$conErrores ? old('nombre') : null" maxlength="10" required autocapitalize="characters" hint="Ej.: A, B" />
+                    <x-campo.texto name="cupo_maximo" label="Cupo máximo" type="number" :value="$conErrores ? old('cupo_maximo') : config('academico.cupo_sugerido', 30)" min="1" max="200" inputmode="numeric" required />
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
+                    <button type="submit" class="btn btn-solid pressable">Crear sección</button>
+                </div>
+            </form>
+        </x-modal>
     @endif
 </x-layouts.app>

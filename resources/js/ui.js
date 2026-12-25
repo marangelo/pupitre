@@ -627,3 +627,36 @@ export function initMenuUsuario() {
     document.addEventListener('pointerdown', (e) => abierto && !raiz.contains(e.target) && cerrar());
     addEventListener('keydown', (e) => e.key === 'Escape' && abierto && cerrar(true));
 }
+
+/* ---------- Ventanas modales (<x-modal>) ---------- */
+/** [data-modal-abrir="id"] abre; [data-modal-cerrar], tocar fuera o Escape cierran (con animación). */
+export function initModales() {
+    const cerrar = (dlg) => {
+        if (!dlg?.open || dlg.classList.contains('is-closing')) return;
+        dlg.classList.add('is-closing');
+        const fin = () => {
+            dlg.classList.remove('is-closing');
+            dlg.close();
+        };
+        dlg.addEventListener('animationend', fin, { once: true });
+        setTimeout(fin, 260); // por si no hay animación (movimiento reducido)
+    };
+    const abrir = (dlg) => {
+        if (!dlg || dlg.open) return;
+        dlg.showModal();
+        $('[autofocus], input:not([type=hidden]), select', dlg)?.focus();
+    };
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('[data-modal-abrir]');
+        if (a) return abrir(document.getElementById(a.dataset.modalAbrir));
+        if (e.target.closest('[data-modal-cerrar]')) return cerrar(e.target.closest('dialog.modal'));
+        if (e.target.matches?.('dialog.modal')) cerrar(e.target); // tocar el fondo
+    });
+    document.addEventListener('cancel', (e) => {
+        if (e.target.matches?.('dialog.modal')) {
+            e.preventDefault();
+            cerrar(e.target);
+        }
+    }, true);
+    $$('dialog.modal[data-abrir-al-cargar]').forEach(abrir);
+}

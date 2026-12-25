@@ -49,8 +49,8 @@ class PeriodoController extends Controller
     public function store(PeriodoRequest $request)
     {
         $periodo = PeriodoLectivo::create($request->validated());
-        // Una sección por grado (config academico.secciones_por_grado): se abren con el año.
-        $secciones = SeccionesDelAnio::limite() === 1 ? app(SeccionesDelAnio::class)->crearFaltantes($periodo) : 0;
+        // La sección de cada grado se abre con el año (config academico.abrir_seccion_por_grado).
+        $secciones = config('academico.abrir_seccion_por_grado') ? app(SeccionesDelAnio::class)->crearFaltantes($periodo) : 0;
         $extra = $secciones ? " Se abrió la sección de cada grado ({$secciones})." : '';
 
         return redirect()->route('periodos.show', $periodo)->with('ok', "Se creó el año {$periodo->nombre}.{$extra} Ahora crea su estructura: semestres, cortes y componentes.");

@@ -37,6 +37,7 @@ class SeccionController extends Controller
             'listado' => $periodo ? $this->listado($request, $periodo) : null,
             'sinSeccion' => $periodo ? $this->delAnio->gradosSinSeccion($periodo) : [],
             'limite' => SeccionesDelAnio::limite(),
+            'grados' => $periodo ? $this->grados() : [],
         ]);
     }
 

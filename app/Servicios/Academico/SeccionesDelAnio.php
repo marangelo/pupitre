@@ -8,8 +8,8 @@ use App\Models\Seccion;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Secciones de cada grado en un año. El colegio abre una sola sección por grado
- * (config academico.secciones_por_grado), así que al crear el año se abren solas.
+ * Secciones de cada grado en un año. Al crear el año se abre la de cada grado
+ * (config academico.abrir_seccion_por_grado); el límite opcional es academico.secciones_por_grado.
  */
 class SeccionesDelAnio
 {

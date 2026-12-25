@@ -18,7 +18,7 @@ class SeccionUnicaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['academico.secciones_por_grado' => 1, 'academico.nombre_seccion' => 'A', 'academico.cupo_sugerido' => 30]);
+        config(['academico.abrir_seccion_por_grado' => true, 'academico.secciones_por_grado' => 1, 'academico.nombre_seccion' => 'A', 'academico.cupo_sugerido' => 30]);
         $this->actingAs(Usuario::factory()->conRol(Rol::Administrador)->create());
     }
 
