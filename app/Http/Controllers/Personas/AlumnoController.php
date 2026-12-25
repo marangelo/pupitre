@@ -50,6 +50,20 @@ class AlumnoController extends Controller
     /** Posibles coincidencias al registrar (fragmento que pide personas.js). */
     public function coincidencias(Request $request)
     {
+        // Aviso de "Nuevo alumno": mismo apellido (3+ letras) o mismo documento. Vacío si nadie coincide.
+        if ($request->boolean('aviso')) {
+            $apellidos = trim((string) $request->query('apellidos', ''));
+            $documento = trim((string) $request->query('documento', ''));
+            $coincidencias = (mb_strlen($apellidos) < 3 && mb_strlen($documento) < 3) ? collect() : Alumno::query()
+                ->select(['id', 'codigo', 'documento', 'nombres', 'apellidos', 'fecha_nacimiento', 'activo'])
+                ->where(fn (Builder $w) => $w
+                    ->when(mb_strlen($apellidos) >= 3, fn (Builder $b) => $b->orWhere('apellidos', 'like', '%'.$apellidos.'%'))
+                    ->when(mb_strlen($documento) >= 3, fn (Builder $b) => $b->orWhere('documento', $documento)))
+                ->orderBy('apellidos')->orderBy('nombres')->limit(5)->get();
+
+            return view('personas.alumnos._coincidencias_aviso', ['coincidencias' => $coincidencias]);
+        }
+
         $q = trim((string) $request->query('q', ''));
 
         return view('personas.alumnos._coincidencias', ['q' => $q, 'coincidencias' => $this->buscarCoincidencias($q)]);
@@ -57,13 +71,9 @@ class AlumnoController extends Controller
 
     public function create(Request $request)
     {
-        $q = trim((string) $request->query('q', ''));
-
         return view('personas.alumnos.form', [
             'alumno' => new Alumno,
             'sexos' => $this->sexos(),
-            'q' => $q,
-            'coincidencias' => $this->buscarCoincidencias($q !== '' ? $q : (string) old('apellidos', '')),
         ]);
     }
 

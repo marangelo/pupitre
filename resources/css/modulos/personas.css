@@ -130,14 +130,133 @@
     .form-ancho {
         max-width: 720px;
     }
-    .foto-campo {
-        display: flex;
-        align-items: flex-start;
+    /* ---------- Formulario de alumno ---------- */
+    /* Teléfono y tablet: foto arriba y campos debajo. Escritorio: foto a la izquierda y
+       campos a la derecha, usando todo el ancho de la tarjeta. */
+    .alumno-form {
+        display: grid;
+        gap: 18px;
+    }
+    .alumno-campos {
+        display: grid;
+        min-width: 0;
         gap: 16px;
     }
-    .input-file {
-        height: auto;
-        padding: 8px;
+    .alumno-form .form-grid-2 {
+        align-items: start;
+    }
+    .alumno-campos > [data-coincidencias-lista]:empty {
+        display: none;
+    }
+    .foto-sel {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--color-border-soft);
+    }
+    @media (min-width: 1024px) {
+        .alumno-form {
+            grid-template-columns: 220px minmax(0, 1fr);
+            align-items: start;
+            gap: 32px;
+        }
+        .foto-sel {
+            flex-direction: column;
+            padding: 20px 16px;
+            border: 1px solid var(--color-border-soft);
+            border-radius: 16px;
+            background: var(--color-surface-2, #f7f9fc);
+            text-align: center;
+        }
+        .foto-sel .foto-sel-circulo .persona-av-xl {
+            width: 128px;
+            height: 128px;
+            font-size: 40px;
+        }
+        .foto-sel .foto-sel-camara {
+            right: 2px;
+            bottom: 2px;
+            width: 38px;
+            height: 38px;
+        }
+        .foto-sel-accion,
+        .foto-sel-quitar {
+            justify-content: center;
+            margin-right: 0;
+            margin-inline: 6px;
+        }
+    }
+    .alumno-datos-4 {
+        display: grid;
+        gap: 16px;
+    }
+    /* Pantallas anchas: nacimiento, sexo, código y cédula en una sola fila de cuatro. */
+    @media (min-width: 1280px) {
+        .alumno-datos-4 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            align-items: start;
+        }
+        .alumno-datos-4 > .form-grid-2 {
+            display: contents;
+        }
+    }
+    .foto-sel-circulo {
+        position: relative;
+        flex: none;
+        border-radius: 50%;
+        cursor: pointer;
+    }
+    .foto-sel-circulo .persona-av-xl {
+        width: 88px;
+        height: 88px;
+        font-size: 28px;
+    }
+    .foto-sel-camara {
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        display: grid;
+        width: 32px;
+        height: 32px;
+        place-items: center;
+        border: 3px solid var(--color-paper);
+        border-radius: 50%;
+        background: var(--color-azul);
+        color: #fff;
+    }
+    .foto-sel-circulo:hover .foto-sel-camara,
+    .foto-sel:focus-within .foto-sel-camara {
+        background: var(--color-navy);
+    }
+    .foto-sel:has(input[type='file']:focus-visible) .foto-sel-circulo {
+        outline: 3px solid var(--color-oro);
+        outline-offset: 4px;
+    }
+    .foto-sel-accion,
+    .foto-sel-quitar {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+        margin-right: 14px;
+        color: var(--color-azul);
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .foto-sel-quitar {
+        color: var(--color-danger);
+        font-weight: 600;
+    }
+    .coincidencias-aviso {
+        padding: 12px 14px;
+        border: 1px solid #f3d27a;
+        border-radius: 12px;
+        background: var(--color-oro-soft);
+        color: var(--color-ink);
+        font-size: 14px;
     }
 
     /* ---------- Expediente ---------- */

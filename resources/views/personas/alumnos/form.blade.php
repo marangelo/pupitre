@@ -1,35 +1,36 @@
 @php($nuevo = ! $alumno->exists)
 <x-layouts.app :title="$nuevo ? 'Nuevo alumno' : 'Editar alumno'"
-               :sub="$nuevo ? 'Primero búscalo: el alumno se registra una sola vez y cada año se matricula' : $alumno->apellidos.', '.$alumno->nombres"
+               :sub="$nuevo ? 'Se registra una sola vez; cada año se matricula' : $alumno->apellidos.', '.$alumno->nombres"
                section="alumnos">
     <a href="{{ $nuevo ? route('alumnos.index') : route('alumnos.show', $alumno) }}" class="volver pressable">← Volver</a>
 
-    @if ($nuevo)
-        {{-- Paso 1: buscar antes de registrar (regla de matrícula). --}}
-        <section class="card card-pad mb-4" data-coincidencias data-endpoint="{{ route('alumnos.coincidencias') }}" aria-labelledby="t-buscar">
-            <h2 id="t-buscar" class="paso-titulo"><span class="paso-n" aria-hidden="true">1</span> ¿Ya está registrado?</h2>
-            <form method="GET" action="{{ route('alumnos.create') }}" role="search" class="mt-3">
-                <label class="search-box">
-                    <span class="sr-only">Buscar por documento, código o apellido</span>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                    <input type="search" name="q" value="{{ $q }}" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Documento, código o apellido…" @if (! $errors->any()) autofocus @endif>
-                </label>
-            </form>
-            <div class="mt-3" data-coincidencias-lista aria-live="polite">
-                @include('personas.alumnos._coincidencias', ['q' => $q !== '' ? $q : (string) old('apellidos', ''), 'coincidencias' => $coincidencias])
-            </div>
-        </section>
-    @endif
-
-    <section class="card card-pad" aria-labelledby="t-datos">
-        @if ($nuevo)
-            <h2 id="t-datos" class="paso-titulo mb-4"><span class="paso-n" aria-hidden="true">2</span> Datos del alumno</h2>
-        @endif
-
-        <form method="POST" action="{{ $nuevo ? route('alumnos.store') : route('alumnos.update', $alumno) }}" enctype="multipart/form-data" class="form-grid form-ancho" novalidate>
+    <section class="card card-pad">
+        <form method="POST" action="{{ $nuevo ? route('alumnos.store') : route('alumnos.update', $alumno) }}" enctype="multipart/form-data" class="alumno-form" novalidate
+              @if ($nuevo) data-coincidencias data-endpoint="{{ route('alumnos.coincidencias', ['aviso' => 1]) }}" @endif>
             @csrf
             @unless ($nuevo) @method('PUT') @endunless
 
+            {{-- Foto: el círculo es el botón. Vista previa al elegir; "Quitar" vuelve a las iniciales. --}}
+            <div class="foto-sel" data-foto>
+                @php($fotoUrl = $alumno->foto_ruta ? route('alumnos.foto', $alumno) : null)
+                <label class="foto-sel-circulo pressable" for="f-foto" title="{{ $fotoUrl ? 'Cambiar foto' : 'Agregar foto' }}">
+                    @include('personas._avatar', ['nombre' => trim(($alumno->nombres ?? '').' '.($alumno->apellidos ?? '')) ?: '?', 'foto' => $fotoUrl, 'grande' => true])
+                    <span class="foto-sel-camara" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    </span>
+                </label>
+                <div class="min-w-0">
+                    <label for="f-foto" class="foto-sel-accion pressable" data-foto-texto>{{ $fotoUrl ? 'Cambiar foto' : 'Agregar foto' }}</label>
+                    <button type="button" class="foto-sel-quitar pressable" data-foto-quitar @unless ($fotoUrl) hidden @endunless>Quitar</button>
+                    <span class="field-hint block" id="f-foto-ayuda">Opcional. JPG, PNG o WebP, hasta 2 MB. Solo la ven usuarios autorizados.</span>
+                    @error('foto')<span class="field-error block" id="f-foto-error">{{ $message }}</span>@enderror
+                </div>
+                <input id="f-foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only"
+                       aria-describedby="f-foto-ayuda @error('foto') f-foto-error @enderror" @error('foto') aria-invalid="true" @enderror>
+                <input type="hidden" name="quitar_foto" value="0" data-foto-quitar-valor>
+            </div>
+
+            <div class="alumno-campos">
             @error('confirmar_duplicado')
                 <div class="alerta" role="alert">
                     <p>{{ $message }}</p>
@@ -41,35 +42,29 @@
             @enderror
 
             <div class="form-grid-2">
-                <x-campo.texto name="codigo" label="Código" :value="$alumno->codigo" maxlength="20" required autocomplete="off" hint="Código interno del colegio." />
-                <x-campo.texto name="documento" label="Documento" :value="$alumno->documento" maxlength="30" autocomplete="off" hint="Cédula o partida de nacimiento. Evita registros dobles." />
+                <x-campo.texto name="nombres" label="Nombres" :value="$alumno->nombres" maxlength="100" required autocomplete="off" :autofocus="$nuevo && ! $errors->any()" />
+                <x-campo.texto name="apellidos" label="Apellidos" :value="$alumno->apellidos" maxlength="100" required autocomplete="off" data-coincidencias-campo />
             </div>
-            <div class="form-grid-2">
-                <x-campo.texto name="nombres" label="Nombres" :value="$alumno->nombres" maxlength="100" required autocomplete="off" />
-                <x-campo.texto name="apellidos" label="Apellidos" :value="$alumno->apellidos" maxlength="100" required autocomplete="off" />
-            </div>
+
+            @if ($nuevo)
+                {{-- Aviso discreto: solo aparece si ya hay alguien con ese apellido o documento. --}}
+                <div data-coincidencias-lista aria-live="polite"></div>
+            @endif
+
+            <div class="alumno-datos-4">
             <div class="form-grid-2">
                 <x-campo.fecha name="fecha_nacimiento" label="Fecha de nacimiento" :value="$alumno->fecha_nacimiento" required :max="now()->subDay()->toDateString()" />
                 <x-campo.seleccion name="sexo" label="Sexo" :opciones="$sexos" :value="$alumno->sexo" vacio="Elige" required />
             </div>
-            <x-campo.texto name="direccion" label="Dirección" :value="$alumno->direccion" maxlength="255" autocomplete="off" />
-
-            <h3 class="form-seccion">Foto <span class="field-hint inline">(opcional)</span></h3>
-            <div class="foto-campo" data-foto>
-                @include('personas._avatar', ['nombre' => ($alumno->nombres ?? '?').' '.($alumno->apellidos ?? ''), 'foto' => $alumno->foto_ruta ? route('alumnos.foto', $alumno) : null, 'grande' => true])
-                <div class="field min-w-0 flex-1">
-                    <label class="field-label" for="f-foto">Elegir imagen</label>
-                    <input id="f-foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" class="input input-file"
-                           aria-describedby="f-foto-ayuda @error('foto') f-foto-error @enderror" @error('foto') aria-invalid="true" @enderror>
-                    <span class="field-hint" id="f-foto-ayuda">JPG, PNG o WebP de hasta 2 MB. Se guarda en privado: solo la ven usuarios autorizados.</span>
-                    @error('foto')<span class="field-error" id="f-foto-error">{{ $message }}</span>@enderror
-                    @if ($alumno->foto_ruta)
-                        <x-campo.casilla name="quitar_foto" label="Quitar la foto actual" />
-                    @endif
-                </div>
+            <div class="form-grid-2">
+                <x-campo.texto name="codigo" label="Código del colegio" :value="$alumno->codigo" maxlength="20" required autocomplete="off" />
+                <x-campo.texto name="documento" label="Cédula o partida" :value="$alumno->documento" maxlength="30" autocomplete="off" hint="Opcional." data-coincidencias-campo />
             </div>
+            </div>
+            <x-campo.texto name="direccion" label="Dirección" :value="$alumno->direccion" maxlength="255" autocomplete="off" hint="Opcional." />
 
             <x-form-acciones :guardar="$nuevo ? 'Registrar alumno' : 'Guardar cambios'" :cancelar="$nuevo ? route('alumnos.index') : route('alumnos.show', $alumno)" />
+            </div>
         </form>
     </section>
 </x-layouts.app>

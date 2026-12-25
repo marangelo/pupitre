@@ -94,7 +94,12 @@ class AlumnosTest extends TestCase
         $this->get('/alumnos/coincidencias?q=X-123')->assertOk()->assertSee('Zelaya Inventado');
         $this->get('/alumnos/coincidencias?q=C-77')->assertOk()->assertSee('Zelaya Inventado');
         $this->get('/alumnos/coincidencias?q=nadie-asi')->assertOk()->assertSee('Nadie coincide');
-        $this->get('/alumnos/nuevo?q=zelaya')->assertOk()->assertSee('¿Ya está registrado?')->assertSee('Zelaya Inventado');
+        // Aviso de "Nuevo alumno": solo si alguien coincide por apellido o documento.
+        $this->get('/alumnos/coincidencias?aviso=1&apellidos=zelaya')->assertOk()->assertSee('¿Ya está registrado?')->assertSee('Zelaya Inventado')->assertDontSee('Otro Apellido');
+        $this->get('/alumnos/coincidencias?aviso=1&documento=X-123')->assertOk()->assertSee('Zelaya Inventado');
+        $this->get('/alumnos/coincidencias?aviso=1&apellidos=nadie-asi')->assertOk()->assertDontSee('¿Ya está registrado?');
+        $this->get('/alumnos/coincidencias?aviso=1&apellidos=ze')->assertOk()->assertDontSee('Zelaya');
+        $this->get('/alumnos/nuevo')->assertOk()->assertSee('data-coincidencias-lista', false)->assertSee('Agregar foto');
     }
 
     public function test_listado_busca_filtra_y_muestra_grado_actual(): void

@@ -20,7 +20,7 @@ class PantallasTest extends TestCase
         $encargado = Encargado::factory()->conUsuario()->create();
         $docente = Docente::factory()->retirado()->conUsuario()->create();
 
-        $this->get('/alumnos/nuevo')->assertOk()->assertSee('Datos del alumno');
+        $this->get('/alumnos/nuevo')->assertOk()->assertSee('Registrar alumno');
         $this->get("/alumnos/{$alumno->id}/editar")->assertOk()->assertSee('Guardar cambios');
         $this->get('/encargados/nuevo')->assertOk();
         $this->get("/encargados/{$encargado->id}/editar")->assertOk();
