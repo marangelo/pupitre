@@ -24,6 +24,14 @@
                     <button type="button" class="foto-sel-quitar pressable" data-foto-quitar @unless ($fotoUrl) hidden @endunless>Quitar</button>
                     <span class="field-hint block" id="f-foto-ayuda">Opcional. JPG, PNG o WebP, hasta 2 MB. Solo la ven usuarios autorizados.</span>
                     @error('foto')<span class="field-error block" id="f-foto-error">{{ $message }}</span>@enderror
+                    {{-- El código lo genera el sistema (config personas.codigo_alumno): no se escribe. --}}
+                    <p class="foto-sel-codigo">
+                        @if ($nuevo)
+                            Código: <span class="num">{{ $codigoSiguiente }}</span> <span class="field-hint inline">(se asigna al registrar)</span>
+                        @else
+                            Código: <span class="num">{{ $alumno->codigo }}</span>
+                        @endif
+                    </p>
                 </div>
                 <input id="f-foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only"
                        aria-describedby="f-foto-ayuda @error('foto') f-foto-error @enderror" @error('foto') aria-invalid="true" @enderror>
@@ -57,7 +65,6 @@
                 <x-campo.seleccion name="sexo" label="Sexo" :opciones="$sexos" :value="$alumno->sexo" vacio="Elige" required />
             </div>
             <div class="form-grid-2">
-                <x-campo.texto name="codigo" label="Código del colegio" :value="$alumno->codigo" maxlength="20" required autocomplete="off" />
                 <x-campo.texto name="documento" label="Cédula o partida" :value="$alumno->documento" maxlength="30" autocomplete="off" hint="Opcional." data-coincidencias-campo />
             </div>
             </div>

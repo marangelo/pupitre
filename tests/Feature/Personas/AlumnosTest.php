@@ -20,7 +20,6 @@ class AlumnosTest extends TestCase
     private function datos(array $extra = []): array
     {
         return array_merge([
-            'codigo' => 'prueba-001',
             'documento' => ' 001-010115-0001x ',
             'nombres' => '  Niña   Prueba ',
             'apellidos' => 'Apellido Inventado',
@@ -51,9 +50,11 @@ class AlumnosTest extends TestCase
     {
         $this->actingAs($this->admin());
 
-        $r = $this->post('/alumnos', $this->datos());
+        $r = $this->post('/alumnos', $this->datos(['codigo' => 'INTENTO-MANUAL']));
 
-        $a = Alumno::where('codigo', 'PRUEBA-001')->firstOrFail();
+        $a = Alumno::where('apellidos', 'Apellido Inventado')->latest('id')->firstOrFail();
+        $this->assertMatchesRegularExpression('/^AL\d{7}$/', $a->codigo); // el código lo genera el sistema
+        $this->assertDatabaseMissing('alumnos', ['codigo' => 'INTENTO-MANUAL']);
         $r->assertRedirect("/alumnos/{$a->id}")->assertSessionHas('ok');
         $this->assertSame('001-010115-0001X', $a->documento);
         $this->assertSame('Niña Prueba', $a->nombres);
@@ -64,12 +65,11 @@ class AlumnosTest extends TestCase
     public function test_valida_campos_y_unicos(): void
     {
         $this->actingAs($this->admin());
-        Alumno::factory()->create(['codigo' => 'DUP-1', 'documento' => 'DOC-1']);
+        Alumno::factory()->create(['documento' => 'DOC-1']);
 
-        $this->post('/alumnos', $this->datos(['codigo' => 'dup-1', 'documento' => 'doc-1']))
-            ->assertSessionHasErrors(['codigo' => 'Ya hay un alumno con ese código.', 'documento']);
+        $this->post('/alumnos', $this->datos(['documento' => 'doc-1']))->assertSessionHasErrors(['documento']);
         $this->post('/alumnos', ['sexo' => 'otro', 'fecha_nacimiento' => now()->addDay()->toDateString()])
-            ->assertSessionHasErrors(['codigo', 'nombres', 'apellidos', 'sexo', 'fecha_nacimiento']);
+            ->assertSessionHasErrors(['nombres', 'apellidos', 'sexo', 'fecha_nacimiento'])->assertSessionDoesntHaveErrors('codigo');
     }
 
     public function test_posible_duplicado_pide_confirmacion(): void
@@ -78,10 +78,10 @@ class AlumnosTest extends TestCase
         Alumno::factory()->create(['nombres' => 'Niña Prueba', 'apellidos' => 'Apellido Inventado', 'fecha_nacimiento' => '2015-01-01']);
 
         $this->post('/alumnos', $this->datos())->assertSessionHasErrors('confirmar_duplicado');
-        $this->assertDatabaseMissing('alumnos', ['codigo' => 'PRUEBA-001']);
+        $this->assertSame(1, Alumno::where('apellidos', 'Apellido Inventado')->count());
 
         $this->post('/alumnos', $this->datos(['confirmar_duplicado' => '1']))->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('alumnos', ['codigo' => 'PRUEBA-001']);
+        $this->assertSame(2, Alumno::where('apellidos', 'Apellido Inventado')->count());
     }
 
     public function test_busca_coincidencias_antes_de_registrar(): void
@@ -145,5 +145,31 @@ class AlumnosTest extends TestCase
         $this->patch("/alumnos/{$alumno->id}/estado", ['activo' => 0])->assertSessionHas('ok');
         $this->assertFalse($alumno->fresh()->activo);
         $this->assertDatabaseHas('alumnos', ['id' => $alumno->id]);
+    }
+
+    public function test_codigo_correlativo_con_prefijo_y_ceros(): void
+    {
+        $this->actingAs($this->admin());
+        config(['personas.codigo_alumno' => ['prefijo' => 'QX', 'digitos' => 7]]); // prefijo propio: no choca con datos de otras pruebas
+        Alumno::factory()->create(['codigo' => 'QX0000041']);
+        Alumno::factory()->create(['codigo' => 'QX12']); // otro formato: no cuenta
+
+        $this->get('/alumnos/nuevo')->assertOk()->assertSee('QX0000042');
+        $this->post('/alumnos', $this->datos(['documento' => null]))->assertSessionHasNoErrors();
+        $this->post('/alumnos', $this->datos(['documento' => null, 'nombres' => 'Otra Persona']))->assertSessionHasNoErrors();
+
+        $this->assertTrue(Alumno::where('codigo', 'QX0000042')->exists());
+        $this->assertTrue(Alumno::where('codigo', 'QX0000043')->exists());
+        $this->assertSame('QX0000044', app(\App\Servicios\Personas\CodigoAlumno::class)->siguiente());
+    }
+
+    public function test_editar_no_cambia_el_codigo(): void
+    {
+        $this->actingAs($this->admin());
+        $a = Alumno::factory()->create(['codigo' => 'AL0000500']);
+
+        $this->put("/alumnos/{$a->id}", $this->datos(['codigo' => 'OTRO', 'documento' => null]))->assertSessionHasNoErrors();
+        $this->assertSame('AL0000500', $a->fresh()->codigo);
+        $this->get("/alumnos/{$a->id}/editar")->assertOk()->assertSee('AL0000500')->assertDontSee('name="codigo"', false);
     }
 }

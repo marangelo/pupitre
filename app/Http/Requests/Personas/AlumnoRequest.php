@@ -27,7 +27,6 @@ class AlumnoRequest extends FormRequest
         $limpio = fn (?string $v) => $v === null ? null : (trim(preg_replace('/\s+/', ' ', $v)) ?: null);
 
         $this->merge([
-            'codigo' => $limpio($this->input('codigo')) ? mb_strtoupper($limpio($this->input('codigo'))) : null,
             'documento' => $limpio($this->input('documento')) ? mb_strtoupper($limpio($this->input('documento'))) : null,
             'nombres' => $limpio($this->input('nombres')),
             'apellidos' => $limpio($this->input('apellidos')),
@@ -40,7 +39,6 @@ class AlumnoRequest extends FormRequest
         $id = $this->route('alumno')?->id;
 
         return [
-            'codigo' => ['required', 'string', 'max:20', Rule::unique('alumnos', 'codigo')->ignore($id)],
             'documento' => ['nullable', 'string', 'max:30', Rule::unique('alumnos', 'documento')->ignore($id)],
             'nombres' => ['required', 'string', 'max:100'],
             'apellidos' => ['required', 'string', 'max:100'],
@@ -56,7 +54,6 @@ class AlumnoRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'codigo' => 'código',
             'documento' => 'documento',
             'nombres' => 'nombres',
             'apellidos' => 'apellidos',
@@ -70,7 +67,6 @@ class AlumnoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'codigo.unique' => 'Ya hay un alumno con ese código.',
             'documento.unique' => 'Ya hay un alumno con ese documento. Búscalo antes de registrarlo otra vez.',
             'fecha_nacimiento.before' => 'La fecha de nacimiento debe ser anterior a hoy.',
             'fecha_nacimiento.after' => 'Revisa la fecha de nacimiento.',
@@ -105,6 +101,7 @@ class AlumnoRequest extends FormRequest
     /** @return array<string, mixed> Columnas de alumnos (sin la foto). */
     public function datos(): array
     {
-        return $this->safe()->only(['codigo', 'documento', 'nombres', 'apellidos', 'fecha_nacimiento', 'sexo', 'direccion']);
+        // El código no viene del formulario: lo genera el sistema al registrar (CodigoAlumno).
+        return $this->safe()->only(['documento', 'nombres', 'apellidos', 'fecha_nacimiento', 'sexo', 'direccion']);
     }
 }

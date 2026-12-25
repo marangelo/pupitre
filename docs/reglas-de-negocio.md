@@ -136,6 +136,7 @@ El script de creación no incluye estos `CHECK` (MySQL 5.7 los ignoraba). Aunque
 
 | Tabla | Regla |
 |---|---|
+| `alumnos` | `codigo` lo genera el sistema al registrar: prefijo + correlativo de 7 dígitos (AL0000001; `config/personas.php`). No se escribe ni se edita |
 | `secciones` | No superar `cupo_maximo` al matricular |
 | `secciones` | Hoy una sección por grado (colegio pequeño, puede crecer: no es regla). Al crear el año se abre la de cada grado (`academico.abrir_seccion_por_grado`); límite opcional en `academico.secciones_por_grado` (null = sin límite) |
 | `asignaciones` | Fechas sin cruce para la misma sección y materia; la materia debe estar en el plan del grado |

@@ -6,6 +6,8 @@ use App\Enums\Sexo;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Personas\AlumnoRequest;
 use App\Models\Alumno;
+use App\Servicios\Personas\CodigoAlumno;
+use Illuminate\Database\UniqueConstraintViolationException;
 use App\Models\Matricula;
 use App\Servicios\Academico\PeriodoActual;
 use App\Support\Listado;
@@ -34,7 +36,7 @@ class AlumnoController extends Controller
 
     private const DISCO = 'local';
 
-    public function __construct(private readonly PeriodoActual $periodoActual) {}
+    public function __construct(private readonly PeriodoActual $periodoActual, private readonly CodigoAlumno $codigos) {}
 
     public function index(Request $request)
     {
@@ -74,6 +76,7 @@ class AlumnoController extends Controller
         return view('personas.alumnos.form', [
             'alumno' => new Alumno,
             'sexos' => $this->sexos(),
+            'codigoSiguiente' => $this->codigos->siguiente(), // referencia: el definitivo se toma al guardar
         ]);
     }
 
@@ -83,9 +86,20 @@ class AlumnoController extends Controller
         if ($request->hasFile('foto')) {
             $alumno->foto_ruta = $this->guardarFoto($request->file('foto'));
         }
-        $alumno->save();
+        // Código automático (AL0000001…). Si otro registro tomó el mismo número a la vez, reintenta.
+        for ($intento = 1; ; $intento++) {
+            $alumno->codigo = $this->codigos->siguiente();
+            try {
+                $alumno->save();
+                break;
+            } catch (UniqueConstraintViolationException $e) {
+                if ($intento >= 3 || ! str_contains($e->getMessage(), 'codigo')) {
+                    throw $e;
+                }
+            }
+        }
 
-        return redirect()->route('alumnos.show', $alumno)->with('ok', "Se registró a {$alumno->nombres} {$alumno->apellidos}.");
+        return redirect()->route('alumnos.show', $alumno)->with('ok', "Se registró a {$alumno->nombres} {$alumno->apellidos} con el código {$alumno->codigo}.");
     }
 
     /** Expediente: datos, encargados, historial de matrículas y accesos a notas y cuenta. */
