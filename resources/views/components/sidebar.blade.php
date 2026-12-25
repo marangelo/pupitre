@@ -1,9 +1,4 @@
-@props(['section' => null, 'menu' => []])
-@php
-    $nombre = trim((string) config('acm.usuario.nombre'));
-    $partes = preg_split('/\s+/', $nombre, -1, PREG_SPLIT_NO_EMPTY);
-    $iniciales = mb_strtoupper(mb_substr($partes[0] ?? 'U', 0, 1).mb_substr($partes[1] ?? '', 0, 1));
-@endphp
+@props(['section' => null, 'menu' => [], 'usuario' => null])
 <aside class="side no-print" id="appSide" aria-label="Navegación principal">
     <svg class="side-waves" viewBox="0 0 300 190" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path d="M0 190 L0 140 C 80 118, 170 86, 300 52 L300 190 Z" fill="#3446b3" opacity=".55"></path>
@@ -27,12 +22,22 @@
         @endforeach
     </nav>
 
-    <div class="side-foot">
-        <span class="side-av" aria-hidden="true">{{ $iniciales }}</span>
-        <div class="side-lbl min-w-0">
-            <div class="side-foot-name">{{ $nombre ?: 'Usuario' }}</div>
-            <div class="side-foot-sub">{{ config('acm.usuario.rol') }}</div>
+    @if ($usuario)
+        <div class="side-foot">
+            <a href="{{ route('contrasena.edit') }}" class="side-cuenta" title="Cambiar contraseña">
+                <span class="side-av" aria-hidden="true">{{ $usuario->iniciales() }}</span>
+                <span class="side-lbl min-w-0">
+                    <span class="side-foot-name block">{{ $usuario->nombre }}</span>
+                    <span class="side-foot-sub block">{{ collect($usuario->listaRoles())->map->etiqueta()->join(' · ') ?: 'Sin rol' }}</span>
+                </span>
+            </a>
+            <form method="POST" action="{{ route('logout') }}" class="side-lbl">
+                @csrf
+                <button type="submit" class="side-salir" title="Cerrar sesión" aria-label="Cerrar sesión">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>
+                </button>
+            </form>
         </div>
-    </div>
+    @endif
 </aside>
 <div class="side-scrim no-print" data-side-close></div>

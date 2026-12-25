@@ -7,7 +7,9 @@
       $trailing  contenido a la derecha de la barra superior
 --}}
 @php
-    $menu = config('acm.menu', []);
+    // Ítems del menú que puede ver el usuario actual (config/acm.php → roles).
+    $usuario = auth()->user();
+    $menu = array_values(array_filter(config('acm.menu', []), fn ($item) => empty($item['roles']) || $usuario?->tieneRol(...$item['roles'])));
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -33,7 +35,7 @@
             try { if (localStorage.getItem('acmSideCollapsed') === '1') document.getElementById('appShell').classList.add('side-collapsed'); } catch (e) {}
         </script>
 
-        <x-sidebar :section="$section" :menu="$menu" />
+        <x-sidebar :section="$section" :menu="$menu" :usuario="$usuario" />
 
         <div class="app-main">
             <header class="topbar no-print">
@@ -88,6 +90,10 @@
     @endif
     @if (session('ok'))
         <script>window.__ok = @json(session('ok'));</script>
+    @endif
+    @if (session('clave_temporal'))
+        {{-- Se muestra una sola vez: la clave no se guarda en texto plano en ningún lado. --}}
+        <script>window.__claveTemporal = @json(session('clave_temporal'));</script>
     @endif
 </body>
 </html>

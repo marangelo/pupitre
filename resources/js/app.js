@@ -6,6 +6,8 @@
 import {
     $,
     toast,
+    swal,
+    escapar,
     aFecha,
     aIso,
     fechaLarga,
@@ -29,6 +31,33 @@ initConfirmaciones();
 // Mensajes que vienen de la redirección (session('aviso') / session('ok')).
 if (window.__aviso) toast(window.__aviso, 'warning');
 if (window.__ok) toast(window.__ok, 'success');
+
+/* Clave temporal recién creada o restablecida (Usuarios). Se ve una sola vez:
+   el administrador la copia y se la entrega a la persona. */
+async function mostrarClaveTemporal(d) {
+    const Swal = await swal();
+    const r = await Swal.fire({
+        icon: 'success',
+        title: d.titulo,
+        html: `<b>${escapar(d.nombre)}</b><br><span class="swal-detalle">${escapar(d.correo)}</span>
+               <p class="swal-detalle" style="margin-top:14px">Contraseña temporal</p>
+               <p class="swal-numero" style="font-family:ui-monospace,monospace;font-size:26px;letter-spacing:.08em;user-select:all">${escapar(d.clave)}</p>
+               <p class="swal-detalle">Entrégala a la persona: deberá cambiarla al entrar.<br>No se volverá a mostrar.</p>`,
+        showCancelButton: true,
+        confirmButtonText: 'Copiar y cerrar',
+        cancelButtonText: 'Cerrar',
+        allowOutsideClick: false,
+    });
+    if (r.isConfirmed) {
+        try {
+            await navigator.clipboard.writeText(d.clave);
+            toast('Contraseña copiada.', 'success');
+        } catch {
+            toast('No se pudo copiar. Anótala antes de cerrar.', 'warning');
+        }
+    }
+}
+if (window.__claveTemporal) mostrarClaveTemporal(window.__claveTemporal);
 
 /* ---------- Muestrario de la portada (resources/views/inicio.blade.php) ---------- */
 function initDemo() {

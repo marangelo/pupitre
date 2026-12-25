@@ -1,29 +1,31 @@
 @php
     // Datos de la portada. Si la base no responde, la página se dibuja igual.
     try {
-        $totalUsuarios = \App\Models\User::count();
-        $verificados = \App\Models\User::whereNotNull('email_verified_at')->count();
+        $totalUsuarios = \App\Models\Usuario::where('activo', true)->count();
+        $tablas = count(\Illuminate\Support\Facades\Schema::getTableListing());
         $conexion = true;
     } catch (\Throwable $e) {
-        $totalUsuarios = $verificados = 0;
+        $totalUsuarios = $tablas = 0;
         $conexion = false;
     }
 @endphp
-<x-layouts.app title="Inicio" sub="Base de ACM con la UI/UX del Cotizador" section="inicio">
-    <x-slot:actions>
-        <a href="{{ route('usuarios.index') }}" class="btn btn-solid">Ver usuarios</a>
-    </x-slot:actions>
+<x-layouts.app title="Inicio" :sub="'Hola, '.auth()->user()->nombre" section="inicio">
+    @if (auth()->user()->tieneRol('administrador'))
+        <x-slot:actions>
+            <a href="{{ route('usuarios.index') }}" class="btn btn-solid">Ver usuarios</a>
+        </x-slot:actions>
+    @endif
 
     <div class="kpis">
         <div class="kpi">
             <div class="kpi-label">Base de datos</div>
             <div class="kpi-value">{{ $conexion ? 'En línea' : 'Sin conexión' }}</div>
-            <div class="kpi-sub">{{ config('database.default') }} · {{ config('database.connections.'.config('database.default').'.database') }}</div>
+            <div class="kpi-sub">{{ config('database.connections.'.config('database.default').'.database') }} · {{ number_format($tablas) }} tablas</div>
         </div>
         <div class="kpi">
-            <div class="kpi-label">Usuarios</div>
+            <div class="kpi-label">Usuarios activos</div>
             <div class="kpi-value">{{ number_format($totalUsuarios) }}</div>
-            <div class="kpi-sub">{{ number_format($verificados) }} verificados</div>
+            <div class="kpi-sub">Cuentas que pueden iniciar sesión</div>
         </div>
         <div class="kpi">
             <div class="kpi-label">Ejemplo de monto</div>

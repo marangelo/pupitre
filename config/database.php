@@ -64,7 +64,6 @@ return [
             ]) : [],
         ],
 
-
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
@@ -115,7 +114,6 @@ return [
             'trust_server_certificate' => env('DB_SQLSRV_TRUST_SERVER_CERTIFICATE', 'true'),
         ],
 
-
     ],
 
     /*
@@ -130,7 +128,8 @@ return [
     */
 
     'migrations' => [
-        'table' => 'migrations',
+        // En español, como el resto de tablas de db_acm.
+        'table' => 'migraciones',
         'update_date_on_publish' => true,
     ],
 
