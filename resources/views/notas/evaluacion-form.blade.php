@@ -29,7 +29,7 @@
             <div class="form-grid-2">
                 <x-campo.texto name="puntaje_maximo" label="Puntaje máximo" :value="$evaluacion->puntaje_maximo === null ? null : cantidad($evaluacion->puntaje_maximo)" inputmode="decimal" autocomplete="off" required
                                hint="Puntos que vale. Ej.: una tarea de 10 puntos." />
-                <x-campo.texto name="fecha" label="Fecha" type="date" :value="$evaluacion->fecha" hint="Opcional." />
+                <x-campo.fecha name="fecha" label="Fecha" :value="$evaluacion->fecha" hint="Opcional." />
             </div>
 
             @if ($calificadas)

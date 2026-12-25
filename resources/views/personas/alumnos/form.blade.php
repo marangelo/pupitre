@@ -49,7 +49,7 @@
                 <x-campo.texto name="apellidos" label="Apellidos" :value="$alumno->apellidos" maxlength="100" required autocomplete="off" />
             </div>
             <div class="form-grid-2">
-                <x-campo.texto name="fecha_nacimiento" type="date" label="Fecha de nacimiento" :value="$alumno->fecha_nacimiento" required :max="now()->subDay()->toDateString()" />
+                <x-campo.fecha name="fecha_nacimiento" label="Fecha de nacimiento" :value="$alumno->fecha_nacimiento" required :max="now()->subDay()->toDateString()" />
                 <x-campo.seleccion name="sexo" label="Sexo" :opciones="$sexos" :value="$alumno->sexo" vacio="Elige" required />
             </div>
             <x-campo.texto name="direccion" label="Dirección" :value="$alumno->direccion" maxlength="255" autocomplete="off" />

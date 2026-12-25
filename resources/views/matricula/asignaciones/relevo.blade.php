@@ -22,7 +22,7 @@
             @else
                 <div class="alerta">No hay otro docente activo.</div>
             @endif
-            <x-campo.texto name="fecha" label="Primer día del docente que entra" type="date" :value="$fecha" required
+            <x-campo.fecha name="fecha" label="Primer día del docente que entra" :value="$fecha" required
                            hint="El docente actual termina el día anterior. No se sobrescribe: el historial conserva a los dos y sus notas." />
             <x-campo.texto name="motivo" label="Motivo de la salida" maxlength="100" required placeholder="Ej.: licencia, retiro voluntario, cambio de sección" />
 

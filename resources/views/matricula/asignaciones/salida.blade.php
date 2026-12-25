@@ -41,7 +41,7 @@
                       data-swal-confirm="¿Cerrar todo lo de {{ $docente->nombres }} {{ $docente->apellidos }}?" data-swal-texto="Sus materias y guías quedarán sin docente desde el día siguiente. El historial y las notas se conservan." data-swal-boton="Sí, cerrar todo" data-swal-peligro>
                     @csrf
                     <input type="hidden" name="docente_id" value="{{ $docente->id }}">
-                    <x-campo.texto name="fecha_fin" label="Último día" type="date" :value="now()->toDateString()" required />
+                    <x-campo.fecha name="fecha_fin" label="Último día" :value="now()->toDateString()" required />
                     <x-campo.texto name="motivo_fin" label="Motivo" maxlength="100" required placeholder="Ej.: retiro voluntario" />
                     <x-form-acciones guardar="Cerrar todas" />
                 </form>

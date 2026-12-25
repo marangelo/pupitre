@@ -68,7 +68,7 @@
                     <form method="POST" action="{{ route('matriculas.retirar', $matricula) }}" class="grid gap-3" novalidate
                           data-swal-confirm="¿Retirar a {{ $a->nombres }}?" data-swal-texto="Quedará como retirada y liberará su cupo. Las mensualidades pendientes se anulan en Cobros." data-swal-boton="Sí, retirar" data-swal-peligro>
                         @csrf
-                        <x-campo.texto name="fecha_retiro" label="Fecha de retiro" type="date" :value="now()->toDateString()" required />
+                        <x-campo.fecha name="fecha_retiro" label="Fecha de retiro" :value="now()->toDateString()" required />
                         <x-campo.texto name="motivo_retiro" label="Motivo" maxlength="150" required placeholder="Ej.: cambio de domicilio" />
                         <div><button type="submit" class="btn btn-danger pressable mat-tactil">Retirar</button></div>
                     </form>

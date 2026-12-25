@@ -48,6 +48,10 @@
                 {{ $leading ?? '' }}
 
                 {{ $trailing ?? '' }}
+
+                @if ($usuario)
+                    <x-menu-usuario :usuario="$usuario" />
+                @endif
             </header>
 
             <main class="page">
@@ -77,7 +81,7 @@
                 <a href="{{ route($item['ruta']) }}" @if ($on) aria-current="page" @endif
                    class="pressable relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold tracking-[0.04em] uppercase {{ $on ? 'text-azul' : 'text-ink-soft' }}">
                     <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $item['icono'] !!}</svg>
-                    <span class="max-w-full truncate px-1">{{ $item['texto'] }}</span>
+                    <span class="max-w-full truncate px-1">{{ $item['corto'] ?? $item['texto'] }}</span>
                     @if ($on)
                         <span class="bg-oro absolute top-0 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-b-full" aria-hidden="true"></span>
                     @endif

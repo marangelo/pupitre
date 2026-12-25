@@ -37,7 +37,7 @@
                     <x-campo.seleccion name="seccion_destino_id" :label="'Sección de destino ('.$destino->nombre.')'" :value="$seccionDestino?->id" vacio="Elige la sección" required
                                        :opciones="$seccionesDestino->mapWithKeys(fn ($s) => [$s->id => $s->grado->nombre.' '.$s->nombre.' · '.($s->disponibles ? 'quedan '.$s->disponibles : 'llena')])->all()"
                                        hint="Sugerida: la del grado siguiente con la misma letra." />
-                    <x-campo.texto name="fecha_matricula" label="Fecha de matrícula" type="date" :value="now()->toDateString()" required />
+                    <x-campo.fecha name="fecha_matricula" label="Fecha de matrícula" :value="now()->toDateString()" required />
                 </div>
 
                 @if ($candidatos->isEmpty())

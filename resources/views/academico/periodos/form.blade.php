@@ -11,8 +11,8 @@
                 hint="Como aparecerá en boletines y listados. Ej.: 2027" />
 
             <div class="form-grid-2">
-                <x-campo.texto name="fecha_inicio" label="Inicio del año" type="date" :value="$periodo->fecha_inicio" required />
-                <x-campo.texto name="fecha_fin" label="Fin del año" type="date" :value="$periodo->fecha_fin" required />
+                <x-campo.fecha name="fecha_inicio" label="Inicio del año" :value="$periodo->fecha_inicio" required />
+                <x-campo.fecha name="fecha_fin" label="Fin del año" :value="$periodo->fecha_fin" required />
             </div>
 
             <x-campo.texto name="nota_minima" label="Nota mínima para aprobar" type="number" :value="$periodo->nota_minima !== null ? rtrim(rtrim((string) $periodo->nota_minima, '0'), '.') : null"

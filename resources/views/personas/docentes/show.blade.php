@@ -104,7 +104,7 @@
                 <form method="POST" action="{{ route('docentes.salida', $docente) }}" class="salida-form mt-3" novalidate
                       data-swal-confirm="¿Registrar la salida de {{ $nombre }}?" data-swal-texto="Quedará inactivo y no podrá iniciar sesión." data-swal-boton="Sí, registrar salida" data-swal-peligro>
                     @csrf
-                    <x-campo.texto name="fecha_salida" type="date" label="Fecha de salida" :value="now()->toDateString()" required :min="$docente->fecha_ingreso?->toDateString()" />
+                    <x-campo.fecha name="fecha_salida" label="Fecha de salida" :value="now()->toDateString()" required :min="$docente->fecha_ingreso?->toDateString()" />
                     <button type="submit" class="btn btn-line text-danger pressable">Registrar salida</button>
                 </form>
             @else

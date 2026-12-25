@@ -18,8 +18,8 @@
                 <div class="alerta">No hay docentes activos. Regístralos primero en Docentes.</div>
             @endif
             <div class="form-grid-2">
-                <x-campo.texto name="fecha_inicio" label="Primer día" type="date" :value="$fechaInicio" required />
-                <x-campo.texto name="fecha_fin" label="Último día (opcional)" type="date" hint="Vacío: sigue hasta que haya un relevo." />
+                <x-campo.fecha name="fecha_inicio" label="Primer día" :value="$fechaInicio" required />
+                <x-campo.fecha name="fecha_fin" label="Último día (opcional)" hint="Vacío: sigue hasta que haya un relevo." />
             </div>
 
             <x-form-acciones guardar="Asignar" :cancelar="route('asignaciones.index', ['periodo' => $seccion->periodo_id, 'seccion' => $seccion->id])" />

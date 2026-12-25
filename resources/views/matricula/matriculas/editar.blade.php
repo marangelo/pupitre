@@ -14,7 +14,7 @@
             @method('PUT')
 
             <div class="form-grid-2">
-                <x-campo.texto name="fecha_matricula" label="Fecha de matrícula" type="date" :value="$matricula->fecha_matricula" required />
+                <x-campo.fecha name="fecha_matricula" label="Fecha de matrícula" :value="$matricula->fecha_matricula" required />
                 @if ($retirada)
                     <div class="field">
                         <span class="field-label">Estado</span>

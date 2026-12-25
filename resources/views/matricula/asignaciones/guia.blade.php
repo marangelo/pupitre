@@ -14,7 +14,7 @@
             @else
                 <div class="alerta">No hay docentes activos. Regístralos primero en Docentes.</div>
             @endif
-            <x-campo.texto name="fecha_inicio" label="Primer día" type="date" :value="$fechaInicio" required />
+            <x-campo.fecha name="fecha_inicio" label="Primer día" :value="$fechaInicio" required />
 
             <x-form-acciones guardar="Asignar guía" :cancelar="route('asignaciones.index', ['periodo' => $seccion->periodo_id, 'seccion' => $seccion->id])" />
         </form>

@@ -575,3 +575,55 @@ export function initConfirmaciones() {
         quien ? form.requestSubmit(quien) : form.requestSubmit();
     });
 }
+
+/* ---------- Menú de la cuenta (arriba a la derecha) ---------- */
+/** Abre/cierra el menú de la cuenta. Escape o tocar fuera lo cierran; flechas recorren las opciones. */
+export function initMenuUsuario() {
+    const raiz = $('[data-menu-usuario]');
+    if (!raiz) return;
+    const boton = $('[data-usr-boton]', raiz);
+    const menu = $('[data-usr-menu]', raiz);
+    const items = () => $$('[role="menuitem"]', menu);
+    let abierto = false;
+
+    function abrir(enfocar = false) {
+        abierto = true;
+        menu.hidden = false;
+        boton.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => menu.classList.add('is-open'));
+        if (enfocar) items()[0]?.focus();
+    }
+    function cerrar(devolver = false) {
+        if (!abierto) return;
+        abierto = false;
+        boton.setAttribute('aria-expanded', 'false');
+        menu.classList.remove('is-open');
+        const ocultar = () => !abierto && (menu.hidden = true);
+        menu.addEventListener('transitionend', ocultar, { once: true });
+        setTimeout(ocultar, 280);
+        if (devolver) boton.focus();
+    }
+
+    boton.addEventListener('click', () => (abierto ? cerrar() : abrir()));
+    boton.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            abrir(true);
+        }
+    });
+    menu.addEventListener('keydown', (e) => {
+        const lista = items();
+        const i = lista.indexOf(document.activeElement);
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            cerrar(true);
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            lista[(i + (e.key === 'ArrowDown' ? 1 : -1) + lista.length) % lista.length]?.focus();
+        } else if (e.key === 'Tab') {
+            cerrar();
+        }
+    });
+    document.addEventListener('pointerdown', (e) => abierto && !raiz.contains(e.target) && cerrar());
+    addEventListener('keydown', (e) => e.key === 'Escape' && abierto && cerrar(true));
+}

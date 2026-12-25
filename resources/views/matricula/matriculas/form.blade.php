@@ -36,7 +36,7 @@
                     @include('matricula.matriculas._secciones', ['secciones' => $secciones, 'actual' => null, 'name' => 'seccion_id'])
 
                     <div class="form-grid-2">
-                        <x-campo.texto name="fecha_matricula" label="Fecha de matrícula" type="date" :value="$matricula->fecha_matricula" required />
+                        <x-campo.fecha name="fecha_matricula" label="Fecha de matrícula" :value="$matricula->fecha_matricula" required />
                         <x-campo.seleccion name="estado" label="Estado" :value="$matricula->estado" required
                                            :opciones="['activa' => 'Activa', 'pendiente' => 'Pendiente (reservada)']" />
                     </div>

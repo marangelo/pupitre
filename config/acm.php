@@ -11,6 +11,7 @@
  *   roles:  quién lo ve (valores de App\Enums\Rol). Sin 'roles' = todos los usuarios.
  *           Esto solo oculta el ítem: la ruta debe protegerse con ->middleware('rol:…').
  *   movil:  aparece en la barra inferior del teléfono (máx. 4 visibles; el resto, en "Menú").
+ *   corto:  texto para esa barra si 'texto' es largo.
  */
 return [
     // Nombre en la pestaña del navegador y en el menú.
@@ -78,9 +79,9 @@ return [
         [
             'grupo' => 'Cobros',
             'items' => [
-                ['clave' => 'cuentas', 'ruta' => 'cuentas.index', 'texto' => 'Estado de cuenta', 'roles' => ['administrador', 'caja'], 'movil' => true,
+                ['clave' => 'cuentas', 'ruta' => 'cuentas.index', 'texto' => 'Estado de cuenta', 'corto' => 'Cuentas', 'roles' => ['administrador', 'caja'], 'movil' => true,
                     'icono' => '<rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path>'],
-                ['clave' => 'pagos', 'ruta' => 'pagos.index', 'texto' => 'Pagos y recibos', 'roles' => ['administrador', 'caja'], 'movil' => true,
+                ['clave' => 'pagos', 'ruta' => 'pagos.index', 'texto' => 'Pagos y recibos', 'corto' => 'Pagos', 'roles' => ['administrador', 'caja'], 'movil' => true,
                     'icono' => '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2Z"></path><path d="M8 7h8M8 11h8M8 15h5"></path>'],
                 ['clave' => 'tarifas', 'ruta' => 'tarifas.index', 'texto' => 'Conceptos y tarifas', 'roles' => ['administrador'],
                     'icono' => '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8Z"></path><circle cx="7" cy="7" r="1.5"></circle>'],

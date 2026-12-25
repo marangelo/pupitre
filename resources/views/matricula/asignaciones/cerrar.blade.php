@@ -13,7 +13,7 @@
               data-swal-confirm="¿Cerrar esta asignación?" data-swal-texto="Desde el día siguiente quedará sin docente. El historial y las notas se conservan." data-swal-boton="Sí, cerrar" data-swal-peligro>
             @csrf
             <p class="td-sub">Desde {{ $registro->fecha_inicio->format('d/m/Y') }}@if ($registro->fecha_fin) hasta {{ $registro->fecha_fin->format('d/m/Y') }}@endif</p>
-            <x-campo.texto name="fecha_fin" label="Último día" type="date" :value="now()->max($registro->fecha_inicio)->toDateString()" required />
+            <x-campo.fecha name="fecha_fin" label="Último día" :value="now()->max($registro->fecha_inicio)->toDateString()" required />
             <x-campo.texto name="motivo_fin" label="Motivo" maxlength="100" required placeholder="Ej.: licencia, retiro voluntario" />
 
             <x-form-acciones guardar="Cerrar" :cancelar="$volver" />

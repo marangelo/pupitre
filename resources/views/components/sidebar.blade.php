@@ -27,22 +27,5 @@
         @endforeach
     </nav>
 
-    @if ($usuario)
-        <div class="side-foot">
-            <a href="{{ route('contrasena.edit') }}" class="side-cuenta" title="Cambiar contraseña">
-                <span class="side-av" aria-hidden="true">{{ $usuario->iniciales() }}</span>
-                <span class="side-lbl min-w-0">
-                    <span class="side-foot-name block">{{ $usuario->nombre }}</span>
-                    <span class="side-foot-sub block">{{ collect($usuario->listaRoles())->map->etiqueta()->join(' · ') ?: 'Sin rol' }}</span>
-                </span>
-            </a>
-            <form method="POST" action="{{ route('logout') }}" class="side-lbl">
-                @csrf
-                <button type="submit" class="side-salir" title="Cerrar sesión" aria-label="Cerrar sesión">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>
-                </button>
-            </form>
-        </div>
-    @endif
 </aside>
 <div class="side-scrim no-print" data-side-close></div>

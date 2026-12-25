@@ -19,7 +19,9 @@ import {
     ordenarTablas,
     initFiltroFechas,
     initConfirmaciones,
+    initMenuUsuario,
 } from './ui.js';
+import { initFechas } from './fecha.js';
 
 initShell();
 initScrollEdge();
@@ -27,6 +29,8 @@ initListado();
 ordenarTablas();
 initFiltroFechas();
 initConfirmaciones();
+initFechas();
+initMenuUsuario();
 
 // Mensajes que vienen de la redirección (session('aviso') / session('ok')).
 if (window.__aviso) toast(window.__aviso, 'warning');

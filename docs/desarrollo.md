@@ -103,6 +103,7 @@ cuando su ruta existe (`App\Support\Menu`), así que basta con crear la ruta con
 |---|---|
 | `<x-layouts.app title sub section>` | Shell; slot `actions` para los botones del encabezado |
 | `<x-campo.texto>`, `<x-campo.seleccion>`, `<x-campo.area>`, `<x-campo.casilla>` | Campos con etiqueta, ayuda y error de validación (`old()` incluido) |
+| `<x-campo.fecha name label value min max required>` | Fecha con el calendario del sistema (escribir dd/mm/aaaa o elegir; hoja inferior en teléfono). Envía Y-m-d. **No usar `<input type="date">`** |
 | `<x-form-acciones guardar cancelar>` | Botones al pie del formulario |
 | `<x-listado-toolbar>` + `App\Support\Listado` | Listado con fetch: filtros, búsqueda, filas por página, orden (`initListado`) |
 | `<x-th-orden>`, `<x-paginador>` | Encabezado ordenable y paginación del listado |

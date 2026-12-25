@@ -23,7 +23,7 @@
                 <div class="form-grid-2">
                     <x-campo.seleccion name="encargado_id" label="Quién paga" :opciones="$encargados->mapWithKeys(fn ($e) => [$e->id => $e->nombres.' '.$e->apellidos])->all()"
                                        :value="$encargado?->id ?? $encargados->first()?->id" vacio="No registrado" />
-                    <x-campo.texto name="fecha_pago" label="Fecha del pago" type="date" :value="$hoy" :max="$hoy" required />
+                    <x-campo.fecha name="fecha_pago" label="Fecha del pago" :value="$hoy" :max="$hoy" required />
                     <x-campo.seleccion name="metodo" label="Método" :opciones="$metodos" value="efectivo" required data-cobros-metodo />
                     <div data-cobros-referencia @if (old('metodo', 'efectivo') === 'efectivo') hidden @endif>
                         <x-campo.texto name="referencia" label="Referencia" maxlength="50" autocomplete="off" hint="Número de transferencia, depósito o tarjeta." />

@@ -13,14 +13,14 @@
                 @endforeach
             </select>
         </label>
-        <label class="select-sm">
-            <span>Desde</span>
-            <input type="date" name="desde" value="{{ $filtros['desde'] }}" class="input cobros-fecha" max="{{ now()->toDateString() }}">
-        </label>
-        <label class="select-sm">
-            <span>Hasta</span>
-            <input type="date" name="hasta" value="{{ $filtros['hasta'] }}" class="input cobros-fecha" max="{{ now()->toDateString() }}">
-        </label>
+        <div class="select-sm">
+            <span aria-hidden="true">Desde</span>
+            <x-campo.fecha name="desde" label="Desde" compacto :value="$filtros['desde']" :max="now()" />
+        </div>
+        <div class="select-sm">
+            <span aria-hidden="true">Hasta</span>
+            <x-campo.fecha name="hasta" label="Hasta" compacto :value="$filtros['hasta']" :max="now()" />
+        </div>
         @if ($filtros['metodo'] || $filtros['desde'] || $filtros['hasta'])
             <a href="{{ route('pagos.index') }}" class="btn btn-line btn-sm">Quitar filtros</a>
         @endif

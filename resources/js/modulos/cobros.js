@@ -15,7 +15,7 @@ const aTexto = (c) => (c / 100).toFixed(2);
 function initAutoenvio() {
     $$('form[data-cobros-autoenvio]').forEach((form) => {
         form.addEventListener('change', (e) => {
-            if (e.target.matches('select, input[type="date"]')) form.requestSubmit();
+            if (e.target.matches('select, input[data-fecha-valor]')) form.requestSubmit();
         });
     });
 }

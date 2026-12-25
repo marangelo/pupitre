@@ -17,7 +17,7 @@
                 <x-campo.texto name="especialidad" label="Especialidad" :value="$docente->especialidad" maxlength="100" autocomplete="off" hint="Título o especialidad." />
             </div>
             <div class="form-grid-2">
-                <x-campo.texto name="fecha_nacimiento" type="date" label="Fecha de nacimiento" :value="$docente->fecha_nacimiento" />
+                <x-campo.fecha name="fecha_nacimiento" label="Fecha de nacimiento" :value="$docente->fecha_nacimiento" />
                 <x-campo.seleccion name="sexo" label="Sexo" :opciones="$sexos" :value="$docente->sexo" vacio="Sin indicar" />
             </div>
 
@@ -33,7 +33,7 @@
             </div>
 
             <h3 class="form-seccion">En el colegio</h3>
-            <x-campo.texto name="fecha_ingreso" type="date" label="Fecha de ingreso" :value="$docente->fecha_ingreso" hint="Cuándo empezó en el colegio." />
+            <x-campo.fecha name="fecha_ingreso" label="Fecha de ingreso" :value="$docente->fecha_ingreso" hint="Cuándo empezó en el colegio." />
             @if ($docente->fecha_salida)
                 <p class="field-hint">Salida registrada el {{ $docente->fecha_salida->format('d/m/Y') }}. Para cambiarla, reincorpóralo desde su ficha.</p>
             @endif

@@ -74,9 +74,9 @@
                     <fieldset class="aca-semestre">
                         <legend class="aca-semestre-titulo">Semestre {{ $romanos[$s] }}</legend>
                         <div class="form-grid-2">
-                            <x-campo.texto :name="'semestres['.$s.'][fecha_inicio]'" label="Inicio" type="date" required
+                            <x-campo.fecha :name="'semestres['.$s.'][fecha_inicio]'" label="Inicio" required
                                 :value="$sem?->fecha_inicio ?? $sugerencia['semestres'][$s]['fecha_inicio']" />
-                            <x-campo.texto :name="'semestres['.$s.'][fecha_fin]'" label="Fin" type="date" required
+                            <x-campo.fecha :name="'semestres['.$s.'][fecha_fin]'" label="Fin" required
                                 :value="$sem?->fecha_fin ?? $sugerencia['semestres'][$s]['fecha_fin']" />
                         </div>
 
@@ -95,9 +95,9 @@
                                         @endif
                                     </div>
                                     <div class="form-grid-2">
-                                        <x-campo.texto :name="'cortes['.$n.'][fecha_inicio]'" label="Inicio" type="date" required
+                                        <x-campo.fecha :name="'cortes['.$n.'][fecha_inicio]'" label="Inicio" required
                                             :value="$corte?->fecha_inicio ?? $sugerencia['cortes'][$n]['fecha_inicio']" />
-                                        <x-campo.texto :name="'cortes['.$n.'][fecha_fin]'" label="Fin" type="date" required
+                                        <x-campo.fecha :name="'cortes['.$n.'][fecha_fin]'" label="Fin" required
                                             :value="$corte?->fecha_fin ?? $sugerencia['cortes'][$n]['fecha_fin']" />
                                     </div>
                                 </div>
