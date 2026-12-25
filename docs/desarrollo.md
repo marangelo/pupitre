@@ -46,6 +46,12 @@ script) y las registra en la tabla `migraciones`. Laravel no agrega `users`, `se
 `jobs`: el login usa `usuarios`, y sesión y caché van a archivos (`SESSION_DRIVER=file`,
 `CACHE_STORE=file`).
 
+**`vendor/` vive en un volumen de Docker** (`acm_vendor`), no en la carpeta del proyecto: leer los miles
+de archivos de `vendor/` a través de la carpeta compartida de Windows hacía que cada página tardara 3-6 s
+(ahora ~0,2 s). Por eso, después de crear el contenedor o de cambiar `composer.lock`, correr
+`composer install` **dentro** del contenedor. La carpeta `vendor/` del disco (si existe) solo le sirve al
+editor para autocompletar.
+
 La imagen de la app es la de desarrollo (`kooldev/php:8.4-nginx`), que recarga el PHP al guardar.
 En producción usar `kooldev/php:8.4-nginx-prod` y reiniciar el contenedor en cada despliegue.
 

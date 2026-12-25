@@ -10,6 +10,10 @@ services:
     restart: always
     volumes:
       - "./:/app/acm"
+      # vendor/ vive en un volumen de Docker: leerlo desde la carpeta de Windows hacía que cada
+      # página tardara 3-6 s. Tras crear el contenedor (o cambiar composer.lock):
+      #   docker exec -w /app/acm cn_acm composer install
+      - "acm_vendor:/app/acm/vendor"
       - "./default.tmpl:/kool/default.tmpl"
     ports:
       - "8188:80"
@@ -54,3 +58,4 @@ services:
 
 volumes:
   acm_mysql:
+  acm_vendor:
