@@ -42,8 +42,68 @@
                 El administrador debe definir los componentes de {{ $seccion->periodo->nombre }} (por ejemplo, Acumulativo 70% y Examen 30%).
             </div>
         @else
-            {{-- Paso 1: qué se evaluó y cuánto vale. Una lista por componente, con sus acciones a la vista. --}}
-            <h2 class="ev-paso"><span>1</span> Tareas y exámenes del corte {{ $corte->numero }}</h2>
+            {{-- Corte cerrado: primero lo que acumuló cada alumno, con el detalle de cada tarea y del examen. --}}
+            @unless ($abierto)
+                <h2 class="ev-paso"><span>✓</span> Lo que acumuló cada alumno en el corte {{ $corte->numero }}</h2>
+                @if ($matriculas->isEmpty())
+                    <div class="card empty mb-6">
+                        <strong>No hay alumnos activos en {{ $etiquetaSeccion }}</strong>
+                        Cuando se activen las matrículas de la sección, aparecerán aquí.
+                    </div>
+                @else
+                    <div class="card mb-6">
+                        <div class="tbl-box">
+                            <table class="tbl ev-resultado ev-acumulado">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Alumno</th>
+                                        @foreach ($componentes as $k)
+                                            <th scope="col">{{ $k->nombre }} <span class="font-normal normal-case">(de {{ cantidad($k->porcentaje) }})</span></th>
+                                        @endforeach
+                                        <th scope="col" class="th-num">Nota del corte <span class="font-normal normal-case">(de 100)</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($matriculas as $m)
+                                        @php($nota = $notas[$m->id] ?? null)
+                                        <tr>
+                                            <td>
+                                                <strong>{{ $m->alumno->apellidos }}, {{ $m->alumno->nombres }}</strong>
+                                                <span class="td-sub">{{ $m->alumno->codigo }}</span>
+                                            </td>
+                                            @foreach ($componentes as $k)
+                                                @php($deK = $evaluaciones->where('componente_id', $k->id))
+                                                <td>
+                                                    @if ($deK->isEmpty())
+                                                        <span class="td-sub">—</span>
+                                                    @else
+                                                        <div class="ev-acum-total"><span class="num">{{ cantidad($obtenidos($m->id, $k)) }}</span> pts</div>
+                                                        <ul class="ev-acum-lista" role="list">
+                                                            @foreach ($deK as $e)
+                                                                @php($p = $puntos[$m->id][$e->id] ?? null)
+                                                                <li><span class="truncate">{{ $e->nombre }}</span> <span class="num">{{ $p === null ? '—' : cantidad($p) }}/{{ cantidad($e->puntaje_maximo) }}</span></li>
+                                                            @endforeach
+                                                        </ul>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                            <td class="td-num ev-nota" title="{{ $nota === null ? '' : 'Exacta: '.number_format($nota, 2) }}">{{ $nota === null ? '—' : $redondear($nota) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="planilla-pie td-sub">Nota del corte = puntos del acumulativo + puntos del examen (máximo 100). Lo que no tuvo nota contó como 0.</p>
+                    </div>
+                @endif
+            @endunless
+            {{-- Paso 1: qué se evaluó y cuánto vale. Una lista por componente, con sus acciones a la vista. Cerrado: plegado. --}}
+            @if ($abierto)
+                <h2 class="ev-paso"><span>1</span> Tareas y exámenes del corte {{ $corte->numero }}</h2>
+            @else
+                <details class="ev-detalles">
+                <summary class="ev-paso">Tareas y exámenes del corte {{ $corte->numero }}</summary>
+            @endif
             @if ($evaluaciones->isEmpty())
                 <p class="field-hint mb-3">Aún no hay evaluaciones en el corte {{ $corte->numero }}. Agrega cada tarea, prueba o examen con lo que vale.</p>
             @endif
@@ -108,8 +168,12 @@
                     </section>
                 @endforeach
             </div>
+            @unless ($abierto)
+                </details>
+            @endunless
 
-            {{-- Paso 2: las notas se ponen por alumno. Tocar a un alumno abre sus tareas y su examen del corte. --}}
+            {{-- Paso 2 (solo corte abierto): las notas se ponen por alumno. Tocar a un alumno abre sus tareas y su examen. --}}
+            @if ($abierto)
             <h2 class="ev-paso"><span>2</span> Notas de cada alumno</h2>
             @if ($matriculas->isEmpty())
                 <div class="card empty">
@@ -210,6 +274,8 @@
                     </div>
                 </x-modal>
             @endforeach
+
+            @endif
 
             {{-- Ventana Agregar / Editar evaluación: nombre, a qué parte suma y cuánto vale. --}}
             @if ($abierto)
