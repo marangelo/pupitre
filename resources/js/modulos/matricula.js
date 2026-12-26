@@ -144,7 +144,27 @@ document.querySelectorAll('form[data-asig-relevo-form]').forEach((form) => {
         form.elements.motivo.value = '';
         const fecha = form.querySelector('input[name="fecha"]');
         if (fecha) {
-            fecha.value = b.dataset.fecha;
+            fecha.value = b.dataset.sugerida;
+            fecha.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        form.querySelectorAll('.field-error').forEach((n) => n.remove());
+    });
+});
+
+// Cerrar asignación o guía: la fila trae la ruta, el título y el último día sugerido.
+document.querySelectorAll('form[data-asig-cerrar-form]').forEach((form) => {
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-asig-cerrar]');
+        if (!b) return;
+        form.action = b.dataset.accion;
+        form.querySelector('[data-ac-accion]').value = b.dataset.accion;
+        form.querySelector('[data-ac-titulo]').value = b.dataset.titulo;
+        form.closest('dialog').querySelector('.modal-sub').textContent = b.dataset.titulo;
+        form.querySelector('[data-ac-texto]').textContent = `Termina sin reemplazo: desde el día siguiente ${b.dataset.que.toLowerCase()} queda sin profesor. Si alguien lo reemplaza, usa «Cambiar».`;
+        form.elements.motivo_fin.value = '';
+        const fecha = form.querySelector('input[name="fecha_fin"]');
+        if (fecha) {
+            fecha.value = b.dataset.sugerida;
             fecha.dispatchEvent(new Event('change', { bubbles: true }));
         }
         form.querySelectorAll('.field-error').forEach((n) => n.remove());

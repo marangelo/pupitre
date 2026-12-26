@@ -71,8 +71,12 @@
                     </div>
                     <div class="mat-acciones">
                         @if ($guia)
-                            <a href="{{ route('asignaciones.guia', ['seccion' => $seccion->id]) }}" class="btn btn-line btn-sm pressable">Relevo</a>
-                            <a href="{{ route('asignaciones.guia.cerrar', $guia) }}" class="btn btn-line btn-sm pressable">Cerrar</a>
+                            <button type="button" class="btn btn-line btn-sm pressable" data-modal-abrir="asig-relevo" data-asig-relevo
+                                    data-accion="{{ route('asignaciones.guia.relevar', $guia) }}" data-materia="Docente guía" data-actual="{{ $guia->docente_id }}"
+                                    data-sugerida="{{ \App\Http\Controllers\Matricula\AsignacionController::inicioSugerido($periodo, $guia->fecha_inicio->copy()->addDay()) }}">Relevo</button>
+                            <button type="button" class="btn btn-line btn-sm pressable" data-modal-abrir="asig-cerrar" data-asig-cerrar
+                                    data-accion="{{ route('asignaciones.guia.cerrar.store', $guia) }}" data-titulo="Docente guía · {{ $guia->docente->nombres }} {{ $guia->docente->apellidos }}"
+                                    data-sugerida="{{ now()->max($guia->fecha_inicio)->toDateString() }}" data-que="La sección">Cerrar</button>
                         @else
                             <a href="{{ route('asignaciones.guia', ['seccion' => $seccion->id]) }}" class="btn btn-solid btn-sm pressable">Asignar guía</a>
                         @endif
@@ -80,6 +84,47 @@
                 </div>
                 <p class="field-hint mt-2">Ser guía no da permiso para poner notas de otras materias.</p>
             </section>
+
+            {{-- Relevo (materia o guía): nuevo profesor, desde y motivo. El anterior queda en el historial. --}}
+            @php($relevoErr = $errors->any() && old('_modal') === 'asig-relevo')
+            <x-modal id="asig-relevo" titulo="Cambiar profesor" :sub="$relevoErr ? old('_titulo') : ''" :abrir="$relevoErr">
+                <form method="POST" action="{{ $relevoErr ? old('_accion') : '#' }}" class="form-grid" novalidate data-asig-relevo-form>
+                    @csrf
+                    <input type="hidden" name="_modal" value="asig-relevo">
+                    <input type="hidden" name="_accion" value="{{ $relevoErr ? old('_accion') : '' }}" data-ar-accion>
+                    <input type="hidden" name="_titulo" value="{{ $relevoErr ? old('_titulo') : '' }}" data-ar-titulo>
+                    <x-campo.seleccion name="docente_id" label="Nuevo profesor" :opciones="$docentesActivos" :value="$relevoErr ? old('docente_id') : null" vacio="Elige" required />
+                    <div class="form-grid-2">
+                        <x-campo.fecha name="fecha" label="Desde" :value="$relevoErr ? old('fecha') : $inicioSugerido" required hint="El anterior termina el día antes." />
+                        <x-campo.texto name="motivo" label="Motivo" :value="$relevoErr ? old('motivo') : null" maxlength="100" required placeholder="Ej.: licencia, renuncia" />
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
+                        <button type="submit" class="btn btn-solid pressable">Guardar cambio</button>
+                    </div>
+                </form>
+            </x-modal>
+
+            {{-- Cerrar (materia o guía): termina sin reemplazo. Desde el día siguiente queda sin profesor. --}}
+            @php($cerrarErr = $errors->any() && old('_modal') === 'asig-cerrar')
+            <x-modal id="asig-cerrar" titulo="Cerrar asignación" :sub="$cerrarErr ? old('_titulo') : ''" :abrir="$cerrarErr">
+                <form method="POST" action="{{ $cerrarErr ? old('_accion') : '#' }}" class="form-grid" novalidate data-asig-cerrar-form
+                      data-swal-confirm="¿Cerrar esta asignación?" data-swal-texto="Desde el día siguiente quedará sin profesor. El historial y las notas se conservan." data-swal-boton="Sí, cerrar" data-swal-peligro>
+                    @csrf
+                    <input type="hidden" name="_modal" value="asig-cerrar">
+                    <input type="hidden" name="_accion" value="{{ $cerrarErr ? old('_accion') : '' }}" data-ac-accion>
+                    <input type="hidden" name="_titulo" value="{{ $cerrarErr ? old('_titulo') : '' }}" data-ac-titulo>
+                    <p class="field-hint" data-ac-texto>Termina sin reemplazo: desde el día siguiente queda sin profesor. Si alguien lo reemplaza, usa «Cambiar».</p>
+                    <div class="form-grid-2">
+                        <x-campo.fecha name="fecha_fin" label="Último día" :value="$cerrarErr ? old('fecha_fin') : now()->toDateString()" required />
+                        <x-campo.texto name="motivo_fin" label="Motivo" :value="$cerrarErr ? old('motivo_fin') : null" maxlength="100" required placeholder="Ej.: licencia, retiro voluntario" />
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
+                        <button type="submit" class="btn btn-solid pressable">Cerrar asignación</button>
+                    </div>
+                </form>
+            </x-modal>
 
             <div class="card">
                 @if ($plan->isEmpty())
@@ -142,9 +187,12 @@
                                         @if ($a)
                                             <button type="button" class="btn btn-line btn-sm pressable" data-modal-abrir="asig-relevo" data-asig-relevo
                                                     data-accion="{{ route('asignaciones.relevar', $a) }}" data-materia="{{ $materia->nombre }}" data-actual="{{ $a->docente_id }}"
-                                                    data-fecha="{{ \App\Http\Controllers\Matricula\AsignacionController::inicioSugerido($periodo, $a->fecha_inicio->copy()->addDay()) }}"
+                                                    data-sugerida="{{ \App\Http\Controllers\Matricula\AsignacionController::inicioSugerido($periodo, $a->fecha_inicio->copy()->addDay()) }}"
                                                     aria-label="Cambiar profesor de {{ $materia->nombre }}">Cambiar</button>
-                                            <a href="{{ route('asignaciones.cerrar', $a) }}" class="btn btn-line btn-sm pressable" aria-label="Cerrar asignación de {{ $materia->nombre }}">Cerrar</a>
+                                            <button type="button" class="btn btn-line btn-sm pressable" data-modal-abrir="asig-cerrar" data-asig-cerrar
+                                                    data-accion="{{ route('asignaciones.cerrar.store', $a) }}" data-titulo="{{ $materia->nombre }} · {{ $a->docente->nombres }} {{ $a->docente->apellidos }}"
+                                                    data-sugerida="{{ now()->max($a->fecha_inicio)->toDateString() }}" data-que="La materia"
+                                                    aria-label="Cerrar asignación de {{ $materia->nombre }}">Cerrar</button>
                                         @else
                                             <button type="button" class="btn btn-line btn-sm pressable" data-modal-abrir="asig-elegir" data-asig-una="{{ $materia->id }}" data-materia="{{ $materia->nombre }}"
                                                     aria-label="Asignar profesor a {{ $materia->nombre }}">Asignar</button>
@@ -185,25 +233,6 @@
                         </x-modal>
                     </form>
 
-                    {{-- Cambiar profesor de una materia asignada = relevo (el anterior queda en el historial). --}}
-                    @php($relevoErr = $errors->any() && old('_modal') === 'asig-relevo')
-                    <x-modal id="asig-relevo" titulo="Cambiar profesor" :sub="$relevoErr ? old('_titulo') : ''" :abrir="$relevoErr">
-                        <form method="POST" action="{{ $relevoErr ? old('_accion') : '#' }}" class="form-grid" novalidate data-asig-relevo-form>
-                            @csrf
-                            <input type="hidden" name="_modal" value="asig-relevo">
-                            <input type="hidden" name="_accion" value="{{ $relevoErr ? old('_accion') : '' }}" data-ar-accion>
-                            <input type="hidden" name="_titulo" value="{{ $relevoErr ? old('_titulo') : '' }}" data-ar-titulo>
-                            <x-campo.seleccion name="docente_id" label="Nuevo profesor" :opciones="$docentesActivos" :value="$relevoErr ? old('docente_id') : null" vacio="Elige" required />
-                            <div class="form-grid-2">
-                                <x-campo.fecha name="fecha" label="Desde" :value="$relevoErr ? old('fecha') : $inicioSugerido" required hint="El anterior termina el día antes." />
-                                <x-campo.texto name="motivo" label="Motivo" :value="$relevoErr ? old('motivo') : null" maxlength="100" required placeholder="Ej.: licencia, renuncia" />
-                            </div>
-                            <div class="flex justify-end gap-2">
-                                <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
-                                <button type="submit" class="btn btn-solid pressable">Guardar cambio</button>
-                            </div>
-                        </form>
-                    </x-modal>
                 @endif
             </div>
         @endif

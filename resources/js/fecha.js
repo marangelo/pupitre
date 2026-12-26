@@ -68,6 +68,11 @@ class CampoFecha {
                 selector.cerrar();
             }
         });
+        // Si otro script cambia el valor (y dispara change), el texto lo sigue.
+        this.valor.addEventListener('change', () => {
+            const t = escribir(this.fecha());
+            if (this.texto.value !== t) this.texto.value = t;
+        });
         // Si el formulario se reinicia, el texto vuelve al valor original.
         this.valor.form?.addEventListener('reset', () => setTimeout(() => (this.texto.value = escribir(this.fecha())), 0));
     }

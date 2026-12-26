@@ -182,7 +182,7 @@ class AsignacionesTest extends TestCase
         $luis = Docente::factory()->create();
 
         $this->get("/asignaciones?periodo={$this->seccion->periodo_id}&seccion={$this->seccion->id}")->assertOk()
-            ->assertSee('<dialog id="asig-elegir"', false)->assertSee('name="materias[]" value="'.$otra->id.'"', false)
+            ->assertSee('<dialog id="asig-elegir"', false)->assertSee('<dialog id="asig-cerrar"', false)->assertSee('name="materias[]" value="'.$otra->id.'"', false)
             ->assertSee('Asignar profesor');
 
         // Varias marcadas, un profesor.
