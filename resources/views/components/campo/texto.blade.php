@@ -1,11 +1,11 @@
-@props(['name', 'label', 'value' => null, 'type' => 'text', 'hint' => null, 'required' => false])
+@props(['name', 'label', 'value' => null, 'type' => 'text', 'hint' => null, 'required' => false, 'id' => null])
 {{--
     Campo de texto con etiqueta, ayuda y error de validación.
     <x-campo.texto name="nombres" label="Nombres" :value="$alumno->nombres" required />
     Atributos extra (maxlength, inputmode, autocomplete…) pasan al <input>.
 --}}
 @php
-    $id = 'f-'.str_replace(['[', ']', '.'], '-', $name);
+    $id = $id ?? 'f-'.str_replace(['[', ']', '.'], '-', $name);
     $clave = str_replace(['[', ']'], ['.', ''], $name);
     $error = $errors->first($clave);
     $describe = trim(($hint ? "{$id}-ayuda " : '').($error ? "{$id}-error" : ''));

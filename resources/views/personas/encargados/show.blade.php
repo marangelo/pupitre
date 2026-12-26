@@ -61,7 +61,9 @@
                                 @endif
                             </span>
                             <span class="flex gap-2">
-                                <a href="{{ route('vinculos.edit', [$a, $encargado]) }}?volver=encargado" class="btn btn-line btn-sm pressable" aria-label="Editar vínculo con {{ $a->nombres }}">Editar</a>
+                                <button type="button" class="btn btn-line btn-sm pressable" aria-label="Editar vínculo con {{ $a->nombres }}" data-modal-abrir="editar-vinculo" data-editar-vinculo
+                                        data-accion="{{ route('vinculos.update', [$a, $encargado]) }}" data-titulo="{{ $encargado->nombres }} {{ $encargado->apellidos }} · {{ $a->nombres }} {{ $a->apellidos }}"
+                                        data-parentesco="{{ $a->pivot->parentesco }}" data-principal="{{ (int) $a->pivot->es_principal }}" data-acceso="{{ (int) $a->pivot->acceso_en_linea }}">Editar</button>
                                 <form method="POST" action="{{ route('vinculos.destroy', [$a, $encargado]) }}"
                                       data-swal-confirm="¿Desvincular a {{ $a->nombres }}?" data-swal-texto="{{ $nombre }} dejará de verlo en línea. El alumno no se borra." data-swal-boton="Sí, desvincular" data-swal-peligro>
                                     @csrf
@@ -88,4 +90,5 @@
         @endif
     </div>
     @include('personas.vinculos._modal', ['desde' => 'encargado', 'alumno' => null, 'encargado' => $encargado])
+    @include('personas.vinculos._modal-editar', ['volver' => 'encargado'])
 </x-layouts.app>

@@ -148,6 +148,27 @@ function initVincular() {
     });
 }
 
+/** Ventana "Editar vínculo": el botón Editar de cada fila trae la ruta y los valores en data-*. */
+function initEditarVinculo() {
+    const form = $('form[data-editar-vinculo-form]');
+    if (!form) return;
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-editar-vinculo]');
+        if (!b) return;
+        form.action = b.dataset.accion;
+        $('[data-ev-accion]', form).value = b.dataset.accion;
+        $('[data-ev-titulo]', form).value = b.dataset.titulo;
+        const sub = form.closest('dialog')?.querySelector('.modal-sub');
+        if (sub) sub.textContent = b.dataset.titulo;
+        form.elements.parentesco.value = b.dataset.parentesco ?? '';
+        form.querySelector('input[type=checkbox][name=es_principal]').checked = b.dataset.principal === '1';
+        form.querySelector('input[type=checkbox][name=acceso_en_linea]').checked = b.dataset.acceso === '1';
+        form.querySelectorAll('.field-error').forEach((n) => n.remove()); // errores de un intento anterior
+        requestAnimationFrame(() => form.elements.parentesco.focus());
+    });
+}
+
 initCoincidencias();
 initFotoPrevia();
 initVincular();
+initEditarVinculo();

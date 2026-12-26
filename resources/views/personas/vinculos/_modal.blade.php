@@ -52,7 +52,7 @@
                 <input type="hidden" name="_detalle" value="{{ $conErrores ? old('_detalle') : '' }}" data-vincular-detalle-valor>
             </div>
             @error($esAlumno ? 'encargado_id' : 'alumno_id')<div class="alerta" role="alert">{{ $message }}</div>@enderror
-            @include('personas.vinculos._campos', ['parentesco' => $conErrores ? old('parentesco') : null, 'esPrincipal' => $conErrores && old('es_principal'), 'acceso' => $conErrores ? (bool) old('acceso_en_linea') : true])
+            @include('personas.vinculos._campos', ['prefijo' => 'nv', 'parentesco' => $conErrores ? old('parentesco') : null, 'esPrincipal' => $conErrores && old('es_principal'), 'acceso' => $conErrores ? (bool) old('acceso_en_linea') : true])
         </div>
 
         <div class="flex justify-end gap-2">

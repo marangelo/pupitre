@@ -9,7 +9,7 @@
         <div class="modal-cab">
             <div class="min-w-0">
                 <h2 id="{{ $id }}-titulo" class="modal-titulo">{{ $titulo }}</h2>
-                @if ($sub)
+                @if ($sub !== null)
                     <p class="modal-sub">{{ $sub }}</p>
                 @endif
             </div>

@@ -186,4 +186,28 @@ class EncargadosTest extends TestCase
             ->assertRedirect("/encargados/{$e->id}")->assertSessionHas('ok');
         $this->assertDatabaseHas('alumno_encargados', ['alumno_id' => $alumno->id, 'encargado_id' => $e->id, 'parentesco' => 'madre']);
     }
+
+    public function test_editar_vinculo_en_ventana_modal(): void
+    {
+        $this->actingAs($this->admin());
+        $alumno = Alumno::factory()->create(['nombres' => 'Hija', 'apellidos' => 'Edita Inventada']);
+        $e = Encargado::factory()->create(['nombres' => 'Tutora', 'apellidos' => 'Edita Inventada']);
+        $alumno->encargados()->attach($e->id, ['parentesco' => 'tía', 'es_principal' => false, 'acceso_en_linea' => true]);
+        $accion = route('vinculos.update', [$alumno, $e]);
+
+        // El botón Editar trae la ruta y los valores; la ventana está en las dos fichas.
+        foreach (["/encargados/{$e->id}", "/alumnos/{$alumno->id}"] as $url) {
+            $this->get($url)->assertOk()->assertSee('<dialog id="editar-vinculo"', false)
+                ->assertSee('data-editar-vinculo', false)->assertSee('data-parentesco="tía"', false)->assertSee($accion, false);
+        }
+
+        // Error: vuelve con la ventana abierta y la ruta del vínculo.
+        $this->followingRedirects()->from("/encargados/{$e->id}")
+            ->put($accion, ['_modal' => 'editar-vinculo', '_accion' => $accion, '_titulo' => 'Tutora · Hija', 'parentesco' => '', 'volver' => 'encargado'])
+            ->assertOk()->assertSee('data-abrir-al-cargar', false)->assertSee('action="'.$accion.'"', false);
+
+        $this->put($accion, ['_modal' => 'editar-vinculo', 'parentesco' => 'madre', 'es_principal' => 1, 'acceso_en_linea' => 0, 'volver' => 'encargado'])
+            ->assertRedirect("/encargados/{$e->id}")->assertSessionHas('ok');
+        $this->assertDatabaseHas('alumno_encargados', ['alumno_id' => $alumno->id, 'encargado_id' => $e->id, 'parentesco' => 'madre', 'es_principal' => 1, 'acceso_en_linea' => 0]);
+    }
 }
