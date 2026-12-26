@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use App\Models\Usuario;
 
 return [
 
@@ -17,7 +17,8 @@ return [
 
     'defaults' => [
         'guard' => env('AUTH_GUARD', 'web'),
-        'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
+        // Sin broker: el administrador restablece las contraseñas (no hay "Olvidé mi contraseña").
+        'passwords' => env('AUTH_PASSWORD_BROKER', 'usuarios'),
     ],
 
     /*
@@ -40,7 +41,7 @@ return [
     'guards' => [
         'web' => [
             'driver' => 'session',
-            'provider' => 'users',
+            'provider' => 'usuarios',
         ],
     ],
 
@@ -62,15 +63,11 @@ return [
     */
 
     'providers' => [
-        'users' => [
+        // Tabla usuarios del modelo del colegio (ver app/Models/Usuario.php).
+        'usuarios' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
+            'model' => env('AUTH_MODEL', Usuario::class),
         ],
-
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
     ],
 
     /*
@@ -93,9 +90,9 @@ return [
     */
 
     'passwords' => [
-        'users' => [
-            'provider' => 'users',
-            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+        'usuarios' => [
+            'provider' => 'usuarios',
+            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'restablecimientos_contrasena'),
             'expire' => 60,
             'throttle' => 60,
         ],

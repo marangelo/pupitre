@@ -3,15 +3,12 @@
 ## Matrícula
 
 - Un alumno tiene **una sola matrícula por año**, en una sección. La base lo impide si se repite.
-- Antes de registrar a un alumno, buscarlo por documento, código o apellido.
+- **Un solo paso: Matricular.** Se busca al alumno y la pantalla trae sus datos, su historial y la sección sugerida (el grado siguiente al de su última matrícula, por `grados.orden`; el mismo si se retiró). El alta con todos los datos se hace solo la primera vez (Registrar alumno nuevo, que vuelve a la matrícula).
+- **El tipo de ingreso no se pregunta ni se muestra** (decisión del colegio, dic. 2026). La columna `tipo` se llena sola como dato interno: `nuevo` si nunca vino, `continuidad` si vino el año anterior, `reingreso` si vino antes. `traslado` y `colegio_procedencia` quedan sin uso en pantalla.
+- "Matricular en grupo" pasa juntos a los alumnos de una sección del año anterior.
 
-| `tipo` | Cuándo se usa |
-|---|---|
-| `nuevo` | Primera vez en el colegio |
-| `continuidad` | Estuvo el año anterior y sigue |
-| `reingreso` | Se había retirado y regresa |
-| `traslado` | Viene de otro colegio; llenar `colegio_procedencia` |
-
+- **Estado inicial:** la matrícula nace **activa** (confirmado por el colegio, dic. 2026). Se puede dejar «Pendiente» (lugar reservado) desde Más opciones.
+- **Cupo:** ocupan lugar las matrículas pendientes, activas y finalizadas; **la retirada libera su cupo** (confirmado por el colegio, dic. 2026).
 - **Retiro:** estado `retirada`, con fecha y motivo. Anular las mensualidades que ya no correspondan.
 - **Regreso en el mismo año:** se reactiva la misma matrícula y se vacía la fecha de retiro. Anotar la salida en `observaciones`.
 
@@ -24,17 +21,18 @@
 
 ## Notas
 
-El año tiene **2 semestres y 4 cortes**. Cada corte se compone de **acumulativo 70%** (tareas y asignaciones) y **examen 30%**. Los porcentajes se guardan por año en `componentes_nota`.
+El año tiene **2 semestres y 4 cortes**. En cada corte el alumno **acumula hasta 100 puntos**: hasta **70 en el acumulativo** (tareas, actividades en clase, etc.) y hasta **30 en el examen** (confirmado dic. 2026). El valor de cada componente se guarda por año en `componentes_nota.porcentaje` y se usa como puntos.
 
 | Nota | Cálculo |
 |---|---|
-| Corte | Por componente: puntos obtenidos / puntos posibles x porcentaje. Luego se suman |
+| Corte | Suma de los puntos obtenidos en todas sus evaluaciones (máximo 100). No se escala: si faltan evaluaciones, el alumno lleva menos puntos |
 | Semestre | Promedio de sus 2 cortes |
 | Final | Promedio de los 4 cortes, **redondeado solo al final** |
 
 - Redondeo: 0.5 sube.
 - Una evaluación sin calificar cuenta como 0.
-- El docente puede registrar cada tarea o una sola evaluación "Acumulativo" con el total.
+- Lo que valen las evaluaciones de un componente en un corte no puede pasar de su tope (acumulativo 70, examen 30): la aplicación lo valida al crear o editar.
+- El docente puede registrar cada tarea o una sola evaluación "Acumulativo" de 70 puntos con el total.
 - Se aprueba con **60** (`periodos_lectivos.nota_minima`).
 - Con el corte cerrado, el docente no puede cambiar notas.
 
@@ -82,7 +80,7 @@ Por alumno y corte se guarda el porcentaje de asistencia, el de puntualidad y el
 | Cobro | Dónde está el precio | Cargos que se generan |
 |---|---|---|
 | Matrícula, papelería | `tarifas`, por grado y año | Uno al año |
-| Mensualidad | `tarifas`, por grado y año | Uno por mes; `mes` = primer día del mes |
+| Mensualidad | `tarifas`, por grado y año | Uno por mes; `mes` = primer día del mes; vence el **10 de ese mes**. Se cobran **12, de enero a diciembre**, aunque las clases terminen en noviembre (confirmado dic. 2026, `cobros.meses`, `cobros.dia_vencimiento_mensualidad`) |
 | Actividades | `actividad_costos` | Uno por concepto, solo a quien participa |
 
 - **La base no genera cargos**: lo hace la aplicación.
@@ -96,7 +94,13 @@ Por alumno y corte se guarda el porcentaje de asistencia, el de puntualidad y el
 
 - **Docente:** su usuario tiene `docente_id` y existe una asignación vigente de esa sección y materia.
 - **Encargado:** su usuario tiene `encargado_id`; ve solo a los alumnos vinculados en `alumno_encargados` con `acceso_en_linea = 1`.
-- Los usuarios se desactivan, no se borran.
+- Los usuarios se desactivan, no se borran. Un usuario inactivo no puede iniciar sesión, y si lo desactivan con la sesión abierta, sale.
+- Se inicia sesión con el **correo**. Si falla, el mensaje no dice si el correo existe.
+- **Contraseña olvidada:** el administrador la restablece. El sistema genera una clave temporal, se muestra una sola vez para entregarla, y la persona debe cambiarla al entrar (`debe_cambiar_contrasena`). Mientras no la cambie, no puede usar nada más.
+- Las cuentas nuevas también empiezan con clave temporal.
+- Nueva contraseña: mínimo 8 caracteres, con letras y números, distinta de la actual.
+- Nadie puede desactivarse, restablecerse la clave ni quitarse el rol de administrador a sí mismo.
+- Desde la pantalla Usuarios se asignan los roles **administrador** y **caja**. Las cuentas de docentes y encargados se crean desde su expediente (Personas), con `docente_id` / `encargado_id`. Si el correo ya es de una cuenta sin vincular (p. ej. un administrador que también es docente), se vincula a ella y se le agrega el rol.
 
 ## Lo que debe validar la aplicación
 
@@ -130,7 +134,9 @@ El script de creación no incluye estos `CHECK` (MySQL 5.7 los ignoraba). Aunque
 
 | Tabla | Regla |
 |---|---|
+| `alumnos` | `codigo` lo genera el sistema al registrar: prefijo + correlativo de 7 dígitos (AL0000001; `config/personas.php`). No se escribe ni se edita |
 | `secciones` | No superar `cupo_maximo` al matricular |
+| `secciones` | Hoy una sección por grado (colegio pequeño, puede crecer: no es regla). Al crear el año se abre la de cada grado (`academico.abrir_seccion_por_grado`); límite opcional en `academico.secciones_por_grado` (null = sin límite) |
 | `asignaciones` | Fechas sin cruce para la misma sección y materia; la materia debe estar en el plan del grado |
 | `seccion_guias` | Fechas sin cruce para la misma sección |
 | `componentes_nota` | Los porcentajes de un año suman 100 |

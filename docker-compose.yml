@@ -1,13 +1,19 @@
 # App ACM (PHP 8.4 + Nginx) y MySQL 8.4.
 # Usuario, clave y base salen del .env (DB_USERNAME, DB_PASSWORD, DB_DATABASE).
-# La primera vez que arranca, MySQL crea la base y corre db/db_colegio_mysql57.sql.
+# La primera vez que arranca, MySQL crea db_acm y db_acm_tests (pruebas) con db/db_colegio_mysql57.sql.
 services:
   acm:
     container_name: cn_acm
-    image: kooldev/php:8.4-nginx-prod
+    # Desarrollo: recarga el PHP al guardar. En producción usar kooldev/php:8.4-nginx-prod
+    # (opcache sin revisar cambios: hay que reiniciar el contenedor en cada despliegue).
+    image: kooldev/php:8.4-nginx
     restart: always
     volumes:
       - "./:/app/acm"
+      # vendor/ vive en un volumen de Docker: leerlo desde la carpeta de Windows hacía que cada
+      # página tardara 3-6 s. Tras crear el contenedor (o cambiar composer.lock):
+      #   docker exec -w /app/acm cn_acm composer install
+      - "acm_vendor:/app/acm/vendor"
       - "./default.tmpl:/kool/default.tmpl"
     ports:
       - "8188:80"
@@ -47,6 +53,9 @@ services:
       - "acm_mysql:/var/lib/mysql"
       - "./db/db_colegio_mysql57.sql:/docker-entrypoint-initdb.d/01-colegio.sql:ro"
       - "./db/docker/02-root-native.sh:/docker-entrypoint-initdb.d/02-root-native.sh:ro"
+      # Base de las pruebas (php artisan test), con el mismo esquema.
+      - "./db/docker/03-base-de-pruebas.sh:/docker-entrypoint-initdb.d/03-base-de-pruebas.sh:ro"
 
 volumes:
   acm_mysql:
+  acm_vendor:

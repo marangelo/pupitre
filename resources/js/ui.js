@@ -37,9 +37,9 @@ export async function swal() {
     return Swal.mixin({
         buttonsStyling: false,
         reverseButtons: true,
-        iconColor: '#29b6e8', // cian de la marca
+        iconColor: '#1b5899', // azul del colegio
         customClass: {
-            popup: 'swal-unimark',
+            popup: 'swal-acm',
             confirmButton: 'swal-confirmar',
             cancelButton: 'swal-cancelar',
             actions: 'swal-acciones',
@@ -51,7 +51,7 @@ export async function swal() {
  * toast(mensaje, icono): aviso breve arriba a la derecha (no bloquea).
  * icono: 'error' (no se guardó / sin conexión), 'warning' (revisa algo), 'success', 'info'.
  */
-export const COLOR_ICONO = { error: '#c42b3a', warning: '#a34d00', success: '#1e9e57', info: '#29b6e8', question: '#29b6e8' };
+export const COLOR_ICONO = { error: '#c42b3a', warning: '#a34d00', success: '#1e9e57', info: '#1b5899', question: '#1b5899' };
 export async function toast(message, icono = 'info') {
     if (!message) return;
     const Swal = await swal();
@@ -99,8 +99,9 @@ export function initScrollEdge() {
 /* ---------- Shell: menú lateral (cajón en < lg, colapsable en lg+) ---------- */
 export function initShell() {
     const shell = $('#appShell');
-    const toggle = $('[data-side-toggle]');
-    if (!shell || !toggle) return;
+    // Puede haber varios botones: el de la barra superior y "Menú" de la barra inferior (teléfono).
+    const toggles = $$('[data-side-toggle]');
+    if (!shell || !toggles.length) return;
     const desktop = matchMedia('(min-width: 1024px)');
     const cerrar = () => {
         shell.classList.remove('side-open');
@@ -108,9 +109,9 @@ export function initShell() {
     };
     function sync() {
         const abierto = desktop.matches ? !shell.classList.contains('side-collapsed') : shell.classList.contains('side-open');
-        toggle.setAttribute('aria-expanded', String(abierto));
+        toggles.forEach((t) => t.setAttribute('aria-expanded', String(abierto)));
     }
-    toggle.addEventListener('click', () => {
+    const alternar = () => {
         if (desktop.matches) {
             const colapsado = shell.classList.toggle('side-collapsed');
             try {
@@ -120,7 +121,8 @@ export function initShell() {
             shell.classList.toggle('side-open');
         }
         sync();
-    });
+    };
+    toggles.forEach((t) => t.addEventListener('click', alternar));
     $('[data-side-close]')?.addEventListener('click', cerrar);
     addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && shell.classList.contains('side-open')) cerrar();
@@ -450,7 +452,7 @@ export function crearCalendario(sheet, { min = null, max = null, hoy, rapidos = 
             celdas += `<button type="button" data-dia="${iso}" ${enRango(f) ? '' : 'disabled'} aria-pressed="${!!sel}"
                 aria-label="${fechaLarga(f)}${esHoy ? ', hoy' : ''}"
                 class="cal-dia pressable mx-auto grid size-11 place-items-center rounded-full text-[17px] font-semibold
-                       ${!enRango(f) ? 'text-label-3 font-normal' : sel ? 'bg-royal text-white' : esHoy ? 'text-royal ring-cyan ring-2' : 'text-ink'}">${d}</button>`;
+                       ${!enRango(f) ? 'text-label-3 font-normal' : sel ? 'bg-azul text-white' : esHoy ? 'text-azul ring-oro ring-2' : 'text-ink'}">${d}</button>`;
         }
         grid.innerHTML = encabezado + celdas;
 
@@ -459,7 +461,7 @@ export function crearCalendario(sheet, { min = null, max = null, hoy, rapidos = 
             .map(([t, f]) => {
                 const sel = elegida && aIso(f) === aIso(elegida);
                 return `<button type="button" data-dia="${aIso(f)}" aria-pressed="${!!sel}"
-                    class="pressable rounded-full px-4 py-2 text-[14px] font-bold ${sel ? 'bg-royal text-white' : 'bg-mist text-royal'}">${t}</button>`;
+                    class="pressable rounded-full px-4 py-2 text-[14px] font-bold ${sel ? 'bg-azul text-white' : 'bg-mist text-azul'}">${t}</button>`;
             })
             .join('');
     }
@@ -561,7 +563,7 @@ export function initConfirmaciones() {
             cancelButtonText: 'Cancelar',
             focusCancel: true,
             customClass: {
-                popup: 'swal-unimark',
+                popup: 'swal-acm',
                 confirmButton: 'swalPeligro' in d ? 'swal-confirmar swal-peligro' : 'swal-confirmar',
                 cancelButton: 'swal-cancelar',
                 actions: 'swal-acciones',
@@ -572,4 +574,119 @@ export function initConfirmaciones() {
         // requestSubmit conserva el name/value del botón (form.submit() lo perdería).
         quien ? form.requestSubmit(quien) : form.requestSubmit();
     });
+}
+
+/* ---------- Menú de la cuenta (arriba a la derecha) ---------- */
+/** Abre/cierra el menú de la cuenta. Escape o tocar fuera lo cierran; flechas recorren las opciones. */
+export function initMenuUsuario() {
+    const raiz = $('[data-menu-usuario]');
+    if (!raiz) return;
+    const boton = $('[data-usr-boton]', raiz);
+    const menu = $('[data-usr-menu]', raiz);
+    const items = () => $$('[role="menuitem"]', menu);
+    let abierto = false;
+
+    function abrir(enfocar = false) {
+        abierto = true;
+        menu.hidden = false;
+        boton.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => menu.classList.add('is-open'));
+        if (enfocar) items()[0]?.focus();
+    }
+    function cerrar(devolver = false) {
+        if (!abierto) return;
+        abierto = false;
+        boton.setAttribute('aria-expanded', 'false');
+        menu.classList.remove('is-open');
+        const ocultar = () => !abierto && (menu.hidden = true);
+        menu.addEventListener('transitionend', ocultar, { once: true });
+        setTimeout(ocultar, 280);
+        if (devolver) boton.focus();
+    }
+
+    boton.addEventListener('click', () => (abierto ? cerrar() : abrir()));
+    boton.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            abrir(true);
+        }
+    });
+    menu.addEventListener('keydown', (e) => {
+        const lista = items();
+        const i = lista.indexOf(document.activeElement);
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            cerrar(true);
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            lista[(i + (e.key === 'ArrowDown' ? 1 : -1) + lista.length) % lista.length]?.focus();
+        } else if (e.key === 'Tab') {
+            cerrar();
+        }
+    });
+    document.addEventListener('pointerdown', (e) => abierto && !raiz.contains(e.target) && cerrar());
+    addEventListener('keydown', (e) => e.key === 'Escape' && abierto && cerrar(true));
+}
+
+/* ---------- Ventanas modales (<x-modal>) ---------- */
+/** [data-modal-abrir="id"] abre; [data-modal-cerrar], tocar fuera o Escape cierran (con animación). */
+export function initModales() {
+    const cerrar = (dlg) => {
+        if (!dlg?.open || dlg.classList.contains('is-closing')) return;
+        dlg.classList.add('is-closing');
+        const fin = () => {
+            dlg.classList.remove('is-closing');
+            dlg.close();
+        };
+        dlg.addEventListener('animationend', fin, { once: true });
+        setTimeout(fin, 260); // por si no hay animación (movimiento reducido)
+    };
+    const abrir = (dlg) => {
+        if (!dlg || dlg.open) return;
+        dlg.showModal();
+        $('[autofocus], input:not([type=hidden]), select', dlg)?.focus();
+    };
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('[data-modal-abrir]');
+        if (a) {
+            const dlg = document.getElementById(a.dataset.modalAbrir);
+            if (dlg && a.matches('a[href]')) e.preventDefault(); // el enlace queda para quien no tiene JS
+            return abrir(dlg);
+        }
+        if (e.target.closest('[data-modal-cerrar]')) return cerrar(e.target.closest('dialog.modal'));
+        if (e.target.matches?.('dialog.modal')) cerrar(e.target); // tocar el fondo
+    });
+    document.addEventListener('cancel', (e) => {
+        if (e.target.matches?.('dialog.modal')) {
+            e.preventDefault();
+            cerrar(e.target);
+        }
+    }, true);
+    $$('dialog.modal[data-abrir-al-cargar]').forEach(abrir);
+}
+
+/* ---------- Contraseñas: botón de ojo (<x-campo.clave>) ---------- */
+/** Muestra u oculta la contraseña; el cursor se queda donde estaba. */
+export function initClaves() {
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-clave-ver]');
+        if (!b) return;
+        const input = document.getElementById(b.getAttribute('aria-controls'));
+        if (!input) return;
+        const ver = input.type === 'password';
+        const { selectionStart: ini, selectionEnd: fin } = input;
+        input.type = ver ? 'text' : 'password';
+        b.setAttribute('aria-pressed', String(ver));
+        const texto = ver ? 'Ocultar contraseña' : 'Mostrar contraseña';
+        b.setAttribute('aria-label', texto);
+        b.title = texto;
+        input.focus({ preventScroll: true });
+        try {
+            input.setSelectionRange(ini, fin);
+        } catch {}
+    });
+    // Al enviar, vuelve a ocultarlas (que el navegador no guarde la vista en texto).
+    document.addEventListener('submit', (e) => {
+        e.target.querySelectorAll?.('input.clave-input[type="text"]').forEach((i) => (i.type = 'password'));
+    }, true);
 }

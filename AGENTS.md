@@ -8,11 +8,11 @@ Sistema de control escolar para un colegio pequeño: matrícula, docentes, notas
 
 ## Estado actual
 
-- Base de datos diseñada (DBML versión 14) e instalada en **MySQL 8.4** (Docker, base `db_acm`): 29 tablas, 49 relaciones, sin datos.
-- Aplicación: **Laravel 13 + Tailwind 4**, con la interfaz base del Cotizador. Aún no tiene módulos del colegio. Cómo levantarla: `docs/desarrollo.md`.
+- Base de datos diseñada (DBML versión 15) e instalada en **MySQL 8.4** (Docker, base `db_acm`): 29 tablas, 49 relaciones, sin datos.
+- Aplicación: **Laravel 13 + Tailwind 4** con la marca del colegio (escudo, carmesí, azul, marino, oro). Landing pública en `/` y panel en `/panel`. Módulos hechos: Académico, Personas, Matrícula y docentes por sección, Notas (asistencia, cortes, boletines), Cobros y Portal de familias. Cómo levantarla: `docs/desarrollo.md`.
+- Lo que el colegio no ha decidido está implementado con la opción recomendada en `config/<modulo>.php` y marcado "Por confirmar" en pantalla (`<x-supuesto>`). Lista en `docs/pendientes.md`.
 - **Hosting no decidido**: preguntar, no asumirlo.
-- **No ejecutar `php artisan migrate`** hasta decidir cómo se integran las tablas de Laravel (`users`, `sessions`…) con `usuarios` (ver `docs/pendientes.md`).
-- Siguiente paso: datos iniciales. Falta información del colegio (ver `docs/pendientes.md`).
+- Siguiente paso: cargar los datos reales del colegio desde las pantallas (año, grados, materias, secciones, tarifas). Falta información (ver `docs/pendientes.md`).
 
 ## Dónde está cada cosa
 
@@ -42,12 +42,35 @@ Sistema de control escolar para un colegio pequeño: matrícula, docentes, notas
 - **`fecha_matricula`, `fecha_emision` y `fecha_pago` no tienen valor automático.** Enviarlas siempre.
 - Un índice único permite repetidos cuando alguna columna es `NULL`.
 
+## Consultas: ORM y rendimiento
+
+El proyecto puede crecer bastante (varios años de matrículas, notas y pagos). Por eso:
+
+- **Eloquent** para lo cotidiano: formularios, listados paginados, un expediente. Con `with()` para las relaciones (fuera de producción, cargarlas en un bucle lanza error: `preventLazyLoading`), `select` de las columnas necesarias y `paginate()`.
+- **Consultas agregadas en SQL** para lo pesado: boletines, promedios, saldos, estado de cuenta, morosidad y reportes. Query Builder (`DB::table()`, `join`, `selectRaw`, `groupBy`) o `withSum()`/`withCount()`; nunca traer miles de filas a PHP para sumarlas. Exportaciones con `lazy()` o `chunk()`.
+- Los cálculos van en clases de `app/Servicios/` (no en controladores ni vistas), con pruebas.
+
+## Inicio de sesión y Laravel
+
+- El login usa la tabla **`usuarios`** del modelo (`app/Models/Usuario.php`), no la `users` de Laravel. La clave está en `contrasena_hash` (bcrypt).
+- No hay tablas de Laravel en `db_acm` salvo **`migraciones`**: sesión y caché van a archivos, la cola corre en `sync`. No agregar `users`, `sessions`, `cache`, `jobs` ni `password_reset_tokens`.
+- No hay "Olvidé mi contraseña": el administrador la restablece con una clave temporal y la persona la cambia al entrar.
+- Permisos por rol: `->middleware('rol:administrador')` en la ruta; `'roles'` en `config/acm.php` solo oculta el ítem del menú.
+- Primer administrador: `php artisan acm:crear-admin`. Nunca credenciales en el seeder ni en el código.
+
 ## Al cambiar el modelo
 
 1. Cambiar `db/colegio.dbml` y subir el número de versión en el encabezado del archivo.
 2. Actualizar `db/db_colegio_mysql57.sql`. El export directo de drawDB **no funciona** en MySQL 5.7 (ver `docs/modelo-de-datos.md`).
-3. Si la base ya tiene datos, escribir una migración. No borrar ni recrear tablas.
+3. Escribir una migración de Laravel en `database/migrations/` para las bases ya instaladas; que no haga nada si el cambio ya está (una base nueva lo trae del script). No borrar ni recrear tablas.
 4. Actualizar los documentos afectados y este archivo.
+
+## Pruebas
+
+- Corren contra **`db_acm_tests`** (MySQL 8.4, el esquema real del script), no en SQLite ni en `db_acm`. `tests/TestCase.php` se niega a correr si la base no termina en `_tests`.
+- Cada prueba usa **`DatabaseTransactions`**: lo que escribe se deshace al terminar.
+- **Nunca `RefreshDatabase`, `DatabaseMigrations` ni `DatabaseTruncation`**: borrarían el esquema del script. `tests/TestCase.php` hace fallar la prueba si se usan.
+- Al empezar, las pruebas aplican las migraciones pendientes a `db_acm_tests`.
 
 ## Seguridad
 

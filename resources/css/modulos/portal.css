@@ -1,0 +1,399 @@
+/* Estilos propios del módulo portal (familias). Usar los colores del @theme de app.css (var(--color-…)).
+   Móvil primero: todo cabe en 360px; desde 768px el boletín pasa a la tabla completa. */
+@layer components {
+    /* ---------- Estado vacío ---------- */
+    .portal-vacio {
+        max-width: 460px;
+        margin: 0 auto;
+        line-height: 1.5;
+    }
+    .portal-vacio-icono {
+        margin: 0 auto 12px;
+        color: var(--color-carmesi);
+    }
+
+    /* ---------- Pestañas de hijos ---------- */
+    .portal-hijos {
+        display: flex;
+        gap: 8px;
+        margin: 0 -16px 16px;
+        padding: 2px 16px 6px;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+    }
+    .portal-hijos::-webkit-scrollbar {
+        display: none;
+    }
+    .portal-hijo-tab {
+        display: inline-flex;
+        min-height: 48px;
+        flex: none;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 16px 4px 4px;
+        border: 1px solid var(--color-line);
+        border-radius: 999px;
+        background: var(--color-paper);
+        color: var(--color-ink);
+        font-size: 15px;
+        font-weight: 600;
+        scroll-snap-align: start;
+        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .portal-hijo-tab:hover {
+        background: var(--color-hover);
+    }
+    .portal-hijo-tab[aria-selected='true'] {
+        border-color: var(--color-azul);
+        background: var(--color-azul);
+        color: #fff;
+    }
+    .portal-hijo-tab[aria-selected='true'] .portal-avatar {
+        background: var(--color-oro);
+        color: var(--color-navy);
+    }
+    .portal-hijo-tab:focus-visible {
+        outline: 3px solid var(--color-oro);
+        outline-offset: 2px;
+    }
+
+    .portal-avatar {
+        display: inline-flex;
+        width: 40px;
+        height: 40px;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--color-carmesi-soft);
+        color: var(--color-carmesi);
+        font: 700 15px / 1 var(--font-display);
+        letter-spacing: 0.02em;
+    }
+    .portal-avatar-lg {
+        width: 56px;
+        height: 56px;
+        background: var(--color-carmesi);
+        color: #fff;
+        font-size: 20px;
+    }
+
+    /* ---------- Ficha y mosaico ---------- */
+    .portal-panel {
+        animation: portal-entrar 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .portal-ficha {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+    }
+    .portal-ficha-nombre {
+        color: var(--color-ink);
+        font: 700 20px / 1.2 var(--font-display);
+        letter-spacing: -0.01em;
+    }
+    .portal-ficha-sub {
+        margin-top: 2px;
+        color: var(--color-ink-soft);
+        font-size: 14px;
+    }
+    .portal-mosaico {
+        display: grid;
+        gap: 12px;
+        margin-top: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    }
+    .portal-tile {
+        display: flex;
+        min-height: 168px;
+        flex-direction: column;
+        gap: 4px;
+        padding: 16px;
+        color: var(--color-ink);
+    }
+    a.portal-tile {
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    a.portal-tile:hover {
+        border-color: var(--color-azul);
+        box-shadow: 0 10px 24px -18px rgb(11 42 79 / 0.5);
+    }
+    a.portal-tile:focus-visible {
+        outline: 3px solid var(--color-oro);
+        outline-offset: 2px;
+    }
+    .portal-tile-label {
+        color: var(--color-ink-soft);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+    .portal-tile-valor {
+        color: var(--color-ink);
+        font: 700 44px / 1 var(--font-num);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.01em;
+    }
+    .portal-tile-valor small {
+        margin-left: 2px;
+        font-size: 24px;
+    }
+    .portal-tile-valor-vacio {
+        color: var(--color-label-3);
+    }
+    .portal-tile-sub {
+        color: var(--color-ink-soft);
+        font-size: 13.5px;
+        line-height: 1.4;
+    }
+    .portal-tile-aviso {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+        color: var(--color-ink);
+        font-size: 13.5px;
+        line-height: 1.4;
+    }
+    .portal-tile-ir {
+        margin-top: auto;
+        padding-top: 8px;
+        color: var(--color-azul);
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .portal-bajo {
+        color: var(--color-danger) !important;
+    }
+
+    /* ---------- Selector de año / de hijo ---------- */
+    .portal-anios {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+    .portal-anios .chip {
+        height: 40px;
+        padding: 0 16px;
+        font-size: 14px;
+    }
+    @media (pointer: coarse) {
+        .portal-anios .chip {
+            height: 44px;
+        }
+    }
+
+    .portal-h2 {
+        margin: 20px 0 10px;
+        color: var(--color-ink);
+        font: 700 17px / 1.2 var(--font-display);
+    }
+
+    /* ---------- Boletín: teléfono ---------- */
+    .portal-materias > li + li {
+        border-top: 1px solid var(--color-border-soft);
+    }
+    .portal-materia-fila {
+        display: flex;
+        min-height: 64px;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px 10px 16px;
+        cursor: pointer;
+        list-style: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 120ms ease;
+    }
+    .portal-materia-fila::-webkit-details-marker {
+        display: none;
+    }
+    .portal-materia-fila:active {
+        background: var(--color-hover);
+    }
+    .portal-materia-fila:focus-visible {
+        outline: 2px solid var(--color-oro);
+        outline-offset: -2px;
+    }
+    .portal-materia-texto {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        flex-direction: column;
+    }
+    .portal-materia-nombre {
+        overflow: hidden;
+        color: var(--color-ink);
+        font-size: 15.5px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .portal-materia-sub {
+        color: var(--color-ink-soft);
+        font-size: 12.5px;
+    }
+    .portal-materia-nota {
+        min-width: 44px;
+        color: var(--color-ink);
+        font: 700 30px / 1 var(--font-num);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+    .portal-materia-flecha {
+        flex: none;
+        color: var(--color-label-3);
+        transition: transform 200ms ease;
+    }
+    .portal-materia[open] .portal-materia-flecha {
+        transform: rotate(90deg);
+    }
+    .portal-nivel {
+        flex: none;
+        text-decoration: none;
+        cursor: help;
+    }
+    .portal-cortes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        padding: 4px 16px 16px;
+    }
+    .portal-corte {
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: var(--color-mist);
+    }
+    .portal-corte-sem {
+        background: var(--color-oro-soft);
+    }
+    .portal-corte dt {
+        color: var(--color-ink-soft);
+        font-size: 12px;
+    }
+    .portal-corte dd {
+        color: var(--color-ink);
+        font: 700 22px / 1.1 var(--font-num);
+    }
+    .portal-corte-vacio {
+        color: var(--color-faint);
+        font: 500 13px / 1.6 var(--font-sans);
+    }
+
+    .portal-asistencia {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+    .portal-asistencia-corte {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 12px 14px;
+    }
+    .portal-asistencia-valor {
+        color: var(--color-ink);
+        font: 700 28px / 1.1 var(--font-num);
+    }
+
+    /* Teléfono: filas; escritorio: tabla completa. */
+    .portal-escritorio {
+        display: none;
+    }
+    @media (min-width: 768px) {
+        .portal-movil {
+            display: none;
+        }
+        .portal-escritorio {
+            display: grid;
+        }
+    }
+
+    /* ---------- Estado de cuenta ---------- */
+    .portal-kpis {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+        gap: 12px;
+    }
+    .portal-kpi-vencido {
+        border-color: #f3c2c8;
+        background: var(--color-danger-soft);
+    }
+    .portal-kpi-vencido .kpi-value {
+        color: var(--color-danger);
+    }
+    .portal-caja {
+        margin-top: 12px;
+        background: var(--color-on-azul-soft);
+        color: var(--color-navy);
+    }
+    .portal-card-head {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--color-border-soft);
+    }
+    .portal-lista > li + li {
+        border-top: 1px solid var(--color-border-soft);
+    }
+    .portal-cargo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+    }
+    .portal-cargo-vencido {
+        background: #fdf1f2;
+        box-shadow: inset 3px 0 0 var(--color-danger);
+    }
+    .portal-cargo-titulo {
+        color: var(--color-ink);
+        font-size: 15px;
+        font-weight: 600;
+    }
+    .portal-cargo-sub {
+        color: var(--color-ink-soft);
+        font-size: 13px;
+        line-height: 1.4;
+    }
+    .portal-cargo-monto {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+    }
+    .portal-cargo-monto .num {
+        color: var(--color-ink);
+        font: 700 20px / 1 var(--font-num);
+    }
+}
+
+@keyframes portal-entrar {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal-panel {
+        animation: none;
+    }
+    .portal-materia-flecha {
+        transition: none;
+    }
+}
+
+@media print {
+    .portal-movil,
+    .portal-hijos,
+    .portal-anios {
+        display: none !important;
+    }
+    .portal-escritorio {
+        display: block !important;
+    }
+}

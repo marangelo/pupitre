@@ -33,12 +33,12 @@ Una persona puede tener varios roles con el mismo usuario.
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Modelo de datos e instalación en MySQL | Hecho (MySQL 8.4 en Docker) |
-| 1 | Datos iniciales: año, cortes, escalas, grados, materias, secciones | Falta información |
-| 2 | Tecnología (Laravel 13, elegida, con la interfaz base lista); inicio de sesión y roles | En curso |
-| 3 | Alumnos, encargados, docentes, matrícula y asignaciones | Sin empezar |
-| 4 | Cobros, pagos y recibos | Sin empezar |
-| 5 | Notas, asistencia y boletín | Sin empezar |
-| 6 | Portal de padres | Sin empezar |
+| 1 | Datos iniciales: año, cortes, escalas, grados, materias, secciones | Pantallas hechas; falta la información del colegio |
+| 2 | Tecnología (Laravel 13); inicio de sesión y roles | Hecho: login con `usuarios`, roles, pantalla Usuarios |
+| 3 | Alumnos, encargados, docentes, matrícula y asignaciones | Hecho |
+| 4 | Cobros, pagos y recibos | Hecho |
+| 5 | Notas, asistencia y boletín | Hecho (reproduce el boletín real) |
+| 6 | Portal de padres | Hecho |
 
 Cobros va antes que notas porque al matricular ya se cobra. El orden es una propuesta y se puede cambiar.
 
