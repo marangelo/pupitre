@@ -28,8 +28,6 @@
             </div>
         @endif
 
-        <x-supuesto class="mb-4">Las matrículas retiradas liberan su cupo (<code>config/matricula.php</code>, estados_que_ocupan_cupo).</x-supuesto>
-
         <div class="card" data-listado data-endpoint="{{ route('matriculas.buscar', array_filter(['periodo' => $periodo->id, 'seccion' => $seccionId])) }}">
             <x-listado-toolbar :action="route('matriculas.index')" :listado="$listado" buscar="Buscar alumno por nombre, código o documento…"
                                :filtros="['todas' => 'Todas', 'pendiente' => 'Pendientes', 'activa' => 'Activas', 'retirada' => 'Retiradas', 'finalizada' => 'Finalizadas']">

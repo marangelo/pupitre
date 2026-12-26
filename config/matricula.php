@@ -9,6 +9,6 @@ return [
     // 'activa': el alumno ya está en la sección. 'pendiente': reservada, falta confirmarla.
     'estado_inicial' => env('ACM_MATRICULA_ESTADO_INICIAL', 'activa'),
 
-    // Estados que ocupan cupo en la sección. Recomendado: la retirada libera su lugar.
+    // Estados que ocupan cupo en la sección. Confirmado por el colegio (dic. 2026): la retirada libera su lugar.
     'estados_que_ocupan_cupo' => ['pendiente', 'activa', 'finalizada'],
 ];

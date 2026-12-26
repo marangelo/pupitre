@@ -7,6 +7,7 @@
 - **El tipo de ingreso no se pregunta ni se muestra** (decisión del colegio, dic. 2026). La columna `tipo` se llena sola como dato interno: `nuevo` si nunca vino, `continuidad` si vino el año anterior, `reingreso` si vino antes. `traslado` y `colegio_procedencia` quedan sin uso en pantalla.
 - "Matricular en grupo" pasa juntos a los alumnos de una sección del año anterior.
 
+- **Cupo:** ocupan lugar las matrículas pendientes, activas y finalizadas; **la retirada libera su cupo** (confirmado por el colegio, dic. 2026).
 - **Retiro:** estado `retirada`, con fecha y motivo. Anular las mensualidades que ya no correspondan.
 - **Regreso en el mismo año:** se reactiva la misma matrícula y se vacía la fecha de retiro. Anotar la salida en `observaciones`.
 

@@ -40,7 +40,7 @@ Cada uno está en `config/<modulo>.php` y se avisa en pantalla con "Por confirma
 - El 70/30 es igual para todas las clases.
 - Las materias son las mismas en los dos semestres.
 - El corte cerrado también bloquea la asistencia, no solo las notas (`notas.corte_cerrado_bloquea_asistencia`).
-- La matrícula nace activa (`matricula.estado_inicial`) y la retirada libera su cupo (`matricula.estados_que_ocupan_cupo`).
+- La matrícula nace activa (`matricula.estado_inicial`).
 - Se cobran los meses del año lectivo (`cobros.meses`); la mensualidad vence el último día del mes; matrícula y papelería, el primer día de clases.
 - Recibos numerados `R-000001` (`cobros.recibo_prefijo`, `cobros.recibo_digitos`).
 - Fechas del año y de los cortes: se sugieren dividiendo el año en 4 partes (`academico.sugerir_fechas`).
