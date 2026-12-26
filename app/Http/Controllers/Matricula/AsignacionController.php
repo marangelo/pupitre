@@ -147,9 +147,14 @@ class AsignacionController extends Controller
     /** Hoy, o el inicio del año si aún no empieza (y nunca antes de $minimo). */
     public static function inicioSugerido(PeriodoLectivo $periodo, ?Carbon $minimo = null): string
     {
-        $fecha = now()->startOfDay()->max($periodo->fecha_inicio);
+        $hoy = now()->startOfDay();
+        // Si el año ya terminó (o no empezó), se sugiere su primer día: la asignación es para ese año.
+        $fecha = $hoy->betweenIncluded($periodo->fecha_inicio, $periodo->fecha_fin) ? $hoy : $periodo->fecha_inicio->copy();
+        if ($minimo) {
+            $fecha = $fecha->max($minimo);
+        }
 
-        return ($minimo ? $fecha->max($minimo) : $fecha)->toDateString();
+        return $fecha->min($periodo->fecha_fin)->toDateString();
     }
 
     /** Varias materias de la sección a la vez (la grilla es un solo formulario). */

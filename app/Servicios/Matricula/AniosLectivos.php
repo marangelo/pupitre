@@ -38,6 +38,17 @@ final class AniosLectivos
     }
 
     /** Hoy, llevado dentro del rango del año (su inicio si aún no empieza, su fin si ya terminó). */
+    /** Mensaje si la fecha cae fuera del año lectivo (asignaciones, guías y relevos van dentro del año). */
+    public static function fueraDelAnio(PeriodoLectivo $periodo, mixed $fecha): ?string
+    {
+        $f = Carbon::parse($fecha)->startOfDay();
+        if ($f->betweenIncluded($periodo->fecha_inicio, $periodo->fecha_fin)) {
+            return null;
+        }
+
+        return "La fecha debe estar dentro del año lectivo {$periodo->nombre} (del {$periodo->fecha_inicio->format('d/m/Y')} al {$periodo->fecha_fin->format('d/m/Y')}).";
+    }
+
     public function fechaReferencia(PeriodoLectivo $periodo): Carbon
     {
         $hoy = now()->startOfDay();

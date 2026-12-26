@@ -211,4 +211,20 @@ class AsignacionesTest extends TestCase
         $this->post('/asignaciones/lote', ['seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-02-01', 'materias' => [$fuera->id], 'docente_id' => $ana->id])
             ->assertSessionHasErrors('docentes');
     }
+
+    public function test_la_fecha_va_dentro_del_anio_y_el_resumen_cuenta_las_que_empiezan_despues(): void
+    {
+        $ana = Docente::factory()->create();
+        $base = ['seccion_id' => $this->seccion->id, 'materias' => [$this->materia->id], 'docente_id' => $ana->id];
+
+        // El año de prueba va del 01/02/2031 al 30/11/2031.
+        $this->post('/asignaciones/lote', $base + ['fecha_inicio' => '2031-12-25'])
+            ->assertSessionHasErrors(['fecha_inicio' => 'La fecha debe estar dentro del año lectivo '.$this->seccion->periodo->nombre.' (del 01/02/2031 al 30/11/2031).']);
+        $this->post('/asignaciones/guia', ['seccion_id' => $this->seccion->id, 'docente_id' => $ana->id, 'fecha_inicio' => '2030-12-31'])
+            ->assertSessionHasErrors('fecha_inicio');
+
+        // Empieza más adelante en el año: ya cuenta como materia con docente.
+        $this->post('/asignaciones/lote', $base + ['fecha_inicio' => '2031-11-01'])->assertSessionHasNoErrors();
+        $this->get('/asignaciones?periodo='.$this->seccion->periodo_id)->assertOk()->assertSee('1/1')->assertSee('Completa');
+    }
 }

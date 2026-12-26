@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Matricula;
 
+use App\Servicios\Matricula\AniosLectivos;
 use App\Models\Seccion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,9 @@ class AsignarLoteRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $v) {
+            if (! $v->errors()->has('fecha_inicio') && ($periodo = \App\Models\Seccion::query()->with('periodo')->find($this->integer('seccion_id'))?->periodo) && ($msg = AniosLectivos::fueraDelAnio($periodo, $this->input('fecha_inicio')))) {
+                $v->errors()->add('fecha_inicio', $msg);
+            }
             if ($v->errors()->hasAny(['seccion_id', 'docentes'])) {
                 return;
             }

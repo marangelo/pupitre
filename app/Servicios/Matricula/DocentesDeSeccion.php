@@ -6,7 +6,6 @@ use App\Models\Asignacion;
 use App\Models\Materia;
 use App\Models\Seccion;
 use App\Models\SeccionGuia;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as BaseCollection;
@@ -85,9 +84,14 @@ final class DocentesDeSeccion
             ->where('secciones.periodo_id', $periodoId)
             ->with([
                 'grado:id,nombre,orden',
-                'guias' => fn ($q) => $q->vigentes($referencia)->with('docente:id,nombres,apellidos'),
+                // Vigente o por empezar (la grilla también muestra las que empiezan después).
+                'guias' => fn ($q) => $q->where(fn ($w) => $w->whereNull('fecha_fin')->orWhere('fecha_fin', '>=', $referencia->toDateString()))
+                    ->orderBy('fecha_inicio')->with('docente:id,nombres,apellidos'),
             ])
-            ->withCount(['asignaciones as con_docente' => fn (Builder $q) => $q->vigentes($referencia)
+            // Materias del plan con profesor vigente o por empezar (distintas: un relevo programado no cuenta doble).
+            ->addSelect(['con_docente' => DB::table('asignaciones')->selectRaw('COUNT(DISTINCT asignaciones.materia_id)')
+                ->whereColumn('asignaciones.seccion_id', 'secciones.id')
+                ->where(fn ($w) => $w->whereNull('asignaciones.fecha_fin')->orWhere('asignaciones.fecha_fin', '>=', $referencia->toDateString()))
                 ->whereExists(fn ($e) => $e->select(DB::raw(1))->from('grado_materias')
                     ->whereColumn('grado_materias.materia_id', 'asignaciones.materia_id')
                     ->whereColumn('grado_materias.grado_id', 'secciones.grado_id'))])
@@ -96,7 +100,7 @@ final class DocentesDeSeccion
             ->get();
 
         $plan = $this->materiasPorGrado($secciones->pluck('grado_id')->unique()->values()->all());
-        $secciones->each(fn (Seccion $s) => $s->setAttribute('en_plan', $plan[$s->grado_id] ?? 0));
+        $secciones->each(fn (Seccion $s) => $s->setAttribute('en_plan', $plan[$s->grado_id] ?? 0)->setAttribute('con_docente', (int) $s->con_docente));
 
         return $secciones;
     }
