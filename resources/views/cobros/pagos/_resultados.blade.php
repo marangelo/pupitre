@@ -11,7 +11,7 @@
         @if ($q !== '')
             No hay recibos que coincidan con “{{ $q }}”.
         @else
-            No hay recibos en este filtro. <a href="{{ route('pagos.create') }}" class="text-azul font-semibold">Registrar pago</a>
+            No hay recibos en este filtro. <a href="{{ route('pagos.create') }}" class="text-azul font-semibold" data-modal-abrir="pago-buscar">Registrar pago</a>
         @endif
     </div>
 @else

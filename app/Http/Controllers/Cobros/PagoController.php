@@ -56,6 +56,9 @@ class PagoController extends Controller
         $alumno = $request->filled('alumno') ? Alumno::find($request->integer('alumno')) : null;
         $encargado = $request->filled('encargado') ? Encargado::find($request->integer('encargado')) : null;
 
+        if ($request->boolean('parcial')) { // ventana "Registrar pago" (fetch)
+            return view('cobros.pagos._buscar', ['q' => $q] + $this->buscarPersonas($q));
+        }
         if (! $alumno && ! $encargado) {
             return view('cobros.pagos.buscar', ['q' => $q] + $this->buscarPersonas($q));
         }

@@ -156,4 +156,16 @@ class PagosTest extends TestCase
         $this->get('/cobros/pagos/buscar?metodo=tarjeta')->assertOk()->assertDontSee($vigente->numero_recibo);
         $this->get('/cobros/pagos/buscar?q='.$vigente->numero_recibo)->assertOk()->assertSee($vigente->numero_recibo);
     }
+
+    public function test_la_ventana_registrar_pago_busca_al_alumno_y_abre_su_cobro(): void
+    {
+        $m = $this->matricula(['apellidos' => 'Zzventana Pago']);
+        $this->actingAs($this->admin());
+
+        $this->get('/cobros/pagos')->assertOk()->assertSee('id="pago-buscar"', false);
+        $this->get('/cobros/pagos/nuevo?parcial=1&q=Zzventana')->assertOk()
+            ->assertSee('Zzventana Pago')
+            ->assertSee('/cobros/pagos/nuevo?alumno='.$m->alumno_id, false)
+            ->assertDontSee('<html', false);
+    }
 }

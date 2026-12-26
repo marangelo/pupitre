@@ -80,7 +80,7 @@
                     <p class="text-ink-soft mt-1 text-[14px]"><span class="num text-ink text-[22px] font-bold">{{ dinero($caja['total']) }}</span> en {{ $caja['recibos'] }} {{ $caja['recibos'] === 1 ? 'recibo' : 'recibos' }} · {{ fecha_larga(now()) }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    @if (Route::has('pagos.create'))<a href="{{ route('pagos.create') }}" class="btn btn-solid pressable">Registrar pago</a>@endif
+                    @if (Route::has('pagos.create'))<a href="{{ route('pagos.create') }}" class="btn btn-solid pressable" data-modal-abrir="pago-buscar">Registrar pago</a>@endif
                     @if (Route::has('cuentas.index'))<a href="{{ route('cuentas.index') }}" class="btn btn-line pressable">Estado de cuenta</a>@endif
                 </div>
             </div>
@@ -108,5 +108,9 @@
         <div class="card card-pad">
             <p class="text-ink-soft text-[15px]">Tu cuenta no tiene secciones asignadas todavía. Si crees que es un error, avisa al administrador del colegio.</p>
         </div>
+    @endif
+
+    @if (Route::has('pagos.create') && $caja)
+        @include('cobros.pagos._modal-buscar')
     @endif
 </x-layouts.app>

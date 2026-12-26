@@ -1,6 +1,6 @@
 <x-layouts.app title="Estado de cuenta" sub="Saldos por alumno o por familia. Los saldos se calculan con los recibos vigentes" section="cuentas">
     <x-slot:actions>
-        <a href="{{ route('pagos.create') }}" class="btn btn-solid">Registrar pago</a>
+        <a href="{{ route('pagos.create') }}" class="btn btn-solid" data-modal-abrir="pago-buscar">Registrar pago</a>
     </x-slot:actions>
 
     @if (! $periodo)
@@ -76,4 +76,6 @@
             @endif
         </div>
     @endif
+
+    @include('cobros.pagos._modal-buscar')
 </x-layouts.app>

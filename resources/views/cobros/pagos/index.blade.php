@@ -1,6 +1,6 @@
 <x-layouts.app title="Pagos y recibos" sub="Lo que se recibe. Un recibo puede cubrir varios cargos, también de hermanos; se anula, no se borra" section="pagos">
     <x-slot:actions>
-        <a href="{{ route('pagos.create') }}" class="btn btn-solid">Registrar pago</a>
+        <a href="{{ route('pagos.create') }}" class="btn btn-solid" data-modal-abrir="pago-buscar">Registrar pago</a>
     </x-slot:actions>
 
     <form method="GET" action="{{ route('pagos.index') }}" class="cobros-barra no-print" data-cobros-autoenvio>
@@ -33,4 +33,6 @@
             @include('cobros.pagos._resultados', $listado)
         </div>
     </div>
+
+    @include('cobros.pagos._modal-buscar')
 </x-layouts.app>

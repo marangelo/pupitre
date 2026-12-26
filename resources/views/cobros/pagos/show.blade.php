@@ -1,7 +1,7 @@
 <x-layouts.app :title="'Recibo '.$pago->numero_recibo" :sub="$pago->anulado ? 'Anulado' : 'Pago del '.fecha_larga($pago->fecha_pago)" section="pagos">
     <x-slot:actions>
         <button type="button" class="btn btn-line" data-cobros-imprimir>Imprimir</button>
-        <a href="{{ route('pagos.create') }}" class="btn btn-solid">Registrar otro pago</a>
+        <a href="{{ route('pagos.create') }}" class="btn btn-solid" data-modal-abrir="pago-buscar">Registrar otro pago</a>
     </x-slot:actions>
 
     <a href="{{ route('pagos.index') }}" class="cobros-volver no-print">← Volver a pagos</a>
@@ -68,4 +68,6 @@
             </form>
         </section>
     @endif
+
+    @include('cobros.pagos._modal-buscar')
 </x-layouts.app>

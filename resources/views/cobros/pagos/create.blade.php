@@ -4,7 +4,7 @@
     $alumnosFamilia = $cargos->pluck('alumno')->unique()->values();
 @endphp
 <x-layouts.app title="Registrar pago" :sub="($encargado ? 'Familia de ' : '').$quien" section="pagos">
-    <a href="{{ route('pagos.create') }}" class="cobros-volver no-print">← Elegir a otra persona</a>
+    <a href="{{ route('pagos.create') }}" class="cobros-volver no-print" data-modal-abrir="pago-buscar">← Elegir a otra persona</a>
 
     @if ($cargos->isEmpty())
         <div class="card">
@@ -81,4 +81,6 @@
             </section>
         </form>
     @endif
+
+    @include('cobros.pagos._modal-buscar')
 </x-layouts.app>
