@@ -26,6 +26,7 @@ class ActividadCostoRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->merge(['concepto_nuevo' => trim((string) $this->input('concepto_nuevo')) ?: null]);
         if (is_string($this->input('monto'))) {
             $this->merge(['monto' => str_replace([',', ' '], '', $this->input('monto'))]);
         }
@@ -34,7 +35,9 @@ class ActividadCostoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'concepto_id' => ['required', 'integer', Rule::exists('conceptos_cobro', 'id')],
+            // Sin conceptos de actividad todavía: se escribe el nombre y se crea al guardar.
+            'concepto_id' => ['nullable', 'required_without:concepto_nuevo', 'integer', Rule::exists('conceptos_cobro', 'id')],
+            'concepto_nuevo' => ['nullable', 'string', 'max:100', Rule::unique('conceptos_cobro', 'nombre')],
             'alcance' => ['required', Rule::in(['general', 'grado', 'seccion'])],
             'grado_id' => ['nullable', 'required_if:alcance,grado', 'integer', 'exists:grados,id'],
             'seccion_id' => ['nullable', 'required_if:alcance,seccion', 'integer', 'exists:secciones,id'],
@@ -46,7 +49,8 @@ class ActividadCostoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'concepto_id.required' => 'Elige el concepto.',
+            'concepto_id.required_without' => 'Elige el cobro o escribe su nombre.',
+            'concepto_nuevo.unique' => 'Ya hay un cobro con ese nombre: elígelo de la lista.',
             'concepto_id.exists' => 'El concepto no existe.',
             'alcance.required' => 'Elige a quién se aplica el precio.',
             'alcance.in' => 'Elige un alcance de la lista.',
@@ -99,7 +103,7 @@ class ActividadCostoRequest extends FormRequest
         $alcance = $this->input('alcance');
 
         return [
-            'concepto_id' => $this->integer('concepto_id'),
+            'concepto_id' => $this->integer('concepto_id') ?: null,
             'grado_id' => $alcance === 'grado' ? $this->integer('grado_id') : null,
             'seccion_id' => $alcance === 'seccion' ? $this->integer('seccion_id') : null,
             'sexo' => $this->input('sexo') ?: null,

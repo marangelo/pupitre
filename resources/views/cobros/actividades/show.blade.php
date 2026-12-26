@@ -34,11 +34,14 @@
         <header class="cobros-card-head">
             <div>
                 <h2 id="t-precios" class="cobros-h2">Precios</h2>
-                <p class="field-hint">A cada alumno se le cobra el más específico: sección, luego grado, luego general; en cada nivel, primero el de su sexo.</p>
+                <p class="field-hint">Cuánto se cobra y a quién. Si un alumno tiene varios precios posibles, se usa el más específico (sección, luego grado, luego todos).</p>
             </div>
+            <button type="button" class="btn btn-solid pressable" data-modal-abrir="precio">Agregar precio</button>
         </header>
         @if ($costos->isEmpty())
-            <div class="empty"><strong>Aún no hay precios</strong>Agrega al menos uno para poder generar cargos.</div>
+            <div class="empty"><strong>Aún no hay precios</strong>Agrega el precio para poder generar los cargos.
+                <div class="mt-4"><button type="button" class="btn btn-solid pressable" data-modal-abrir="precio">Agregar precio</button></div>
+            </div>
         @else
             <div class="tbl-box">
                 <table class="tbl">
@@ -84,30 +87,19 @@
             </div>
         @endif
 
-        <div class="card-pad border-line border-t">
-            <h3 class="form-seccion !mt-0 !border-0 !pt-0">Agregar precio</h3>
-            @if (! $conceptos)
-                {{-- Sin conceptos de actividad: se crea aquí mismo y se vuelve a esta ficha a ponerle el precio. --}}
-                <p class="field-hint mb-3">Para ponerle precio, primero dale un nombre al cobro (el que saldrá en el estado de cuenta y en el recibo).</p>
-                <form method="POST" action="{{ route('conceptos.store') }}" class="grid gap-3 sm:flex sm:items-start" novalidate>
-                    @csrf
-                    <input type="hidden" name="tipo" value="actividad">
-                    <input type="hidden" name="activo" value="1">
-                    <input type="hidden" name="volver_actividad" value="{{ $actividad->id }}">
-                    <div class="grow">
-                        <x-campo.texto name="nombre" label="Nombre del cobro" :value="old('nombre', $actividad->nombre)" maxlength="100" required placeholder="Ej.: Libros" />
-                    </div>
-                    <button type="submit" class="btn btn-solid pressable sm:mt-[26px]">Crear y poner precio</button>
-                </form>
-            @else
-                <form method="POST" action="{{ route('actividades.costos.store', $actividad) }}" class="grid gap-4" novalidate>
-                    @csrf
-                    @include('cobros.actividades._costo-campos')
-                    <x-form-acciones guardar="Agregar precio" />
-                </form>
-            @endif
-        </div>
     </section>
+
+    {{-- Agregar precio, en ventana. Con error de validación se reabre. --}}
+    <x-modal id="precio" titulo="Agregar precio" :sub="$actividad->nombre" :abrir="$errors->any()">
+        <form method="POST" action="{{ route('actividades.costos.store', $actividad) }}" class="grid gap-4" novalidate>
+            @csrf
+            @include('cobros.actividades._costo-campos', ['nombreSugerido' => $actividad->nombre])
+            <div class="flex justify-end gap-2">
+                <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
+                <button type="submit" class="btn btn-solid pressable">Guardar precio</button>
+            </div>
+        </form>
+    </x-modal>
 
     @if ($resumen->cargos == 0)
         <form method="POST" action="{{ route('actividades.destroy', $actividad) }}" class="mt-6 no-print"

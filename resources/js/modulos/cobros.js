@@ -25,7 +25,6 @@ function initAlcance() {
     $$('[data-cobros-alcance]').forEach((root) => {
         const pintar = () => {
             const elegido = $('input[name="alcance"]:checked', root)?.value ?? 'general';
-            $$('input[name="alcance"]', root).forEach((r) => r.closest('.seg-btn')?.classList.toggle('on', r.checked));
             $$('[data-alcance-campo]', root).forEach((campo) => {
                 campo.hidden = campo.dataset.alcanceCampo !== elegido;
             });

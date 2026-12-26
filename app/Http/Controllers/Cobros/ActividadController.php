@@ -116,7 +116,13 @@ class ActividadController extends Controller
 
     public function guardarCosto(ActividadCostoRequest $request, Actividad $actividad)
     {
-        $actividad->costos()->create($request->datos());
+        DB::transaction(function () use ($request, $actividad) {
+            $datos = $request->datos();
+            if ($request->filled('concepto_nuevo')) {
+                $datos['concepto_id'] = ConceptoCobro::create(['nombre' => $request->input('concepto_nuevo'), 'tipo' => TipoConcepto::Actividad, 'activo' => true])->id;
+            }
+            $actividad->costos()->create($datos);
+        });
 
         return redirect()->route('actividades.show', $actividad)->with('ok', 'Se agregó el precio.');
     }
