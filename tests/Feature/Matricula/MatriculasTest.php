@@ -50,7 +50,7 @@ class MatriculasTest extends TestCase
         Matricula::factory()->retirada()->for($otra)->for(Alumno::factory()->state(['apellidos' => 'Arauz Mena', 'nombres' => 'Luis']))->create();
 
         $this->get('/matriculas?periodo='.$this->periodo->id)->assertOk()
-            ->assertSee('Zeledón Ruiz')->assertSee('Arauz Mena')->assertSee('quedan 29');
+            ->assertSee('Zeledón Ruiz')->assertSee('Arauz Mena')->assertSee('· quedan 29')->assertDontSee('mat-cupos', false);
 
         $base = '/matriculas/buscar?periodo='.$this->periodo->id;
         $this->get($base.'&f=retirada')->assertOk()->assertSee('Arauz Mena')->assertDontSee('Zeledón Ruiz')
@@ -95,27 +95,65 @@ class MatriculasTest extends TestCase
         $this->assertFalse(Matricula::where('alumno_id', $alumno->id)->exists());
     }
 
-    public function test_traslado_exige_colegio_de_procedencia(): void
-    {
-        $alumno = Alumno::factory()->create();
-
-        $this->post('/matriculas', $this->datos($alumno, ['tipo' => 'traslado']))
-            ->assertSessionHasErrors(['colegio_procedencia' => 'En un traslado indica de qué colegio viene.']);
-
-        $this->post('/matriculas', $this->datos($alumno, ['tipo' => 'traslado', 'colegio_procedencia' => 'Colegio de Prueba']))
-            ->assertSessionHasNoErrors();
-        $this->assertSame('Colegio de Prueba', Matricula::where('alumno_id', $alumno->id)->value('colegio_procedencia'));
-    }
-
-    public function test_formulario_sugiere_continuidad_si_estuvo_el_anio_anterior(): void
+    public function test_el_tipo_no_se_pregunta_se_guarda_solo(): void
     {
         $anterior = PeriodoLectivo::factory()->create(['fecha_inicio' => '2030-02-01', 'fecha_fin' => '2030-11-30']);
-        $alumno = Alumno::factory()->create();
-        Matricula::factory()->finalizada()->for(Seccion::factory()->create(['periodo_id' => $anterior->id]))->for($alumno)->create();
+        $viejo = PeriodoLectivo::factory()->create(['fecha_inicio' => '2028-02-01', 'fecha_fin' => '2028-11-30']);
+        $nuevo = Alumno::factory()->create();
+        $sigue = Alumno::factory()->create();
+        $regresa = Alumno::factory()->create();
+        Matricula::factory()->finalizada()->for(Seccion::factory()->create(['periodo_id' => $anterior->id]))->for($sigue)->create();
+        Matricula::factory()->finalizada()->for(Seccion::factory()->create(['periodo_id' => $viejo->id]))->for($regresa)->create();
+
+        // Aunque llegue un "tipo", se ignora.
+        foreach ([$nuevo, $sigue, $regresa] as $a) {
+            $this->post('/matriculas', $this->datos($a, ['tipo' => 'traslado']))->assertSessionHasNoErrors();
+        }
+        $tipo = fn (Alumno $a) => Matricula::where('alumno_id', $a->id)->where('periodo_id', $this->periodo->id)->first()->tipo;
+        $this->assertSame(TipoIngreso::Nuevo, $tipo($nuevo));
+        $this->assertSame(TipoIngreso::Continuidad, $tipo($sigue));
+        $this->assertSame(TipoIngreso::Reingreso, $tipo($regresa));
+    }
+
+    public function test_formulario_muestra_al_alumno_y_sugiere_el_grado_siguiente(): void
+    {
+        $anterior = PeriodoLectivo::factory()->create(['fecha_inicio' => '2030-02-01', 'fecha_fin' => '2030-11-30']);
+        $primero = Grado::factory()->create(['nombre' => 'Primero Prueba', 'orden' => 9100001]);
+        $segundo = Grado::factory()->create(['nombre' => 'Segundo Prueba', 'orden' => 9100002]);
+        $alumno = Alumno::factory()->create(['nombres' => 'Sofía', 'apellidos' => 'Matricula Inventada']);
+        Matricula::factory()->finalizada()->for(Seccion::factory()->create(['periodo_id' => $anterior->id, 'grado_id' => $primero->id, 'nombre' => 'A']))->for($alumno)->create();
+        $destino = Seccion::factory()->create(['periodo_id' => $this->periodo->id, 'grado_id' => $segundo->id, 'nombre' => 'A']);
 
         $this->get("/matriculas/nueva?alumno={$alumno->id}&periodo={$this->periodo->id}")->assertOk()
-            ->assertSee('Sugerido: Continuidad. Tuvo matrícula en '.$anterior->nombre.'.')
-            ->assertSee('Quedan');
+            ->assertSee('Sofía Matricula Inventada')->assertSee($alumno->codigo)
+            ->assertSee('Primero Prueba A')                       // historial
+            ->assertSee('estuvo en Primero Prueba A: se sugiere Segundo Prueba A')
+            ->assertSee('value="'.$destino->id.'" checked', false)
+            ->assertDontSee('Tipo de ingreso')->assertDontSee('Continuidad');
+    }
+
+    public function test_ventana_matricular_busca_y_abre_la_matricula(): void
+    {
+        $a = Alumno::factory()->create(['apellidos' => 'Buscable Inventado', 'codigo' => 'ZZBUSCA1']);
+        $ya = Alumno::factory()->create(['apellidos' => 'Buscable Matriculado', 'codigo' => 'ZZBUSCA2']);
+        $m = Matricula::factory()->for($this->seccion)->for($ya)->create();
+
+        $this->get('/matriculas?periodo='.$this->periodo->id)->assertOk()
+            ->assertSee('<dialog id="matricular"', false)->assertDontSee('Pasar a continuidad')->assertSee('Matricular en grupo');
+
+        $this->get("/matriculas/nueva?periodo={$this->periodo->id}&parcial=1&q=Buscable")->assertOk()
+            ->assertSee('Buscable Inventado')->assertSee(route('matriculas.create', ['alumno' => $a->id, 'periodo' => $this->periodo->id]))
+            ->assertSee('Ya matriculado')->assertSee(route('matriculas.show', $m), false)
+            ->assertDontSee('<html', false);
+    }
+
+    public function test_alta_desde_matricular_vuelve_a_matricularlo(): void
+    {
+        $this->get('/alumnos/nuevo?matricular='.$this->periodo->id)->assertOk()->assertSee('name="matricular" value="'.$this->periodo->id.'"', false);
+
+        $r = $this->post('/alumnos', ['nombres' => 'Nueva', 'apellidos' => 'Alta Inventada', 'fecha_nacimiento' => '2018-05-05', 'sexo' => 'femenino', 'matricular' => $this->periodo->id]);
+        $alumno = Alumno::where('apellidos', 'Alta Inventada')->firstOrFail();
+        $r->assertRedirect(route('matriculas.create', ['alumno' => $alumno->id, 'periodo' => $this->periodo->id]));
     }
 
     public function test_busca_al_alumno_antes_de_matricular(): void
@@ -187,13 +225,14 @@ class MatriculasTest extends TestCase
         $m = Matricula::factory()->for($this->seccion)->create(['fecha_matricula' => '2031-01-15']);
 
         $this->get("/matriculas/{$m->id}/editar")->assertOk();
-        $this->put("/matriculas/{$m->id}", ['fecha_matricula' => '2031-01-16', 'tipo' => 'reingreso', 'estado' => 'retirada'])
+        $this->get("/matriculas/{$m->id}/editar")->assertDontSee('Tipo de ingreso');
+        $this->put("/matriculas/{$m->id}", ['fecha_matricula' => '2031-01-16', 'estado' => 'retirada'])
             ->assertSessionHasErrors('estado');
-        $this->put("/matriculas/{$m->id}", ['fecha_matricula' => '2031-01-16', 'tipo' => 'reingreso', 'estado' => 'finalizada', 'observaciones' => 'Nota'])
+        $this->put("/matriculas/{$m->id}", ['fecha_matricula' => '2031-01-16', 'estado' => 'finalizada', 'observaciones' => 'Nota'])
             ->assertSessionHasNoErrors();
 
         $m->refresh();
-        $this->assertSame(TipoIngreso::Reingreso, $m->tipo);
+        $this->assertSame('Nota', $m->observaciones);
         $this->assertSame(EstadoMatricula::Finalizada, $m->estado);
     }
 
@@ -261,7 +300,6 @@ class MatriculasTest extends TestCase
             'alumno_id' => $alumno->id,
             'seccion_id' => $this->seccion->id,
             'fecha_matricula' => '2031-01-20',
-            'tipo' => 'nuevo',
             'estado' => 'activa',
             ...$cambios,
         ];

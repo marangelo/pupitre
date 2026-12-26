@@ -28,13 +28,6 @@
                 @endif
             </div>
 
-            <x-campo.seleccion name="tipo" label="Tipo de ingreso" :value="$matricula->tipo" required data-mat-tipo
-                               :opciones="collect(\App\Enums\TipoIngreso::cases())->mapWithKeys(fn ($t) => [$t->value => $t->etiqueta()])->all()" />
-
-            <div data-mat-procedencia>
-                <x-campo.texto name="colegio_procedencia" label="Colegio de procedencia" :value="$matricula->colegio_procedencia" maxlength="150" hint="Obligatorio en un traslado." />
-            </div>
-
             <x-campo.area name="observaciones" label="Observaciones" :value="$matricula->observaciones" maxlength="2000" />
 
             <p class="field-hint">La sección se cambia desde la matrícula, respetando el cupo.</p>

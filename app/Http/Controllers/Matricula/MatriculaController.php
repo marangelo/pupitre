@@ -15,6 +15,7 @@ use App\Models\PeriodoLectivo;
 use App\Models\Seccion;
 use App\Servicios\Matricula\AniosLectivos;
 use App\Servicios\Matricula\Cupos;
+use App\Servicios\Matricula\Sugerencia;
 use App\Support\Listado;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
@@ -38,7 +39,7 @@ class MatriculaController extends Controller
 
     private const ORDENES = ['alumno' => 'alumnos.apellidos', 'seccion' => 'grados.orden', 'fecha' => 'matriculas.fecha_matricula'];
 
-    public function __construct(private readonly AniosLectivos $anios, private readonly Cupos $cupos) {}
+    public function __construct(private readonly AniosLectivos $anios, private readonly Cupos $cupos, private readonly Sugerencia $sugerencia) {}
 
     public function index(Request $request)
     {
@@ -68,7 +69,10 @@ class MatriculaController extends Controller
     public function create(Request $request)
     {
         $alumno = $request->filled('alumno')
-            ? Alumno::query()->with(['matriculas' => fn ($q) => $q->with('periodo:id,nombre,fecha_inicio', 'seccion:id,grado_id,nombre', 'seccion.grado:id,nombre')])->find($request->integer('alumno'))
+            ? Alumno::query()->with([
+                'matriculas' => fn ($q) => $q->with('periodo:id,nombre,fecha_inicio', 'seccion:id,grado_id,nombre', 'seccion.grado:id,nombre,orden'),
+                'encargados' => fn ($q) => $q->select('encargados.id', 'nombres', 'apellidos', 'telefono')->orderByDesc('alumno_encargados.es_principal'),
+            ])->find($request->integer('alumno'))
             : null;
 
         if (! $alumno) {
@@ -76,8 +80,8 @@ class MatriculaController extends Controller
         }
 
         $periodo = $this->anios->elegido($request->query('periodo'));
-        $existente = $periodo ? $alumno->matriculas->firstWhere('periodo_id', $periodo->id) : null;
-        [$tipo, $porque] = $periodo ? $this->tipoSugerido($alumno, $periodo) : [TipoIngreso::Nuevo, null];
+        $secciones = $periodo ? $this->cupos->delAnio($periodo->id) : collect();
+        [$tipo] = $periodo ? $this->sugerencia->tipo($alumno, $periodo) : [TipoIngreso::Nuevo];
 
         return view('matricula.matriculas.form', [
             'matricula' => new Matricula([
@@ -89,25 +93,33 @@ class MatriculaController extends Controller
             'alumno' => $alumno,
             'periodo' => $periodo,
             'periodos' => $this->anios->opciones(),
-            'secciones' => $periodo ? $this->cupos->delAnio($periodo->id) : collect(),
-            'existente' => $existente,
-            'porque' => $porque,
+            'secciones' => $secciones,
+            'existente' => $periodo ? $alumno->matriculas->firstWhere('periodo_id', $periodo->id) : null,
+            'ultima' => $periodo ? $this->sugerencia->ultima($alumno, $periodo) : null,
+            'sugerida' => $periodo ? $this->sugerencia->seccion($alumno, $periodo, $secciones) : null,
         ]);
     }
-
     public function store(GuardarMatriculaRequest $request)
     {
         $datos = $request->validated();
-        $seccion = Seccion::query()->select('id', 'periodo_id')->findOrFail($datos['seccion_id']);
+        $seccion = Seccion::query()->with('periodo:id,nombre,fecha_inicio')->select('id', 'periodo_id')->findOrFail($datos['seccion_id']);
+
+        // El tipo no se pregunta ni se muestra: se guarda según sus matrículas anteriores (dato interno).
+        $alumno = Alumno::query()->with(['matriculas' => fn ($q) => $q->with('periodo:id,nombre,fecha_inicio')])->findOrFail($datos['alumno_id']);
+        [$tipo] = $this->sugerencia->tipo($alumno, $seccion->periodo);
 
         try {
-            $matricula = DB::transaction(function () use ($datos, $seccion) {
+            $matricula = DB::transaction(function () use ($datos, $seccion, $tipo) {
                 $this->cupos->asegurar($seccion->id);
 
                 return Matricula::create([
-                    ...$datos,
+                    'alumno_id' => $datos['alumno_id'],
+                    'seccion_id' => $seccion->id,
                     'periodo_id' => $seccion->periodo_id,
-                    'colegio_procedencia' => $datos['colegio_procedencia'] ?? null,
+                    'fecha_matricula' => $datos['fecha_matricula'],
+                    'estado' => $datos['estado'],
+                    'tipo' => $tipo,
+                    'observaciones' => $datos['observaciones'] ?? null,
                 ]);
             });
         } catch (QueryException $e) {
@@ -118,9 +130,8 @@ class MatriculaController extends Controller
             throw $e;
         }
 
-        return redirect()->route('matriculas.show', $matricula)->with('ok', 'Matrícula registrada.');
+        return redirect()->route('matriculas.show', $matricula)->with('ok', "Se matriculó a {$alumno->nombres} {$alumno->apellidos}.");
     }
-
     public function show(Matricula $matricula)
     {
         $matricula->load('alumno:id,codigo,documento,nombres,apellidos,fecha_nacimiento,activo', 'periodo:id,nombre,fecha_inicio,fecha_fin', 'seccion:id,grado_id,nombre,cupo_maximo', 'seccion.grado:id,nombre');
@@ -142,12 +153,7 @@ class MatriculaController extends Controller
 
     public function update(ActualizarMatriculaRequest $request, Matricula $matricula)
     {
-        $datos = $request->validated();
-        if ($datos['tipo'] !== TipoIngreso::Traslado->value && blank($datos['colegio_procedencia'] ?? null)) {
-            $datos['colegio_procedencia'] = null;
-        }
-
-        $matricula->update($datos);
+        $matricula->update($request->validated());
 
         return redirect()->route('matriculas.show', $matricula)->with('ok', 'Se guardaron los cambios de la matrícula.');
     }
@@ -212,7 +218,7 @@ class MatriculaController extends Controller
 
         if (mb_strlen($q) >= 2) {
             $alumnos = Alumno::query()
-                ->select('id', 'codigo', 'documento', 'nombres', 'apellidos', 'activo')
+                ->select('id', 'codigo', 'documento', 'nombres', 'apellidos', 'activo', 'foto_ruta')
                 ->with(['matriculas' => fn ($m) => $m->select('id', 'alumno_id', 'periodo_id', 'seccion_id', 'estado')
                     ->with('periodo:id,nombre', 'seccion:id,grado_id,nombre', 'seccion.grado:id,nombre')
                     ->orderByDesc('periodo_id')])
@@ -227,33 +233,16 @@ class MatriculaController extends Controller
                 ->get();
         }
 
+        if ($request->boolean('parcial')) {
+            return view('matricula.matriculas._buscar', ['q' => $q, 'alumnos' => $alumnos, 'periodo' => $this->anios->elegido($request->query('periodo'))]);
+        }
+
         return view('matricula.matriculas.alumno', [
             'q' => $q,
             'alumnos' => $alumnos,
             'periodo' => $request->query('periodo'),
             'rutaNuevoAlumno' => Route::has('alumnos.create') ? route('alumnos.create') : null,
         ]);
-    }
-
-    /**
-     * Sugerencia de tipo: continuidad si tuvo matrícula el año anterior; reingreso si estuvo antes;
-     * nuevo si nunca estuvo. El traslado lo elige quien matricula.
-     *
-     * @return array{0: TipoIngreso, 1: string|null}
-     */
-    private function tipoSugerido(Alumno $alumno, PeriodoLectivo $periodo): array
-    {
-        $anterior = $this->anios->anterior($periodo);
-        $previas = $alumno->matriculas->filter(fn (Matricula $m) => $m->periodo && $m->periodo->fecha_inicio->lt($periodo->fecha_inicio));
-
-        if ($anterior && $previas->contains('periodo_id', $anterior->id)) {
-            return [TipoIngreso::Continuidad, "Tuvo matrícula en {$anterior->nombre}."];
-        }
-        if ($previas->isNotEmpty()) {
-            return [TipoIngreso::Reingreso, "Estuvo en el colegio en {$previas->sortByDesc(fn ($m) => $m->periodo->fecha_inicio)->first()->periodo->nombre}."];
-        }
-
-        return [TipoIngreso::Nuevo, null];
     }
 
     /** @return array<string, mixed> */

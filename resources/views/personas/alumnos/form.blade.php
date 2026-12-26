@@ -9,6 +9,7 @@
               @if ($nuevo) data-coincidencias data-endpoint="{{ route('alumnos.coincidencias', ['aviso' => 1]) }}" @endif>
             @csrf
             @unless ($nuevo) @method('PUT') @endunless
+            @if ($nuevo && ($matricular ?? old('matricular')))<input type="hidden" name="matricular" value="{{ $matricular ?? old('matricular') }}">@endif
 
             <x-foto-sel :nombre="($alumno->nombres ?? '').' '.($alumno->apellidos ?? '')" :foto="$alumno->foto_ruta ? route('alumnos.foto', $alumno) : null">
                 {{-- El código lo genera el sistema (config personas.codigo_alumno): no se escribe. --}}

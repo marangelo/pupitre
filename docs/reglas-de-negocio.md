@@ -3,14 +3,9 @@
 ## Matrícula
 
 - Un alumno tiene **una sola matrícula por año**, en una sección. La base lo impide si se repite.
-- Antes de registrar a un alumno, buscarlo por documento, código o apellido.
-
-| `tipo` | Cuándo se usa |
-|---|---|
-| `nuevo` | Primera vez en el colegio |
-| `continuidad` | Estuvo el año anterior y sigue |
-| `reingreso` | Se había retirado y regresa |
-| `traslado` | Viene de otro colegio; llenar `colegio_procedencia` |
+- **Un solo paso: Matricular.** Se busca al alumno y la pantalla trae sus datos, su historial y la sección sugerida (el grado siguiente al de su última matrícula, por `grados.orden`; el mismo si se retiró). El alta con todos los datos se hace solo la primera vez (Registrar alumno nuevo, que vuelve a la matrícula).
+- **El tipo de ingreso no se pregunta ni se muestra** (decisión del colegio, dic. 2026). La columna `tipo` se llena sola como dato interno: `nuevo` si nunca vino, `continuidad` si vino el año anterior, `reingreso` si vino antes. `traslado` y `colegio_procedencia` quedan sin uso en pantalla.
+- "Matricular en grupo" pasa juntos a los alumnos de una sección del año anterior.
 
 - **Retiro:** estado `retirada`, con fecha y motivo. Anular las mensualidades que ya no correspondan.
 - **Regreso en el mismo año:** se reactiva la misma matrícula y se vacía la fecha de retiro. Anotar la salida en `observaciones`.

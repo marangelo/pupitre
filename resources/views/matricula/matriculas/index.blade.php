@@ -1,8 +1,7 @@
 <x-layouts.app title="Matrículas" :sub="$periodo ? 'Año lectivo '.$periodo->nombre.' · una matrícula por alumno y año' : 'Una matrícula por alumno y año'" section="matriculas">
     <x-slot:actions>
         @if ($periodo)
-            <a href="{{ route('matriculas.continuidad', ['periodo' => $periodo->id]) }}" class="btn btn-line pressable">Pasar a continuidad</a>
-            <a href="{{ route('matriculas.create', ['periodo' => $periodo->id]) }}" class="btn btn-solid pressable">Nueva matrícula</a>
+            <a href="{{ route('matriculas.create', ['periodo' => $periodo->id]) }}" class="btn btn-solid pressable" data-modal-abrir="matricular">Matricular</a>
         @endif
     </x-slot:actions>
 
@@ -27,22 +26,6 @@
                     @endif
                 </div>
             </div>
-        @else
-            {{-- Cupo de cada sección: tocar una filtra el listado. --}}
-            <nav class="mat-cupos mb-4" aria-label="Secciones de {{ $periodo->nombre }}">
-                <a href="{{ route('matriculas.index', ['periodo' => $periodo->id]) }}" @class(['mat-cupo pressable', 'on' => ! $seccionId]) @if (! $seccionId) aria-current="true" @endif>
-                    <span class="mat-cupo-nombre">Todas</span>
-                    <span class="mat-cupo-sub num">{{ number_format($secciones->sum('ocupados')) }} / {{ number_format($secciones->sum('cupo_maximo')) }}</span>
-                </a>
-                @foreach ($secciones as $s)
-                    @php($lleno = $s->disponibles === 0)
-                    <a href="{{ route('matriculas.index', ['periodo' => $periodo->id, 'seccion' => $s->id]) }}" @class(['mat-cupo pressable', 'on' => $seccionId === $s->id, 'lleno' => $lleno]) @if ($seccionId === $s->id) aria-current="true" @endif>
-                        <span class="mat-cupo-nombre">{{ $s->grado->nombre }} {{ $s->nombre }}</span>
-                        <span class="mat-cupo-sub"><span class="num">{{ $s->ocupados }}/{{ $s->cupo_maximo }}</span> · {{ $lleno ? 'llena' : 'quedan '.$s->disponibles }}</span>
-                        <span class="mat-cupo-barra" aria-hidden="true"><i style="width: {{ $s->cupo_maximo ? min(100, round($s->ocupados * 100 / $s->cupo_maximo)) : 100 }}%"></i></span>
-                    </a>
-                @endforeach
-            </nav>
         @endif
 
         <x-supuesto class="mb-4">Las matrículas retiradas liberan su cupo (<code>config/matricula.php</code>, estados_que_ocupan_cupo).</x-supuesto>
@@ -64,7 +47,7 @@
                         <select name="seccion" data-mat-param="seccion">
                             <option value="">Todas las secciones</option>
                             @foreach ($secciones as $s)
-                                <option value="{{ $s->id }}" @selected($seccionId === $s->id)>{{ $s->grado->nombre }} {{ $s->nombre }}</option>
+                                <option value="{{ $s->id }}" @selected($seccionId === $s->id)>{{ $s->grado->nombre }} {{ $s->nombre }} · {{ $s->disponibles === 0 ? 'llena' : 'quedan '.$s->disponibles }}</option>
                             @endforeach
                         </select>
                     </label>
@@ -75,5 +58,8 @@
                 @include('matricula.matriculas._resultados', $listado)
             </div>
         </div>
+    @endif
+    @if ($periodo)
+        @include('matricula.matriculas._modal-matricular')
     @endif
 </x-layouts.app>

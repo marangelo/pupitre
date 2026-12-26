@@ -30,7 +30,7 @@ class PantallasTest extends TestCase
         $m = Matricula::factory()->for($a)->create();
 
         $this->get("/matriculas/{$m->id}")->assertOk()->assertSee('Cambiar de sección')->assertSee('Retirar');
-        $this->get("/matriculas/nueva?alumno={$m->alumno_id}&periodo={$periodo->id}")->assertOk()->assertSee('ya tiene matrícula');
+        $this->get("/matriculas/nueva?alumno={$m->alumno_id}&periodo={$periodo->id}")->assertOk()->assertSee('ya está matriculado');
         $this->get('/matriculas/nueva?alumno='.Alumno::factory()->create()->id."&periodo={$periodo->id}")->assertOk()->assertSee('Matricular');
         $this->get('/matriculas/continuidad?periodo='.$periodo->id)->assertOk();
 

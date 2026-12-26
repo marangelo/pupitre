@@ -1,4 +1,4 @@
-<x-layouts.app title="Pasar a continuidad" :sub="$destino ? 'Matricular en '.$destino->nombre.' a los alumnos de una sección '.($origen ? 'de '.$origen->nombre : 'del año anterior') : 'Inicio de año'" section="matriculas">
+<x-layouts.app title="Matricular en grupo" :sub="$destino ? 'Matricular en '.$destino->nombre.' a los alumnos de una sección '.($origen ? 'de '.$origen->nombre : 'del año anterior') : 'Inicio de año'" section="matriculas">
     <x-slot:actions>
         <a href="{{ route('matriculas.index', array_filter(['periodo' => $destino?->id])) }}" class="btn btn-line pressable">← Matrículas</a>
     </x-slot:actions>
@@ -6,7 +6,7 @@
     @if (! $destino)
         <div class="card"><div class="empty"><strong>Aún no hay años lectivos</strong>Crea el año lectivo nuevo y sus secciones.</div></div>
     @elseif (! $origen)
-        <div class="card"><div class="empty"><strong>{{ $destino->nombre }} no tiene un año anterior</strong>La continuidad pasa alumnos del año anterior al nuevo. Elige otro año:
+        <div class="card"><div class="empty"><strong>{{ $destino->nombre }} no tiene un año anterior</strong>Aquí se matriculan juntos los alumnos de una sección del año anterior. Elige otro año:
             <form method="GET" action="{{ route('matriculas.continuidad') }}" class="mx-auto mt-4 max-w-60" data-mat-autoenvio>
                 <x-campo.seleccion name="periodo" label="Año de destino" :opciones="$periodos" :value="$destino->id" />
             </form>
@@ -66,7 +66,7 @@
                         </div>
                     </fieldset>
 
-                    <x-supuesto class="mt-4">Se matriculan como «Continuidad» con el estado inicial de <code>config/matricula.php</code> ({{ config('matricula.estado_inicial') }}). Si no caben todos en la sección, no se matricula a ninguno.</x-supuesto>
+                    <x-supuesto class="mt-4">Se matriculan con el estado inicial de <code>config/matricula.php</code> ({{ config('matricula.estado_inicial') }}). Si no caben todos en la sección, no se matricula a ninguno.</x-supuesto>
 
                     <div class="form-actions mt-4">
                         <button type="submit" class="btn btn-solid pressable mat-tactil">Matricular a los marcados</button>

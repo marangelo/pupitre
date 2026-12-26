@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Matricula;
 
 use App\Enums\EstadoMatricula;
-use App\Enums\TipoIngreso;
 use App\Models\Alumno;
 use App\Models\Matricula;
 use App\Models\Seccion;
@@ -14,7 +13,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * Matrícula nueva (docs/reglas-de-negocio.md → Matrícula):
- * una por alumno y año, en una sección del año, sin superar el cupo; el traslado exige colegio.
+ * una por alumno y año, en una sección del año, sin superar el cupo; el tipo de ingreso no se pregunta (lo guarda el sistema).
  * El cupo se vuelve a comprobar con la sección bloqueada al guardar (Cupos::asegurar).
  */
 class GuardarMatriculaRequest extends FormRequest
@@ -31,8 +30,6 @@ class GuardarMatriculaRequest extends FormRequest
             'alumno_id' => ['required', 'integer', Rule::exists('alumnos', 'id')],
             'seccion_id' => ['required', 'integer', Rule::exists('secciones', 'id')],
             'fecha_matricula' => ['required', 'date'],
-            'tipo' => ['required', Rule::enum(TipoIngreso::class)],
-            'colegio_procedencia' => ['nullable', 'required_if:tipo,traslado', 'string', 'max:150'],
             'estado' => ['required', Rule::in([EstadoMatricula::Pendiente->value, EstadoMatricula::Activa->value])],
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ];
@@ -74,15 +71,12 @@ class GuardarMatriculaRequest extends FormRequest
             'alumno_id' => 'alumno',
             'seccion_id' => 'sección',
             'fecha_matricula' => 'fecha de matrícula',
-            'tipo' => 'tipo de ingreso',
-            'colegio_procedencia' => 'colegio de procedencia',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'colegio_procedencia.required_if' => 'En un traslado indica de qué colegio viene.',
             'seccion_id.required' => 'Elige la sección.',
         ];
     }

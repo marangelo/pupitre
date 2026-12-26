@@ -648,7 +648,11 @@ export function initModales() {
     };
     document.addEventListener('click', (e) => {
         const a = e.target.closest('[data-modal-abrir]');
-        if (a) return abrir(document.getElementById(a.dataset.modalAbrir));
+        if (a) {
+            const dlg = document.getElementById(a.dataset.modalAbrir);
+            if (dlg && a.matches('a[href]')) e.preventDefault(); // el enlace queda para quien no tiene JS
+            return abrir(dlg);
+        }
         if (e.target.closest('[data-modal-cerrar]')) return cerrar(e.target.closest('dialog.modal'));
         if (e.target.matches?.('dialog.modal')) cerrar(e.target); // tocar el fondo
     });

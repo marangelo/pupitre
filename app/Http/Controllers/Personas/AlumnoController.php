@@ -16,6 +16,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -77,6 +78,7 @@ class AlumnoController extends Controller
             'alumno' => new Alumno,
             'sexos' => $this->sexos(),
             'codigoSiguiente' => $this->codigos->siguiente(), // referencia: el definitivo se toma al guardar
+            'matricular' => $request->integer('matricular') ?: null, // viene de "Matricular": al guardar, sigue a la matrícula
         ]);
     }
 
@@ -99,7 +101,12 @@ class AlumnoController extends Controller
             }
         }
 
-        return redirect()->route('alumnos.show', $alumno)->with('ok', "Se registró a {$alumno->nombres} {$alumno->apellidos} con el código {$alumno->codigo}.");
+        $ok = "Se registró a {$alumno->nombres} {$alumno->apellidos} con el código {$alumno->codigo}.";
+        if ($request->filled('matricular') && Route::has('matriculas.create')) {
+            return redirect()->route('matriculas.create', ['alumno' => $alumno->id, 'periodo' => $request->integer('matricular')])->with('ok', $ok.' Ahora elige su sección.');
+        }
+
+        return redirect()->route('alumnos.show', $alumno)->with('ok', $ok);
     }
 
     /** Expediente: datos, encargados, historial de matrículas y accesos a notas y cuenta. */

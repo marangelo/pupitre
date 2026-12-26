@@ -32,7 +32,9 @@
                 </dd></div>
                 <div><dt>Año lectivo</dt><dd>{{ $matricula->periodo->nombre }}</dd></div>
                 <div><dt>Sección</dt><dd>{{ $nombreSeccion }}</dd></div>
-                <div><dt>Tipo de ingreso</dt><dd>{{ $matricula->tipo->etiqueta() }}@if ($matricula->colegio_procedencia)<span class="td-sub">Viene de {{ $matricula->colegio_procedencia }}</span>@endif</dd></div>
+                @if ($matricula->colegio_procedencia)
+                    <div><dt>Colegio de procedencia</dt><dd>{{ $matricula->colegio_procedencia }}</dd></div>
+                @endif
                 <div><dt>Fecha de matrícula</dt><dd>{{ $matricula->fecha_matricula->format('d/m/Y') }}</dd></div>
                 @if ($matricula->fecha_retiro)
                     <div><dt>Retiro</dt><dd>{{ $matricula->fecha_retiro->format('d/m/Y') }}<span class="td-sub">{{ $matricula->motivo_retiro }}</span></dd></div>

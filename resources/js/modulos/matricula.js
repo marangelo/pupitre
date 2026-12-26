@@ -1,6 +1,6 @@
 /*
- * Módulo Matrícula: selectores que recargan la página, campo "colegio de procedencia"
- * solo en traslados y marcar/desmarcar alumnos en "Pasar a continuidad".
+ * Módulo Matrícula: selectores que recargan la página, buscador de la ventana "Matricular"
+ * y marcar/desmarcar alumnos en "Matricular en grupo".
  * No hace nada si su marcado no está en la página.
  */
 
@@ -24,22 +24,33 @@ document.querySelectorAll('form[data-mat-autoenvio]').forEach((form) => {
     });
 });
 
-// Colegio de procedencia: visible solo en un traslado (o si ya tiene valor / error).
-document.querySelectorAll('form[data-mat-form]').forEach((form) => {
-    const tipo = form.querySelector('[data-mat-tipo]');
-    const caja = form.querySelector('[data-mat-procedencia]');
-    if (!tipo || !caja) return;
-    const input = caja.querySelector('input');
-    const sync = () => {
-        const traslado = tipo.value === 'traslado';
-        caja.hidden = !traslado && !input.value && !input.matches('[aria-invalid]');
-        input.required = traslado;
+// Ventana "Matricular": busca mientras se escribe.
+document.querySelectorAll('[data-mat-buscar]').forEach((caja) => {
+    const q = caja.querySelector('[data-mat-q]');
+    const res = caja.querySelector('[data-mat-resultados]');
+    let timer;
+    let controller;
+    const pedir = async () => {
+        controller?.abort();
+        const mio = (controller = new AbortController());
+        const url = new URL(caja.dataset.endpoint, location.origin);
+        url.searchParams.set('q', q.value.trim());
+        try {
+            const r = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: mio.signal });
+            if (r.ok) res.innerHTML = await r.text();
+        } catch (e) {
+            if (e.name !== 'AbortError') res.innerHTML = '<p class="field-error">No se pudo buscar. Intenta de nuevo.</p>';
+        }
     };
-    tipo.addEventListener('change', () => {
-        sync();
-        if (tipo.value === 'traslado') input.focus();
+    q.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(pedir, 250);
     });
-    sync();
+    q.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        res.querySelector('a.vincular-opcion:not([aria-disabled])')?.click(); // Enter abre el primero
+    });
 });
 
 // Continuidad: contador de marcados y "marcar / desmarcar todos".

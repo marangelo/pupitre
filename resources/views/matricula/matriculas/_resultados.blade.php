@@ -17,7 +17,7 @@
         @else
             Aún no hay alumnos matriculados{{ $periodo ? ' en '.$periodo->nombre : '' }}.
             @if ($periodo)
-                <div class="mt-4"><a href="{{ route('matriculas.create', ['periodo' => $periodo->id]) }}" class="btn btn-solid pressable">Nueva matrícula</a></div>
+                <div class="mt-4"><a href="{{ route('matriculas.create', ['periodo' => $periodo->id]) }}" class="btn btn-solid pressable" data-modal-abrir="matricular">Matricular</a></div>
             @endif
         @endif
     </div>
@@ -28,7 +28,6 @@
                 <tr>
                     <x-th-orden campo="alumno" :orden="$orden">Alumno</x-th-orden>
                     <x-th-orden campo="seccion" :orden="$orden">Sección</x-th-orden>
-                    <th scope="col">Tipo</th>
                     <th scope="col">Estado</th>
                     <x-th-orden campo="fecha" :orden="$orden">Matrícula</x-th-orden>
                     <th scope="col"><span class="sr-only">Acciones</span></th>
@@ -42,7 +41,6 @@
                             <span class="td-sub num">{{ $m->alumno->codigo }}</span>
                         </td>
                         <td>{{ $m->seccion->grado->nombre }} {{ $m->seccion->nombre }}</td>
-                        <td>{{ $m->tipo->etiqueta() }}</td>
                         <td>@include('matricula.matriculas._estado', ['estado' => $m->estado])</td>
                         <td class="whitespace-nowrap">{{ $m->fecha_matricula->format('d/m/Y') }}</td>
                         <td class="text-right">

@@ -119,7 +119,6 @@
                             <tr>
                                 <th scope="col">Año</th>
                                 <th scope="col">Grado y sección</th>
-                                <th scope="col">Tipo</th>
                                 <th scope="col">Estado</th>
                                 <th scope="col">Fecha</th>
                             </tr>
@@ -129,7 +128,6 @@
                                 <tr>
                                     <td class="num"><strong>{{ $m->periodo->nombre }}</strong></td>
                                     <td>{{ $m->seccion->grado->nombre }} {{ $m->seccion->nombre }}</td>
-                                    <td>{{ $m->tipo->etiqueta() }}@if ($m->colegio_procedencia)<span class="td-sub">De {{ $m->colegio_procedencia }}</span>@endif</td>
                                     <td>
                                         @php($tono = ['activa' => 'tag-ok', 'pendiente' => 'tag-warn', 'retirada' => 'tag-bad', 'finalizada' => 'tag-neutral'][$m->estado->value] ?? 'tag-neutral')
                                         <span class="tag {{ $tono }}">{{ $m->estado->etiqueta() }}</span>

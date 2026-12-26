@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Matricula;
 
 use App\Enums\EstadoMatricula;
-use App\Enums\TipoIngreso;
 use App\Models\Matricula;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -31,8 +30,6 @@ class ActualizarMatriculaRequest extends FormRequest
 
         return [
             'fecha_matricula' => ['required', 'date'],
-            'tipo' => ['required', Rule::enum(TipoIngreso::class)],
-            'colegio_procedencia' => ['nullable', 'required_if:tipo,traslado', 'string', 'max:150'],
             'estado' => $retirada
                 ? ['prohibited']
                 : ['required', Rule::in([EstadoMatricula::Pendiente->value, EstadoMatricula::Activa->value, EstadoMatricula::Finalizada->value])],
@@ -56,13 +53,12 @@ class ActualizarMatriculaRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['fecha_matricula' => 'fecha de matrícula', 'tipo' => 'tipo de ingreso', 'colegio_procedencia' => 'colegio de procedencia'];
+        return ['fecha_matricula' => 'fecha de matrícula'];
     }
 
     public function messages(): array
     {
         return [
-            'colegio_procedencia.required_if' => 'En un traslado indica de qué colegio viene.',
             'estado.prohibited' => 'La matrícula está retirada: usa «Reactivar» para cambiar su estado.',
         ];
     }
