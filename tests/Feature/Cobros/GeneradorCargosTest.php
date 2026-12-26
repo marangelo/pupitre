@@ -40,7 +40,7 @@ class GeneradorCargosTest extends TestCase
         $this->assertCount(10, $mensualidades);
         $this->assertSame('2031-02-01', $mensualidades->first()->mes->toDateString());
         $this->assertSame('2031-11-01', $mensualidades->last()->mes->toDateString());
-        $this->assertSame('2031-02-28', $mensualidades->first()->fecha_vencimiento->toDateString());
+        $this->assertSame('2031-02-10', $mensualidades->first()->fecha_vencimiento->toDateString()); // vence el 10 (cobros.dia_vencimiento_mensualidad)
         $this->assertSame('2031-01-20', $mensualidades->first()->fecha_emision->toDateString());
 
         $matricula = Cargo::where('matricula_id', $m->id)->where('concepto_id', $this->cMatricula->id)->sole();

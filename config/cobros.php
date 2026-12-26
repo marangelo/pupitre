@@ -13,8 +13,8 @@ return [
     // (de fecha_inicio a fecha_fin del periodo). Falta el dato de cuántos meses se cobran.
     'meses' => null,
 
-    // Día del mes en que vence cada mensualidad. null = último día del mes.
-    'dia_vencimiento_mensualidad' => null,
+    // Día del mes en que vence cada mensualidad (confirmado dic. 2026: hasta el 10). null = último día del mes.
+    'dia_vencimiento_mensualidad' => 10,
 
     // Matrícula y papelería vencen el primer día de clases (o el día de emisión, si ya pasó).
     // Actividades: vencen el día de la actividad; si no tiene fecha, estos días después de emitir.
