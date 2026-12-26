@@ -1,5 +1,9 @@
+@php($puedeAnular = ! $pago->anulado && auth()->user()->tieneRol('administrador'))
 <x-layouts.app :title="'Recibo '.$pago->numero_recibo" :sub="$pago->anulado ? 'Anulado' : 'Pago del '.fecha_larga($pago->fecha_pago)" section="pagos">
     <x-slot:actions>
+        @if ($puedeAnular)
+            <button type="button" class="btn btn-line text-danger pressable" data-modal-abrir="anular-recibo">Anular</button>
+        @endif
         <button type="button" class="btn btn-line" data-cobros-imprimir>Imprimir</button>
         <a href="{{ route('pagos.create') }}" class="btn btn-solid" data-modal-abrir="pago-buscar">Registrar otro pago</a>
     </x-slot:actions>
@@ -56,17 +60,19 @@
         </footer>
     </article>
 
-    @if (! $pago->anulado && auth()->user()->tieneRol('administrador'))
-        <section class="card card-pad mt-6 no-print" aria-labelledby="t-anular">
-            <h2 id="t-anular" class="cobros-h2">Anular recibo</h2>
-            <p class="field-hint mb-3">El recibo no se borra: queda marcado como anulado y los cargos recuperan su saldo.</p>
-            <form method="POST" action="{{ route('pagos.anular', $pago) }}" class="cobros-fila-form" novalidate
-                  data-swal-confirm="¿Anular el recibo {{ $pago->numero_recibo }}?" data-swal-texto="Los cargos volverán a tener saldo. No se puede deshacer." data-swal-boton="Sí, anular" data-swal-peligro>
+    {{-- Anular: botón arriba y ventana que pide el motivo. Con error de validación se reabre. --}}
+    @if ($puedeAnular)
+        <x-modal id="anular-recibo" :titulo="'Anular recibo '.$pago->numero_recibo" sub="El recibo no se borra: queda anulado y los cargos vuelven a tener saldo." :abrir="$errors->has('motivo')">
+            <form method="POST" action="{{ route('pagos.anular', $pago) }}" class="grid gap-4" novalidate>
                 @csrf
-                <x-campo.texto name="motivo" label="Motivo" maxlength="100" required />
-                <button type="submit" class="btn btn-danger">Anular recibo</button>
+                <x-campo.texto name="motivo" label="¿Por qué se anula?" maxlength="100" required autocomplete="off"
+                               placeholder="Ej.: monto equivocado, se aplicó al alumno incorrecto" hint="Queda guardado en el recibo. No se puede deshacer." />
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
+                    <button type="submit" class="btn btn-danger pressable">Anular recibo</button>
+                </div>
             </form>
-        </section>
+        </x-modal>
     @endif
 
     @include('cobros.pagos._modal-buscar')
