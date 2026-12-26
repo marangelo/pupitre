@@ -79,7 +79,7 @@ Por alumno y corte se guarda el porcentaje de asistencia, el de puntualidad y el
 | Cobro | Dónde está el precio | Cargos que se generan |
 |---|---|---|
 | Matrícula, papelería | `tarifas`, por grado y año | Uno al año |
-| Mensualidad | `tarifas`, por grado y año | Uno por mes; `mes` = primer día del mes; vence el **10 de ese mes** (confirmado dic. 2026, `cobros.dia_vencimiento_mensualidad`) |
+| Mensualidad | `tarifas`, por grado y año | Uno por mes; `mes` = primer día del mes; vence el **10 de ese mes**. Se cobran **12, de enero a diciembre**, aunque las clases terminen en noviembre (confirmado dic. 2026, `cobros.meses`, `cobros.dia_vencimiento_mensualidad`) |
 | Actividades | `actividad_costos` | Uno por concepto, solo a quien participa |
 
 - **La base no genera cargos**: lo hace la aplicación.

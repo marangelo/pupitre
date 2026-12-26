@@ -9,9 +9,10 @@ return [
     // false = solo se generan las mensualidades hasta el mes en curso (las demás, al volver a generar).
     'mensualidades_al_matricular' => (bool) env('COBROS_MENSUALIDADES_AL_MATRICULAR', true),
 
-    // Meses que se cobran (1 = enero … 12 = diciembre). null = todos los meses del año lectivo
-    // (de fecha_inicio a fecha_fin del periodo). Falta el dato de cuántos meses se cobran.
-    'meses' => null,
+    // Meses que se cobran (1 = enero … 12 = diciembre), desde el mes de inicio del año lectivo hasta
+    // diciembre. Confirmado dic. 2026: de enero a diciembre (12), aunque las clases terminen en noviembre.
+    // null = solo los meses del año lectivo (de fecha_inicio a fecha_fin).
+    'meses' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
 
     // Día del mes en que vence cada mensualidad (confirmado dic. 2026: hasta el 10). null = último día del mes.
     'dia_vencimiento_mensualidad' => 10,

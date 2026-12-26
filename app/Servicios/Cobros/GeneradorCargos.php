@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  *
  *  - Matrícula y papelería: un cargo por matrícula, una sola vez.
  *  - Mensualidad: un cargo por mes, con mes = primer día del mes. Meses: config('cobros.meses')
- *    o los del año lectivo. Supuesto: se generan todas al matricular (config cobros.mensualidades_al_matricular).
+ *    (pueden pasar del fin de clases, p. ej. diciembre) o, si es null, los del año lectivo. Supuesto: se generan todas al matricular (config cobros.mensualidades_al_matricular).
  *  - Actividades: solo a los participantes elegidos, con el precio más específico
  *    (sección > grado > general; en cada nivel primero el del sexo del alumno).
  *
@@ -212,12 +212,19 @@ final class GeneradorCargos
             ->first();
     }
 
-    /** Meses que se cobran en el año lectivo (primer día de cada mes). @return list<Carbon> */
+    /**
+     * Meses que se cobran en el año lectivo (primer día de cada mes).
+     * Con cobros.meses se cobran esos meses desde el mes de inicio hasta diciembre del año en que
+     * termina, aunque las clases acaben antes (el colegio cobra de enero a diciembre).
+     *
+     * @return list<Carbon>
+     */
     public static function mesesDelPeriodo(Carbon $inicio, Carbon $fin): array
     {
         $permitidos = config('cobros.meses');
+        $hasta = $permitidos === null ? $fin : $fin->copy()->endOfYear();
         $meses = [];
-        for ($m = $inicio->copy()->startOfMonth(); $m->lessThanOrEqualTo($fin); $m->addMonth()) {
+        for ($m = $inicio->copy()->startOfMonth(); $m->lessThanOrEqualTo($hasta); $m->addMonth()) {
             if ($permitidos === null || in_array($m->month, $permitidos, true)) {
                 $meses[] = $m->copy();
             }

@@ -27,6 +27,7 @@ class GeneradorCargosTest extends TestCase
         parent::setUp();
         $this->escenario();
         $this->hoy = Carbon::parse('2031-01-20');
+        config(['cobros.meses' => null]); // estas pruebas cuentan solo los meses del año lectivo (feb–nov)
     }
 
     public function test_genera_matricula_papeleria_y_una_mensualidad_por_mes(): void
@@ -164,5 +165,16 @@ class GeneradorCargosTest extends TestCase
         $r = app(GeneradorCargos::class)->paraActividad($act, [$this->matricula()->id, $ajena->id], $this->hoy);
         $this->assertSame(1, $r->creados);
         $this->assertNotEmpty($r->avisos);
+    }
+
+    public function test_con_los_doce_meses_se_cobra_de_enero_a_diciembre_aunque_las_clases_acaben_antes(): void
+    {
+        config(['cobros.meses' => range(1, 12)]);
+
+        $meses = GeneradorCargos::mesesDelPeriodo(Carbon::parse('2026-01-28'), Carbon::parse('2026-11-25'));
+
+        $this->assertCount(12, $meses);
+        $this->assertSame('2026-01-01', $meses[0]->toDateString());
+        $this->assertSame('2026-12-01', $meses[11]->toDateString());
     }
 }

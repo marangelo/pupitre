@@ -119,7 +119,7 @@ class PantallasTest extends TestCase
         $this->actingAs($caja);
 
         $this->post("/cobros/cuentas/matricula/{$m1->id}/generar")->assertSessionHas('ok');
-        $this->assertSame(12, Cargo::where('matricula_id', $m1->id)->count());
+        $this->assertSame(13, Cargo::where('matricula_id', $m1->id)->count()); // matrícula + papelería + 11 mensualidades (feb–dic)
 
         $this->get("/cobros/cuentas?periodo={$this->periodo->id}")->assertOk()->assertSee('Hermano Uno')->assertSee('Morosidad por sección');
         $this->get("/cobros/cuentas/buscar?periodo={$this->periodo->id}&f=vencidos")->assertOk()->assertSee('Hermano Uno')->assertDontSee('Hermano Dos');
