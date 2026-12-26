@@ -9,7 +9,12 @@
                 <h2 id="t-conceptos" class="cobros-h2">Conceptos de cobro</h2>
                 <p class="field-hint">Todo lo que el colegio puede cobrar. Si ya se usó, se desactiva en lugar de borrarse.</p>
             </div>
-            <x-listado-toolbar class="toolbar-cabecera" :action="route('tarifas.index')" :listado="$listado" buscar="Buscar concepto…" :pagina="10" />
+            <div class="cobros-cabecera-controles">
+                @if ($periodo)
+                    @include('cobros._periodo', ['action' => route('tarifas.index')])
+                @endif
+                <x-listado-toolbar class="toolbar-cabecera" :action="route('tarifas.index')" :listado="$listado" buscar="Buscar concepto…" :pagina="10" />
+            </div>
         </header>
         <div data-results aria-live="polite" aria-busy="false">
             @include('cobros.tarifas._conceptos', $listado)
@@ -25,7 +30,6 @@
                     <h2 id="t-tarifas" class="cobros-h2">Tarifas de {{ $periodo->nombre }}</h2>
                     <p class="field-hint">Matrícula, papelería y mensualidad por grado. Deja vacío lo que no se cobra.</p>
                 </div>
-                @include('cobros._periodo', ['action' => route('tarifas.index')])
             </header>
 
             <p class="cobros-nota" role="note">
