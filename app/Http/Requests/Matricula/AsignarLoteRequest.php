@@ -9,8 +9,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Asignar de una vez varias materias de una sección (regla 2: sección + materia).
- * docentes[materia_id] = docente_id; las vacías se omiten. Misma fecha de inicio para todas.
+ * Asignar un profesor a una o varias materias de una sección (regla 2: sección + materia).
+ * Llega materias[] (las marcadas) o solo (el botón de una fila) + docente_id; se arma docentes[materia_id] = docente_id.
+ * Misma fecha de inicio para todas.
  * Las mismas validaciones que una sola: materia del plan del grado y docente activo;
  * el cruce de fechas lo revisa Relevo::asignar.
  */
@@ -23,7 +24,9 @@ class AsignarLoteRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['docentes' => array_filter((array) $this->input('docentes', []), fn ($v) => filled($v))]);
+        $materias = $this->filled('solo') ? [$this->input('solo')] : (array) $this->input('materias', []);
+        $docente = $this->input('docente_id');
+        $this->merge(['docentes' => filled($docente) ? array_fill_keys(array_filter($materias, 'filled'), $docente) : []]);
     }
 
     /** @return array<string, mixed> */
@@ -60,7 +63,7 @@ class AsignarLoteRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'docentes.required' => 'Elige el docente de al menos una materia.',
+            'docentes.required' => 'Marca al menos una materia y elige el profesor.',
             'docentes.*.exists' => 'Elige docentes activos.',
         ];
     }

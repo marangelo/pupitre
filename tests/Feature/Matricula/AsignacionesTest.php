@@ -172,7 +172,7 @@ class AsignacionesTest extends TestCase
         ];
     }
 
-    public function test_asigna_varias_materias_de_una_vez(): void
+    public function test_asigna_un_profesor_a_varias_o_a_una_materia(): void
     {
         $grado = $this->seccion->grado;
         $otra = Materia::factory()->create(['nombre' => 'Lengua de prueba']);
@@ -182,28 +182,33 @@ class AsignacionesTest extends TestCase
         $luis = Docente::factory()->create();
 
         $this->get("/asignaciones?periodo={$this->seccion->periodo_id}&seccion={$this->seccion->id}")->assertOk()
-            ->assertSee('<dialog id="asig-elegir"', false)->assertSee('<dialog id="asig-relevo"', false)
-            ->assertSee('Usar también en las demás materias sin profesor')->assertSee('name="docentes['.$otra->id.']"', false);
+            ->assertSee('<dialog id="asig-elegir"', false)->assertSee('name="materias[]" value="'.$otra->id.'"', false)
+            ->assertSee('Asignar profesor');
 
-        // Una vacía se omite; las otras dos quedan con su docente.
-        $this->post('/asignaciones/lote', [
-            'seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-02-01',
-            'docentes' => [$this->materia->id => $ana->id, $otra->id => $luis->id, $tercera->id => ''],
-        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('ok', 'Se asignaron 2 materias.');
-        $this->assertSame(2, Asignacion::where('seccion_id', $this->seccion->id)->count());
+        // Varias marcadas, un profesor.
+        $this->post('/asignaciones/lote', ['seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-02-01',
+            'materias' => [$this->materia->id, $otra->id], 'docente_id' => $ana->id])
+            ->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('ok', 'Se asignaron 2 materias.');
 
-        // Todas o ninguna: Lengua ya tiene docente, así que Ciencias tampoco se guarda.
-        $this->post('/asignaciones/lote', [
-            'seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-03-01',
-            'docentes' => [$tercera->id => $ana->id, $otra->id => $ana->id],
-        ])->assertSessionHasErrors('docentes');
-        $this->assertFalse(Asignacion::where('materia_id', $tercera->id)->exists());
+        // Una sola (botón de la fila): "solo" manda aunque haya marcadas.
+        $this->post('/asignaciones/lote', ['seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-02-01',
+            'materias' => [$otra->id], 'solo' => $tercera->id, 'docente_id' => $luis->id])
+            ->assertSessionHasNoErrors()->assertSessionHas('ok', 'Se asignó 1 materia.');
+        $this->assertSame($luis->id, Asignacion::where('materia_id', $tercera->id)->value('docente_id'));
+        $this->assertSame(3, Asignacion::where('seccion_id', $this->seccion->id)->count());
 
-        // Nada elegido / materia fuera del plan.
-        $this->post('/asignaciones/lote', ['seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-02-01', 'docentes' => [$tercera->id => '']])
-            ->assertSessionHasErrors(['docentes' => 'Elige el docente de al menos una materia.']);
+        // Todas o ninguna: una ya asignada frena a las demás.
+        $nueva = Materia::factory()->create();
+        $grado->materias()->attach($nueva->id);
+        $this->post('/asignaciones/lote', ['seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-03-01',
+            'materias' => [$nueva->id, $otra->id], 'docente_id' => $ana->id])->assertSessionHasErrors('docentes');
+        $this->assertFalse(Asignacion::where('materia_id', $nueva->id)->exists());
+
+        // Nada marcado / materia fuera del plan.
+        $this->post('/asignaciones/lote', ['seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-02-01', 'docente_id' => $ana->id])
+            ->assertSessionHasErrors(['docentes' => 'Marca al menos una materia y elige el profesor.']);
         $fuera = Materia::factory()->create();
-        $this->post('/asignaciones/lote', ['seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-02-01', 'docentes' => [$fuera->id => $ana->id]])
+        $this->post('/asignaciones/lote', ['seccion_id' => $this->seccion->id, 'fecha_inicio' => '2031-02-01', 'materias' => [$fuera->id], 'docente_id' => $ana->id])
             ->assertSessionHasErrors('docentes');
     }
 }

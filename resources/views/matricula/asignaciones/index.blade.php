@@ -92,29 +92,39 @@
                     </div>
                 @else
                     @php($pendientes = $plan->filter(fn ($m) => ! $actuales->has($m->id)))
+                    @php($marcadas = array_map('strval', (array) old('materias', [])))
                     {{--
-                        Materias sin profesor: "Asignar" abre la lista de profesores; lo elegido queda "por asignar"
-                        en la fila y "Guardar asignaciones" (arriba) guarda todas juntas. Con profesor: "Cambiar" = relevo.
+                        Asignar: marcar una o varias materias sin profesor y "Asignar profesor", o el botón "Asignar" de una fila.
+                        La ventana muestra la lista de profesores; al tocar uno se guarda (AsignarLoteRequest).
                     --}}
-                    <form method="POST" action="{{ route('asignaciones.lote') }}" novalidate data-asig-lote id="asig-lote">
+                    <form method="POST" action="{{ route('asignaciones.lote') }}" novalidate data-asig-lote>
                         @csrf
                         <input type="hidden" name="seccion_id" value="{{ $seccion->id }}">
+                        <input type="hidden" name="solo" value="" data-asig-solo>
                         @if ($pendientes->isNotEmpty())
                             <div class="asig-barra">
-                                <p class="td-sub" data-asig-cuenta>Toca «Asignar» en cada materia para elegir su profesor.</p>
-                                <div class="asig-barra-acciones">
-                                    <x-campo.fecha name="fecha_inicio" label="Desde" :value="old('fecha_inicio', $inicioSugerido)" required />
-                                    <button type="submit" class="btn btn-solid pressable" data-asig-guardar disabled>Guardar asignaciones</button>
-                                </div>
+                                <label class="asig-check">
+                                    <input type="checkbox" data-asig-todas aria-label="Seleccionar todas las materias sin profesor">
+                                    <span class="td-sub" data-asig-cuenta>Seleccionar todas ({{ $pendientes->count() }} sin profesor)</span>
+                                </label>
+                                <button type="button" class="btn btn-solid pressable" data-modal-abrir="asig-elegir" data-asig-varias disabled>Asignar profesor</button>
                             </div>
                             @error('docentes')<div class="alerta mx-4 my-3" role="alert">{{ $message }}</div>@enderror
+                            @error('fecha_inicio')<div class="alerta mx-4 my-3" role="alert">{{ $message }}</div>@enderror
                         @endif
                         <ul class="mat-lista" role="list" aria-label="Materias de {{ $nombreSeccion }}">
                             @foreach ($plan as $materia)
                                 @php($a = $actuales->get($materia->id))
-                                @php($elegido = $a ? null : old('docentes.'.$materia->id))
-                                <li class="mat-materia" @unless ($a) data-asig-fila="{{ $materia->id }}" @endunless>
-                                    <div class="min-w-0">
+                                <li class="mat-materia asig-fila">
+                                    @if ($pendientes->isNotEmpty())
+                                        <span class="asig-check">
+                                            @unless ($a)
+                                                <input type="checkbox" name="materias[]" value="{{ $materia->id }}" data-asig-materia data-nombre="{{ $materia->nombre }}"
+                                                       @checked(in_array((string) $materia->id, $marcadas, true)) aria-label="Seleccionar {{ $materia->nombre }}">
+                                            @endunless
+                                        </span>
+                                    @endif
+                                    <div class="min-w-0 flex-1">
                                         <strong class="text-ink block">{{ $materia->nombre }}</strong>
                                         @if ($a)
                                             <span class="td-sub">
@@ -125,14 +135,7 @@
                                                 @if ($a->fecha_inicio->gt($referencia)) Empieza el @else Desde @endif {{ $a->fecha_inicio->format('d/m/Y') }}@if ($a->fecha_fin) · hasta {{ $a->fecha_fin->format('d/m/Y') }}@endif
                                             </span>
                                         @else
-                                            <input type="hidden" name="docentes[{{ $materia->id }}]" value="{{ $elegido }}" data-asig-valor>
-                                            <span @class(['td-sub font-semibold', 'text-azul' => $elegido, 'text-warn' => ! $elegido]) data-asig-estado>
-                                                @if ($elegido && isset($docentesActivos[$elegido]))
-                                                    Por asignar: {{ $docentesActivos[$elegido] }}
-                                                @else
-                                                    Sin profesor
-                                                @endif
-                                            </span>
+                                            <span class="td-sub text-warn font-semibold">Sin profesor</span>
                                         @endif
                                     </div>
                                     <div class="mat-acciones">
@@ -143,49 +146,44 @@
                                                     aria-label="Cambiar profesor de {{ $materia->nombre }}">Cambiar</button>
                                             <a href="{{ route('asignaciones.cerrar', $a) }}" class="btn btn-line btn-sm pressable" aria-label="Cerrar asignación de {{ $materia->nombre }}">Cerrar</a>
                                         @else
-                                            <button type="button" class="btn btn-solid btn-sm pressable" data-modal-abrir="asig-elegir" data-asig-abrir="{{ $materia->id }}" data-materia="{{ $materia->nombre }}"
-                                                    aria-label="Asignar profesor a {{ $materia->nombre }}">{{ $elegido ? 'Cambiar' : 'Asignar' }}</button>
+                                            <button type="button" class="btn btn-line btn-sm pressable" data-modal-abrir="asig-elegir" data-asig-una="{{ $materia->id }}" data-materia="{{ $materia->nombre }}"
+                                                    aria-label="Asignar profesor a {{ $materia->nombre }}">Asignar</button>
                                         @endif
                                     </div>
                                 </li>
                             @endforeach
                         </ul>
-                    </form>
 
-                    {{-- Elegir profesor de una materia (lista con buscador). --}}
-                    <x-modal id="asig-elegir" titulo="Asignar profesor" sub="">
-                        <div class="grid gap-3" data-asig-elegir>
-                            <label class="search-box vincular-busqueda">
-                                <span class="sr-only">Buscar profesor</span>
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                                <input type="search" autocomplete="off" spellcheck="false" placeholder="Buscar profesor…" data-asig-q>
-                            </label>
-                            @if (empty($docentesActivos))
-                                <p class="field-hint">No hay profesores activos. Regístralos en <a class="text-azul font-semibold" href="{{ route('docentes.create') }}">Docentes</a>.</p>
-                            @else
-                                <ul class="vincular-lista asig-docentes" role="list">
-                                    @foreach ($docentesActivos as $id => $nombre)
-                                        <li>
-                                            <button type="button" class="vincular-opcion pressable" data-asig-docente="{{ $id }}" data-nombre="{{ $nombre }}">
-                                                @include('personas._avatar', ['nombre' => $nombre, 'foto' => null])
-                                                <span class="min-w-0 flex-1 truncate text-left font-semibold">{{ $nombre }}</span>
-                                                <span class="coincidencia-ir" aria-hidden="true">›</span>
-                                            </button>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                                <label class="check">
-                                    <input type="checkbox" data-asig-todas>
-                                    <span><strong class="text-ink block text-[14px]">Usar también en las demás materias sin profesor</strong>
-                                        <span class="field-hint">Útil cuando un profesor da todo el grado.</span></span>
+                        {{-- Lista de profesores: tocar uno guarda. --}}
+                        <x-modal id="asig-elegir" titulo="Asignar profesor" sub="">
+                            <div class="grid gap-3" data-asig-elegir>
+                                <x-campo.fecha name="fecha_inicio" label="Desde" :value="old('fecha_inicio', $inicioSugerido)" required />
+                                <label class="search-box vincular-busqueda">
+                                    <span class="sr-only">Buscar profesor</span>
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                                    <input type="search" autocomplete="off" spellcheck="false" placeholder="Buscar profesor…" data-asig-q>
                                 </label>
-                                <div class="flex justify-between gap-2">
-                                    <button type="button" class="btn btn-line pressable" data-asig-quitar>Dejar sin profesor</button>
+                                @if (empty($docentesActivos))
+                                    <p class="field-hint">No hay profesores activos. Regístralos en <a class="text-azul font-semibold" href="{{ route('docentes.create') }}">Docentes</a>.</p>
+                                @else
+                                    <ul class="vincular-lista asig-docentes" role="list">
+                                        @foreach ($docentesActivos as $id => $nombre)
+                                            <li>
+                                                <button type="submit" name="docente_id" value="{{ $id }}" class="vincular-opcion pressable" data-nombre="{{ $nombre }}">
+                                                    @include('personas._avatar', ['nombre' => $nombre, 'foto' => null])
+                                                    <span class="min-w-0 flex-1 truncate text-left font-semibold">{{ $nombre }}</span>
+                                                    <span class="coincidencia-ir" aria-hidden="true">›</span>
+                                                </button>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                                <div class="flex justify-end">
                                     <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
                                 </div>
-                            @endif
-                        </div>
-                    </x-modal>
+                            </div>
+                        </x-modal>
+                    </form>
 
                     {{-- Cambiar profesor de una materia asignada = relevo (el anterior queda en el historial). --}}
                     @php($relevoErr = $errors->any() && old('_modal') === 'asig-relevo')

@@ -76,62 +76,59 @@ document.querySelectorAll('form[data-mat-continuidad]').forEach((form) => {
     contar();
 });
 
-// Docentes por sección: elegir profesor por materia en una ventana; "Guardar asignaciones" guarda todas.
+// Docentes por sección: marcar materias (o el "Asignar" de una fila) y elegir el profesor en la ventana.
 document.querySelectorAll('form[data-asig-lote]').forEach((form) => {
-    const caja = document.querySelector('[data-asig-elegir]');
+    const todas = form.querySelector('[data-asig-todas]');
+    const casillas = [...form.querySelectorAll('[data-asig-materia]')];
     const cuenta = form.querySelector('[data-asig-cuenta]');
-    const guardar = form.querySelector('[data-asig-guardar]');
-    const filas = [...form.querySelectorAll('[data-asig-fila]')];
-    let materia = null;
+    const varias = form.querySelector('[data-asig-varias]');
+    const solo = form.querySelector('[data-asig-solo]');
+    const sub = form.querySelector('#asig-elegir .modal-sub');
+    const total = casillas.length;
 
-    const poner = (fila, id, nombre) => {
-        fila.querySelector('[data-asig-valor]').value = id;
-        fila.querySelector('[data-asig-estado]').textContent = id ? `Por asignar: ${nombre}` : 'Sin profesor';
-        fila.querySelector('[data-asig-abrir]').textContent = id ? 'Cambiar' : 'Asignar';
-        fila.querySelector('[data-asig-estado]').classList.toggle('text-azul', !!id);
-        fila.querySelector('[data-asig-estado]').classList.toggle('text-warn', !id);
-    };
     const contar = () => {
-        const n = filas.filter((f) => f.querySelector('[data-asig-valor]').value).length;
-        if (cuenta) cuenta.textContent = n === 0 ? 'Toca «Asignar» en cada materia para elegir su profesor.' : n === 1 ? '1 materia por guardar.' : `${n} materias por guardar.`;
-        if (guardar) {
-            guardar.disabled = n === 0;
-            guardar.textContent = n ? `Guardar asignaciones (${n})` : 'Guardar asignaciones';
+        const n = casillas.filter((c) => c.checked).length;
+        if (cuenta) cuenta.textContent = n === 0 ? `Seleccionar todas (${total} sin profesor)` : n === 1 ? '1 materia seleccionada' : `${n} materias seleccionadas`;
+        if (varias) {
+            varias.disabled = n === 0;
+            varias.textContent = n ? `Asignar profesor (${n})` : 'Asignar profesor';
+        }
+        if (todas) {
+            todas.checked = n === total && total > 0;
+            todas.indeterminate = n > 0 && n < total;
         }
     };
+    todas?.addEventListener('change', () => {
+        casillas.forEach((c) => (c.checked = todas.checked));
+        contar();
+    });
+    form.addEventListener('change', (e) => e.target.matches('[data-asig-materia]') && contar());
 
     form.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-asig-abrir]');
-        if (!b || !caja) return;
-        materia = b.dataset.asigAbrir;
-        const dlg = caja.closest('dialog');
-        dlg.querySelector('.modal-sub').textContent = b.dataset.materia;
-        const q = caja.querySelector('[data-asig-q]');
-        q.value = '';
-        caja.querySelectorAll('[data-asig-docente]').forEach((d) => (d.closest('li').hidden = false));
-        caja.querySelector('[data-asig-todas]').checked = false;
+        const una = e.target.closest('[data-asig-una]');
+        if (una) {
+            solo.value = una.dataset.asigUna; // solo esta materia, sin tocar lo marcado
+            if (sub) sub.textContent = una.dataset.materia;
+        } else if (e.target.closest('[data-asig-varias]')) {
+            solo.value = '';
+            const nombres = casillas.filter((c) => c.checked).map((c) => c.dataset.nombre);
+            if (sub) sub.textContent = nombres.length === 1 ? nombres[0] : `${nombres.length} materias: ${nombres.slice(0, 3).join(', ')}${nombres.length > 3 ? '…' : ''}`;
+        } else {
+            return;
+        }
+        const q = form.querySelector('[data-asig-q]');
+        if (q) {
+            q.value = '';
+            form.querySelectorAll('.asig-docentes li').forEach((li) => (li.hidden = false));
+        }
     });
-    caja?.querySelector('[data-asig-q]').addEventListener('input', (e) => {
+    form.querySelector('[data-asig-q]')?.addEventListener('input', (e) => {
         const t = e.target.value.trim().toLowerCase();
-        caja.querySelectorAll('[data-asig-docente]').forEach((d) => (d.closest('li').hidden = !d.dataset.nombre.toLowerCase().includes(t)));
+        form.querySelectorAll('.asig-docentes [data-nombre]').forEach((b) => (b.closest('li').hidden = !b.dataset.nombre.toLowerCase().includes(t)));
     });
-    caja?.addEventListener('click', (e) => {
-        const d = e.target.closest('[data-asig-docente]');
-        const quitar = e.target.closest('[data-asig-quitar]');
-        if (!d && !quitar) return;
-        const id = d ? d.dataset.asigDocente : '';
-        const nombre = d ? d.dataset.nombre : '';
-        const todas = d && caja.querySelector('[data-asig-todas]').checked;
-        filas.forEach((f) => {
-            const vacia = !f.querySelector('[data-asig-valor]').value;
-            if (f.dataset.asigFila === materia || (todas && vacia)) poner(f, id, nombre);
-        });
-        contar();
-        caja.closest('dialog').querySelector('[data-modal-cerrar]')?.click();
-    });
+    form.querySelector('[data-asig-q]')?.addEventListener('keydown', (e) => e.key === 'Enter' && e.preventDefault());
     contar();
 });
-
 // Cambiar profesor (relevo): la fila trae la ruta, la materia y la fecha sugerida.
 document.querySelectorAll('form[data-asig-relevo-form]').forEach((form) => {
     document.addEventListener('click', (e) => {

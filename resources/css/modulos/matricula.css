@@ -363,43 +363,62 @@
         }
     }
 }
-/* ---------- Docentes por sección: asignar por ventana ---------- */
+/* ---------- Docentes por sección: marcar y asignar ---------- */
 @layer components {
     .asig-barra {
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-end;
+        align-items: center;
         justify-content: space-between;
-        gap: 12px 16px;
-        padding: 14px 16px;
+        gap: 10px 16px;
+        padding: 12px 16px;
         border-bottom: 1px solid var(--color-border-soft);
         background: var(--color-surface-2, #f7f9fc);
         border-radius: 16px 16px 0 0;
     }
-    .asig-barra > p {
-        align-self: center;
+    .asig-check {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 10px;
+        min-width: 20px;
+        cursor: pointer;
     }
-    .asig-barra-acciones {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        gap: 12px;
+    .asig-check input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--color-azul);
+        cursor: pointer;
     }
-    .asig-barra-acciones .field {
-        width: 190px;
+    .mat-materia.asig-fila {
+        justify-content: flex-start;
+        gap: 14px;
     }
-    .asig-barra-acciones .btn {
-        min-height: 44px;
+    .mat-materia.asig-fila:has(input[data-asig-materia]:checked) {
+        background: #f1f4fc;
     }
     .asig-docentes {
-        max-height: min(46vh, 360px);
+        max-height: min(42vh, 340px);
         overflow-y: auto;
     }
     @media (max-width: 639px) {
-        .asig-barra-acciones,
-        .asig-barra-acciones .field,
-        .asig-barra-acciones .btn {
+        .asig-barra .btn {
             width: 100%;
+        }
+        /* Casilla, materia y botón en una línea; con profesor (Cambiar/Cerrar) baja debajo. */
+        .mat-materia.asig-fila {
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+        }
+        .mat-materia.asig-fila > .min-w-0 {
+            flex: 1 1 0;
+        }
+        .mat-materia.asig-fila .mat-acciones:has([data-asig-relevo]) {
+            width: 100%;
+            padding-left: 32px;
+            justify-content: flex-start;
         }
     }
 }
