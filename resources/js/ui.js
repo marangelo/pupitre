@@ -660,3 +660,29 @@ export function initModales() {
     }, true);
     $$('dialog.modal[data-abrir-al-cargar]').forEach(abrir);
 }
+
+/* ---------- Contraseñas: botón de ojo (<x-campo.clave>) ---------- */
+/** Muestra u oculta la contraseña; el cursor se queda donde estaba. */
+export function initClaves() {
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-clave-ver]');
+        if (!b) return;
+        const input = document.getElementById(b.getAttribute('aria-controls'));
+        if (!input) return;
+        const ver = input.type === 'password';
+        const { selectionStart: ini, selectionEnd: fin } = input;
+        input.type = ver ? 'text' : 'password';
+        b.setAttribute('aria-pressed', String(ver));
+        const texto = ver ? 'Ocultar contraseña' : 'Mostrar contraseña';
+        b.setAttribute('aria-label', texto);
+        b.title = texto;
+        input.focus({ preventScroll: true });
+        try {
+            input.setSelectionRange(ini, fin);
+        } catch {}
+    });
+    // Al enviar, vuelve a ocultarlas (que el navegador no guarde la vista en texto).
+    document.addEventListener('submit', (e) => {
+        e.target.querySelectorAll?.('input.clave-input[type="text"]').forEach((i) => (i.type = 'password'));
+    }, true);
+}

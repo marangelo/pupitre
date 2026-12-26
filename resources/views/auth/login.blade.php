@@ -11,12 +11,7 @@
             @error('correo')<span class="field-error" id="error-correo">{{ $message }}</span>@enderror
         </label>
 
-        <label class="field">
-            <span class="field-label">Contraseña</span>
-            <input class="input" type="password" name="contrasena" autocomplete="current-password" required
-                   @error('contrasena') aria-invalid="true" aria-describedby="error-contrasena" @enderror>
-            @error('contrasena')<span class="field-error" id="error-contrasena">{{ $message }}</span>@enderror
-        </label>
+        <x-campo.clave name="contrasena" label="Contraseña" />
 
         <button type="submit" class="btn btn-solid">Entrar</button>
         <p class="field-hint text-center">¿Olvidaste tu contraseña? Pide al administrador que la restablezca.</p>

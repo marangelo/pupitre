@@ -21,6 +21,7 @@ import {
     initConfirmaciones,
     initMenuUsuario,
     initModales,
+    initClaves,
 } from './ui.js';
 import { initFechas } from './fecha.js';
 
@@ -33,6 +34,7 @@ initConfirmaciones();
 initFechas();
 initMenuUsuario();
 initModales();
+initClaves();
 
 // Mensajes que vienen de la redirección (session('aviso') / session('ok')).
 if (window.__aviso) toast(window.__aviso, 'warning');

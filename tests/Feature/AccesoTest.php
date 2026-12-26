@@ -84,9 +84,12 @@ class AccesoTest extends TestCase
         $this->post('/login', ['correo' => 'c@acm.test', 'contrasena' => 'clave-de-prueba'])
             ->assertRedirect('/contrasena');
         $this->get('/panel')->assertRedirect('/contrasena');
-        $this->get('/contrasena')->assertOk()->assertSee('Crea tu contraseña');
+        // La primera vez no se pide la contraseña temporal.
+        $this->get('/contrasena')->assertOk()->assertSee('Crea tu contraseña')->assertDontSee('name="actual"', false)->assertSee('data-clave-ver', false);
+        $this->put('/contrasena', ['nueva' => 'clave-de-prueba', 'nueva_confirmation' => 'clave-de-prueba'])
+            ->assertSessionHasErrors(['nueva' => 'La nueva contraseña debe ser distinta de la temporal.']);
 
-        $this->put('/contrasena', ['actual' => 'clave-de-prueba', 'nueva' => 'NuevaClave1', 'nueva_confirmation' => 'NuevaClave1'])
+        $this->put('/contrasena', ['nueva' => 'NuevaClave1', 'nueva_confirmation' => 'NuevaClave1'])
             ->assertRedirect('/panel');
 
         $u->refresh();
@@ -99,6 +102,9 @@ class AccesoTest extends TestCase
     {
         $this->actingAs(Usuario::factory()->create());
 
+        // Cambio normal (no la primera vez): sí pide la actual.
+        $this->get('/contrasena')->assertOk()->assertSee('name="actual"', false);
+        $this->put('/contrasena', ['nueva' => 'NuevaClave1', 'nueva_confirmation' => 'NuevaClave1'])->assertSessionHasErrors('actual');
         $this->put('/contrasena', ['actual' => 'mal', 'nueva' => 'corta', 'nueva_confirmation' => 'otra'])
             ->assertSessionHasErrors(['actual', 'nueva']);
         $this->put('/contrasena', ['actual' => 'clave-de-prueba', 'nueva' => 'clave-de-prueba', 'nueva_confirmation' => 'clave-de-prueba'])

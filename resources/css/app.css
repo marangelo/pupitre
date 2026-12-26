@@ -2537,3 +2537,46 @@
         }
     }
 }
+
+/* ---------- Campo de contraseña con ojo (<x-campo.clave>) ---------- */
+@layer components {
+    .clave-control {
+        position: relative;
+    }
+    .clave-control .clave-input {
+        width: 100%;
+        padding-right: 52px;
+    }
+    .clave-ver {
+        position: absolute;
+        top: 50%;
+        right: 4px;
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border-radius: 10px;
+        color: var(--color-ink-soft);
+        transform: translateY(-50%);
+    }
+    .clave-ver:hover {
+        background: var(--color-hover);
+        color: var(--color-ink);
+    }
+    .clave-ver:focus-visible {
+        outline: 2px solid var(--color-azul);
+        outline-offset: -2px;
+    }
+    .clave-ver .clave-ojo-tachado,
+    .clave-ver[aria-pressed='true'] .clave-ojo {
+        display: none;
+    }
+    .clave-ver[aria-pressed='true'] .clave-ojo-tachado {
+        display: block;
+    }
+    /* Edge muestra su propio ojo: se oculta para no tener dos. */
+    .clave-input::-ms-reveal,
+    .clave-input::-ms-clear {
+        display: none;
+    }
+}
