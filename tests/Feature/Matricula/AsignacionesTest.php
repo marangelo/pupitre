@@ -182,7 +182,8 @@ class AsignacionesTest extends TestCase
         $luis = Docente::factory()->create();
 
         $this->get("/asignaciones?periodo={$this->seccion->periodo_id}&seccion={$this->seccion->id}")->assertOk()
-            ->assertSee('Mismo docente para todas')->assertSee('name="docentes['.$otra->id.']"', false);
+            ->assertSee('<dialog id="asig-elegir"', false)->assertSee('<dialog id="asig-relevo"', false)
+            ->assertSee('Usar también en las demás materias sin profesor')->assertSee('name="docentes['.$otra->id.']"', false);
 
         // Una vacía se omite; las otras dos quedan con su docente.
         $this->post('/asignaciones/lote', [
