@@ -790,3 +790,49 @@
         font-size: 13px;
     }
 }
+
+/* ---------- Notas por alumno ---------- */
+@layer components {
+    .ev-fila-alumno {
+        cursor: pointer;
+    }
+    .ev-fila-alumno:hover td {
+        background: var(--color-hover);
+    }
+    .ev-bloque + .ev-bloque {
+        margin-top: 14px;
+    }
+    .ev-bloque-cab {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0 6px;
+        border-bottom: 2px solid var(--color-border-soft);
+        color: var(--color-ink);
+        font-size: 14px;
+    }
+    .ev-bloque-cab span {
+        color: var(--color-ink-soft);
+        font-size: 13px;
+    }
+    .ev-bloque-cab .num {
+        color: var(--color-ink);
+        font-weight: 700;
+    }
+    .ev-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #f1f4fc;
+        color: var(--color-ink);
+        font-weight: 650;
+    }
+    .ev-total strong {
+        color: var(--color-navy);
+        font-size: 24px;
+    }
+}

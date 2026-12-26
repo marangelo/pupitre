@@ -53,6 +53,9 @@ function initPlanilla() {
                 input.dataset.valor = data.puntos ?? '';
                 input.value = data.puntos ?? '';
                 cambio = true;
+                const total = $('[data-total-nota]', root);
+                if (total) total.textContent = data.nota_corte ?? '—';
+                pintarTotales();
                 marcar(celda, input, 'ok');
             } catch {
                 marcar(celda, input, 'error', 'Sin conexión. La nota no se guardó.');
@@ -78,6 +81,15 @@ function initPlanilla() {
             }
         }
 
+        // Lo que lleva en cada parte (con tope 70 / 30), según lo escrito en la ventana.
+        function pintarTotales() {
+            $$('[data-componente][data-tope]', root).forEach((b) => {
+                const suma = $$('.planilla-input', b).reduce((t, i) => t + (Number(normalizar(i.dataset.valor || '')) || 0), 0);
+                const el = $('[data-total-componente]', b);
+                if (el) el.textContent = String(Math.round(Math.min(suma, Number(b.dataset.tope)) * 100) / 100);
+            });
+        }
+
         root.addEventListener('change', (e) => {
             if (e.target.matches('.planilla-input')) guardar(e.target);
         });
@@ -90,8 +102,8 @@ function initPlanilla() {
             const arriba = e.key === 'ArrowUp';
             if (!abajo && !arriba) return;
             e.preventDefault();
-            const fila = input.closest('[data-celda]');
-            const destino = (arriba ? fila.previousElementSibling : fila.nextElementSibling)?.querySelector('.planilla-input');
+            const todos = $$('.planilla-input', root);
+            const destino = todos[todos.indexOf(input) + (arriba ? -1 : 1)];
             if (destino) {
                 destino.focus();
                 destino.select();

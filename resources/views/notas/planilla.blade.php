@@ -72,9 +72,6 @@
                                         · <span @class(['text-warn' => $matriculas->isNotEmpty() && $hechos < count($ids)])>{{ $hechos }} de {{ count($ids) }} con nota</span></span>
                                 </div>
                                 <div class="ev-acciones">
-                                    @if ($matriculas->isNotEmpty())
-                                        <button type="button" class="btn btn-solid btn-sm pressable" data-modal-abrir="notas-{{ $e->id }}">{{ $abierto ? 'Poner notas' : 'Ver notas' }}</button>
-                                    @endif
                                     @if ($abierto)
                                         <button type="button" class="icon-btn" aria-label="Editar {{ $e->nombre }}" title="Editar"
                                                 data-modal-abrir="ev-form" data-ev-editar
@@ -112,14 +109,17 @@
                 @endforeach
             </div>
 
-            {{-- Paso 2: resultado. Solo lectura: de dónde sale la nota de cada alumno. --}}
-            <h2 class="ev-paso"><span>2</span> Nota del corte</h2>
+            {{-- Paso 2: las notas se ponen por alumno. Tocar a un alumno abre sus tareas y su examen del corte. --}}
+            <h2 class="ev-paso"><span>2</span> Notas de cada alumno</h2>
             @if ($matriculas->isEmpty())
                 <div class="card empty">
                     <strong>No hay alumnos activos en {{ $etiquetaSeccion }}</strong>
                     Cuando se activen las matrículas de la sección, aparecerán aquí.
                 </div>
             @else
+                @if ($evaluaciones->isNotEmpty())
+                    <p class="field-hint mb-3">{{ $abierto ? 'Toca a un alumno para escribir lo que sacó en cada tarea y en el examen.' : 'Toca a un alumno para ver sus notas.' }}</p>
+                @endif
                 <div class="card">
                     <div class="tbl-box">
                         <table class="tbl ev-resultado">
@@ -130,15 +130,17 @@
                                         <th scope="col" class="th-num">{{ $k->nombre }} <span class="font-normal normal-case">(de {{ cantidad($k->porcentaje) }})</span></th>
                                     @endforeach
                                     <th scope="col" class="th-num">Nota del corte <span class="font-normal normal-case">(de 100)</span></th>
+                                    <th scope="col"><span class="sr-only">Acciones</span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($matriculas as $m)
                                     @php($nota = $notas[$m->id] ?? null)
-                                    <tr>
+                                    @php($faltan = $evaluaciones->filter(fn ($e) => ! isset($puntos[$m->id][$e->id]))->count())
+                                    <tr @class(['ev-fila-alumno' => $evaluaciones->isNotEmpty()]) @if ($evaluaciones->isNotEmpty()) data-modal-abrir="alumno-{{ $m->id }}" @endif>
                                         <td>
                                             <strong>{{ $m->alumno->apellidos }}, {{ $m->alumno->nombres }}</strong>
-                                            <span class="td-sub">{{ $m->alumno->codigo }}</span>
+                                            <span class="td-sub">{{ $m->alumno->codigo }}@if ($evaluaciones->isNotEmpty()) · @if ($faltan)<span class="text-warn">le faltan {{ $faltan }}</span>@else completo @endif @endif</span>
                                         </td>
                                         @foreach ($componentes as $k)
                                             <td class="td-num">
@@ -150,6 +152,11 @@
                                             </td>
                                         @endforeach
                                         <td class="td-num ev-nota" title="{{ $nota === null ? '' : 'Exacta: '.number_format($nota, 2) }}">{{ $nota === null ? '—' : $redondear($nota) }}</td>
+                                        <td class="text-right">
+                                            @if ($evaluaciones->isNotEmpty())
+                                                <button type="button" class="btn btn-line btn-sm pressable" data-modal-abrir="alumno-{{ $m->id }}">{{ $abierto ? 'Poner notas' : 'Ver' }}</button>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -159,29 +166,44 @@
                 </div>
             @endif
 
-            {{-- Ventanas "Poner notas": una por evaluación, con la lista de alumnos. Cada nota se guarda al salir de la casilla. --}}
-            @foreach ($evaluaciones as $e)
-                <x-modal :id="'notas-'.$e->id" :titulo="$e->nombre" :sub="$e->componente->nombre.' · vale '.cantidad($e->puntaje_maximo).' pts'">
+            {{-- Ventana de cada alumno: sus tareas y su examen del corte, con el total que lleva. Cada nota se guarda al salir. --}}
+            @foreach ($matriculas as $m)
+                @continue($evaluaciones->isEmpty())
+                <x-modal :id="'alumno-'.$m->id" :titulo="$m->alumno->apellidos.', '.$m->alumno->nombres" :sub="'Corte '.$corte->numero.' · '.$asignacion->materia->nombre">
                     <div data-planilla @unless ($abierto) data-solo-lectura @endunless>
-                        <ul class="ev-alumnos" role="list">
-                            @foreach ($matriculas as $m)
-                                @php($p = $puntos[$m->id][$e->id] ?? null)
-                                <li class="ev-alumno" data-celda>
-                                    <label for="c-{{ $e->id }}-{{ $m->id }}" class="min-w-0 flex-1">
-                                        <strong class="block truncate">{{ $m->alumno->apellidos }}, {{ $m->alumno->nombres }}</strong>
-                                        <span class="td-sub">{{ $m->alumno->codigo }}</span>
-                                    </label>
-                                    <span class="planilla-celda ev-celda">
-                                        <input id="c-{{ $e->id }}-{{ $m->id }}" class="input planilla-input num" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"
-                                               value="{{ $p === null ? '' : cantidad($p) }}" data-valor="{{ $p === null ? '' : cantidad($p) }}"
-                                               data-url="{{ route('notas.calificar', $e) }}" data-matricula="{{ $m->id }}" data-max="{{ (float) $e->puntaje_maximo }}"
-                                               placeholder="—" @disabled(! $abierto)>
-                                        <span class="ev-de">/ {{ cantidad($e->puntaje_maximo) }}</span>
-                                    </span>
-                                </li>
+                        <div class="ev-alumnos">
+                            @foreach ($componentes as $k)
+                                @php($deK = $evaluaciones->where('componente_id', $k->id))
+                                @continue($deK->isEmpty())
+                                <div class="ev-bloque" data-componente="{{ $k->id }}" data-tope="{{ (float) $k->porcentaje }}">
+                                    <div class="ev-bloque-cab">
+                                        <strong>{{ $k->nombre }}</strong>
+                                        <span>lleva <span class="num" data-total-componente>{{ cantidad($obtenidos($m->id, $k)) }}</span> de {{ cantidad($k->porcentaje) }} pts</span>
+                                    </div>
+                                    @foreach ($deK as $e)
+                                        @php($p = $puntos[$m->id][$e->id] ?? null)
+                                        <div class="ev-alumno" data-celda>
+                                            <label for="c-{{ $e->id }}-{{ $m->id }}" class="min-w-0 flex-1">
+                                                <span class="block truncate font-semibold text-ink">{{ $e->nombre }}</span>
+                                                @if ($e->fecha)<span class="td-sub">{{ fecha_corta($e->fecha) }}</span>@endif
+                                            </label>
+                                            <span class="planilla-celda ev-celda">
+                                                <input id="c-{{ $e->id }}-{{ $m->id }}" class="input planilla-input num" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"
+                                                       value="{{ $p === null ? '' : cantidad($p) }}" data-valor="{{ $p === null ? '' : cantidad($p) }}"
+                                                       data-url="{{ route('notas.calificar', $e) }}" data-matricula="{{ $m->id }}" data-max="{{ (float) $e->puntaje_maximo }}"
+                                                       placeholder="—" @disabled(! $abierto)>
+                                                <span class="ev-de">de {{ cantidad($e->puntaje_maximo) }}</span>
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                </div>
                             @endforeach
-                        </ul>
-                        <p class="field-hint mt-3">{{ $abierto ? 'Escribe lo que sacó cada alumno; se guarda solo. Enter pasa al siguiente. Deja vacío si aún no lo calificas.' : 'Corte cerrado: solo lectura.' }}</p>
+                        </div>
+                        <div class="ev-total">
+                            <span>Nota del corte</span>
+                            <strong class="num" data-total-nota>{{ ($notas[$m->id] ?? null) === null ? '—' : $redondear($notas[$m->id]) }}</strong>
+                        </div>
+                        <p class="field-hint mt-2">{{ $abierto ? 'Escribe lo que sacó; se guarda solo. Enter pasa a la siguiente. Deja vacío lo que aún no calificas.' : 'Corte cerrado: solo lectura.' }}</p>
                         <div class="mt-4 flex justify-end">
                             <button type="button" class="btn btn-solid pressable" data-modal-cerrar>Listo</button>
                         </div>
