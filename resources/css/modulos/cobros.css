@@ -600,3 +600,48 @@
         }
     }
 }
+
+/* ---------- Pagos y recibos: filtros y buscador en una fila ---------- */
+@layer components {
+    .pagos-barra {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 16px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--color-border-soft);
+    }
+    .pagos-filtros {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+    }
+    .pagos-barra .toolbar-cabecera {
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding: 0;
+        border: 0;
+    }
+    .pagos-barra .toolbar-cabecera .search-box {
+        width: 240px;
+    }
+    @media (min-width: 640px) {
+        .pagos-filtros .fecha-compacto {
+            width: 160px;
+        }
+        .pagos-filtros .fecha-compacto .fecha-texto {
+            min-width: 0;
+        }
+    }
+    @media (max-width: 639px) {
+        .pagos-barra .toolbar-cabecera {
+            width: 100%;
+        }
+        .pagos-barra .toolbar-cabecera .search-box {
+            flex: 1;
+            width: auto;
+        }
+    }
+}
