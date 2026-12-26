@@ -16,8 +16,8 @@ class CalculadoraNotasTest extends TestCase
     use ArmaAnioEscolar;
     use DatabaseTransactions;
 
-    /** Caso de prueba de docs/reglas-de-negocio.md: clase, C1..C4, Sem I, Sem II, Final, Nivel. */
-    private const BOLETIN_REAL = [
+    /** Caso de prueba de docs/reglas-de-negocio.md (notas inventadas): clase, C1..C4, Sem I, Sem II, Final, Nivel. */
+    private const BOLETIN_EJEMPLO = [
         ['Creciendo en Valores', 91, 86, 89, 95, 90, 93, 91, 'AA'],
         ['Derecho y Dignidad de la Mujer', 78, 83, 81, 88, 85, 87, 84, 'AS'],
         ['Educación Física', 97, 100, 99, 94, 99, 97, 98, 'AA'],
@@ -51,10 +51,10 @@ class CalculadoraNotasTest extends TestCase
         }
     }
 
-    public function test_reproduce_exactamente_el_boletin_real(): void
+    public function test_reproduce_exactamente_el_boletin_de_ejemplo(): void
     {
         $matricula = $this->matricula();
-        foreach (self::BOLETIN_REAL as $i => [$nombre, $c1, $c2, , $c3, $c4]) {
+        foreach (self::BOLETIN_EJEMPLO as $i => [$nombre, $c1, $c2, , $c3, $c4]) {
             $escala = str_starts_with($nombre, 'Desempeño') ? $this->escalaDesempeno : $this->escalaClases;
             $materia = $this->materia($nombre, $i + 1, $escala);
             foreach ([1 => $c1, 2 => $c2, 3 => $c3, 4 => $c4] as $corte => $nota) {
@@ -67,7 +67,7 @@ class CalculadoraNotasTest extends TestCase
         $this->assertLessThanOrEqual(10, count(DB::getQueryLog()), 'El boletín se arma con pocas consultas.');
 
         $this->assertCount(13, $boletin->filas);
-        foreach (self::BOLETIN_REAL as $i => [$nombre, $c1, $c2, $s1, $c3, $c4, $s2, $final, $nivel]) {
+        foreach (self::BOLETIN_EJEMPLO as $i => [$nombre, $c1, $c2, $s1, $c3, $c4, $s2, $final, $nivel]) {
             $fila = $boletin->filas[$i];
             $this->assertSame($nombre, $fila->materia);
             $this->assertSame(
