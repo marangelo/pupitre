@@ -2,13 +2,27 @@
     $seccion = $asignacion->seccion;
     $abierto = $corte && ! $corte->cerrado;
     $etiquetaSeccion = $seccion->grado->nombre.' '.$seccion->nombre;
+    $redondear = fn ($n) => \App\Servicios\Notas\CalculadoraNotas::redondear($n);
+    $ids = $matriculas->modelKeys();
+    // Cuántos alumnos activos tienen nota en cada evaluación.
+    $calificados = fn ($e) => collect($ids)->filter(fn ($id) => isset($puntos[$id][$e->id]))->count();
+    // Aporte de un componente a la nota de un alumno: puntos obtenidos ÷ posibles × porcentaje.
+    $aporte = function ($matriculaId, $k) use ($evaluaciones, $puntos) {
+        $deK = $evaluaciones->where('componente_id', $k->id);
+        $posibles = $deK->sum(fn ($e) => (float) $e->puntaje_maximo);
+        if ($posibles <= 0) {
+            return null;
+        }
+        $obtenidos = $deK->sum(fn ($e) => (float) ($puntos[$matriculaId][$e->id] ?? 0));
+
+        return ['obtenidos' => $obtenidos, 'posibles' => $posibles, 'aporte' => $obtenidos / $posibles * (float) $k->porcentaje];
+    };
+    // Errores del formulario de evaluación: se reabre la ventana con lo escrito.
+    $formError = $errors->hasAny(['nombre', 'puntaje_maximo', 'componente_id', 'corte_id', 'fecha']);
 @endphp
 <x-layouts.app :title="$asignacion->materia->nombre" :sub="$etiquetaSeccion.' · Año '.$seccion->periodo->nombre.($corte ? ' · Corte '.$corte->numero : '')" section="notas">
     <x-slot:actions>
         <a href="{{ route('notas.index') }}" class="btn btn-line pressable">← Mis clases</a>
-        @if ($abierto && $componentes->isNotEmpty())
-            <a href="{{ route('notas.evaluaciones.create', [$asignacion, 'corte' => $corte->id]) }}" class="btn btn-solid pressable">Nueva evaluación</a>
-        @endif
     </x-slot:actions>
 
     @if ($cortes->isEmpty())
@@ -17,7 +31,7 @@
             El administrador debe crear los semestres y cortes de {{ $seccion->periodo->nombre }}.
         </div>
     @else
-        <nav class="seg mb-3 overflow-x-auto" aria-label="Cortes">
+        <nav class="seg mb-4 overflow-x-auto" aria-label="Cortes">
             @foreach ($cortes as $c)
                 <a href="{{ route('notas.planilla', [$asignacion, 'corte' => $c->id]) }}" @class(['seg-btn', 'on' => $c->id === $corte->id])
                    @if ($c->id === $corte->id) aria-current="page" @endif>
@@ -27,7 +41,7 @@
         </nav>
 
         @unless ($abierto)
-            <div class="alerta mb-3" role="note"><strong>Corte {{ $corte->numero }} cerrado.</strong> Las notas son solo de lectura. Si hay que corregir algo, pide al administrador que lo reabra.</div>
+            <div class="alerta mb-4" role="note"><strong>Corte {{ $corte->numero }} cerrado.</strong> Las notas son solo de lectura. Si hay que corregir algo, pide al administrador que lo reabra.</div>
         @endunless
 
         @if ($componentes->isEmpty())
@@ -36,111 +50,191 @@
                 El administrador debe definir los componentes de {{ $seccion->periodo->nombre }} (por ejemplo, Acumulativo 70% y Examen 30%).
             </div>
         @else
-            {{-- Resumen por componente: cuánto vale y cuántos puntos posibles lleva en este corte. --}}
-            <div class="planilla-resumen mb-3">
+            {{-- Paso 1: qué se evaluó y cuánto vale. Una lista por componente, con sus acciones a la vista. --}}
+            <h2 class="ev-paso"><span>1</span> Tareas y exámenes del corte {{ $corte->numero }}</h2>
+            @if ($evaluaciones->isEmpty())
+                <p class="field-hint mb-3">Aún no hay evaluaciones en el corte {{ $corte->numero }}. Agrega cada tarea, prueba o examen con lo que vale.</p>
+            @endif
+            <div class="ev-grupos mb-6">
                 @foreach ($componentes as $k)
                     @php($deK = $evaluaciones->where('componente_id', $k->id))
-                    <div class="kpi">
-                        <div class="kpi-label">{{ $k->nombre }} · {{ cantidad($k->porcentaje) }}%</div>
-                        <div class="kpi-value">{{ cantidad($deK->sum(fn ($e) => (float) $e->puntaje_maximo)) }} <span class="kpi-sub">pts</span></div>
-                        <div class="kpi-sub">{{ $deK->count() }} {{ $deK->count() === 1 ? 'evaluación' : 'evaluaciones' }}</div>
-                    </div>
+                    <section class="card ev-grupo" aria-labelledby="k-{{ $k->id }}">
+                        <header class="ev-grupo-cab">
+                            <div>
+                                <h3 id="k-{{ $k->id }}" class="ev-grupo-titulo">{{ $k->nombre }}</h3>
+                                <p class="field-hint">Vale el <strong>{{ cantidad($k->porcentaje) }}%</strong> de la nota del corte</p>
+                            </div>
+                            <div class="ev-grupo-total"><span class="num">{{ cantidad($deK->sum(fn ($e) => (float) $e->puntaje_maximo)) }}</span> pts</div>
+                        </header>
+
+                        @forelse ($deK as $e)
+                            @php($hechos = $calificados($e))
+                            <div class="ev-fila">
+                                <div class="min-w-0 flex-1">
+                                    <strong class="block truncate">{{ $e->nombre }}</strong>
+                                    <span class="td-sub">Vale <span class="num">{{ cantidad($e->puntaje_maximo) }}</span> pts
+                                        · <span @class(['text-warn' => $matriculas->isNotEmpty() && $hechos < count($ids)])>{{ $hechos }} de {{ count($ids) }} con nota</span></span>
+                                </div>
+                                <div class="ev-acciones">
+                                    @if ($matriculas->isNotEmpty())
+                                        <button type="button" class="btn btn-solid btn-sm pressable" data-modal-abrir="notas-{{ $e->id }}">{{ $abierto ? 'Poner notas' : 'Ver notas' }}</button>
+                                    @endif
+                                    @if ($abierto)
+                                        <button type="button" class="icon-btn" aria-label="Editar {{ $e->nombre }}" title="Editar"
+                                                data-modal-abrir="ev-form" data-ev-editar
+                                                data-accion="{{ route('notas.evaluaciones.update', $e) }}" data-nombre="{{ $e->nombre }}"
+                                                data-puntaje="{{ cantidad($e->puntaje_maximo) }}" data-componente="{{ $e->componente_id }}" data-ev-dia="{{ $e->fecha?->toDateString() }}">
+                                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                        </button>
+                                        <form method="POST" action="{{ route('notas.evaluaciones.destroy', $e) }}"
+                                              data-swal-confirm="¿Borrar «{{ $e->nombre }}»?" data-swal-texto="{{ $hechos ? 'Se borran también sus '.$hechos.' notas. ' : '' }}No se puede deshacer." data-swal-boton="Sí, borrar" data-swal-peligro>
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="icon-btn ev-borrar" aria-label="Borrar {{ $e->nombre }}" title="Borrar">
+                                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </div>
+                        @empty
+                            <p class="ev-vacio">Nada todavía.</p>
+                        @endforelse
+
+                        @if ($abierto)
+                            <button type="button" class="ev-agregar pressable" data-modal-abrir="ev-form" data-ev-nueva data-componente="{{ $k->id }}"
+                                    data-accion="{{ route('notas.evaluaciones.store', $asignacion) }}">
+                                <span aria-hidden="true">+</span> Agregar {{ mb_strtolower($k->nombre) === 'examen' ? 'examen' : 'tarea o prueba' }}
+                            </button>
+                        @endif
+                    </section>
                 @endforeach
             </div>
 
-            <details class="card card-pad mb-3 planilla-ayuda">
-                <summary class="font-semibold">¿Cómo se calcula la nota del corte?</summary>
-                <p class="mt-2">Por cada componente: puntos obtenidos ÷ puntos posibles × porcentaje, y se suman. Una evaluación sin nota cuenta como 0.</p>
-                <p class="mt-2"><strong>Acumulativo con el total:</strong> si llevas el acumulativo en tu cuaderno, crea una sola evaluación «Acumulativo» de 100 puntos y escribe el total de cada alumno.
-                    @if ($abierto)
-                        <a class="text-azul font-semibold" href="{{ route('notas.evaluaciones.create', [$asignacion, 'corte' => $corte->id, 'plantilla' => 'acumulativo']) }}">Crear «Acumulativo» con el total</a>
-                    @endif
-                </p>
-            </details>
-
-            @if ($evaluaciones->isEmpty())
-                <div class="card empty">
-                    <strong>Aún no hay evaluaciones en el corte {{ $corte->numero }}</strong>
-                    @if ($abierto)
-                        Crea las tareas y el examen, o un solo «Acumulativo» con el total.
-                        <span class="mt-3 flex flex-wrap justify-center gap-2">
-                            <a href="{{ route('notas.evaluaciones.create', [$asignacion, 'corte' => $corte->id]) }}" class="btn btn-solid pressable">Nueva evaluación</a>
-                            <a href="{{ route('notas.evaluaciones.create', [$asignacion, 'corte' => $corte->id, 'plantilla' => 'acumulativo']) }}" class="btn btn-line pressable">Acumulativo con el total</a>
-                        </span>
-                    @endif
-                </div>
-            @elseif ($matriculas->isEmpty())
+            {{-- Paso 2: resultado. Solo lectura: de dónde sale la nota de cada alumno. --}}
+            <h2 class="ev-paso"><span>2</span> Nota del corte</h2>
+            @if ($matriculas->isEmpty())
                 <div class="card empty">
                     <strong>No hay alumnos activos en {{ $etiquetaSeccion }}</strong>
                     Cuando se activen las matrículas de la sección, aparecerán aquí.
                 </div>
             @else
-                <div class="card" data-planilla @unless ($abierto) data-solo-lectura @endunless>
-                    {{-- En el teléfono se ve una evaluación a la vez: se elige aquí. --}}
-                    <div class="planilla-selector" role="group" aria-label="Evaluación a mostrar">
-                        @foreach ($evaluaciones as $i => $e)
-                            <button type="button" @class(['chip', 'on' => $loop->first]) data-eval-tab="{{ $e->id }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">
-                                {{ $e->nombre }} <span class="num opacity-70">/{{ cantidad($e->puntaje_maximo) }}</span>
-                            </button>
-                        @endforeach
-                    </div>
-
+                <div class="card">
                     <div class="tbl-box">
-                        <table class="tbl planilla">
+                        <table class="tbl ev-resultado">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="planilla-alumno">Alumno</th>
-                                    @foreach ($evaluaciones as $e)
-                                        <th scope="col" @class(['planilla-col', 'col-on' => $loop->first]) data-col="{{ $e->id }}">
-                                            <span class="planilla-eval">
-                                                @if ($abierto)
-                                                    <a href="{{ route('notas.evaluaciones.edit', $e) }}" class="planilla-eval-nombre" title="Editar {{ $e->nombre }}">{{ $e->nombre }}</a>
-                                                @else
-                                                    <span class="planilla-eval-nombre">{{ $e->nombre }}</span>
-                                                @endif
-                                                <span class="td-sub">{{ $e->componente->nombre }} · <span class="num">/{{ cantidad($e->puntaje_maximo) }}</span>@if ($e->fecha) · {{ fecha_corta($e->fecha) }}@endif</span>
-                                            </span>
-                                        </th>
+                                    <th scope="col">Alumno</th>
+                                    @foreach ($componentes as $k)
+                                        <th scope="col" class="th-num">{{ $k->nombre }} <span class="font-normal normal-case">({{ cantidad($k->porcentaje) }}%)</span></th>
                                     @endforeach
-                                    <th scope="col" class="th-num planilla-nota">Nota del corte</th>
+                                    <th scope="col" class="th-num">Nota del corte</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($matriculas as $m)
                                     @php($nota = $notas[$m->id] ?? null)
                                     <tr>
-                                        <th scope="row" class="planilla-alumno">
-                                            <span class="planilla-nombre">{{ $m->alumno->apellidos }}, {{ $m->alumno->nombres }}</span>
+                                        <td>
+                                            <strong>{{ $m->alumno->apellidos }}, {{ $m->alumno->nombres }}</strong>
                                             <span class="td-sub">{{ $m->alumno->codigo }}</span>
-                                        </th>
-                                        @foreach ($evaluaciones as $e)
-                                            @php($p = $puntos[$m->id][$e->id] ?? null)
-                                            <td @class(['planilla-col', 'col-on' => $loop->first]) data-col="{{ $e->id }}">
-                                                <label class="planilla-celda">
-                                                    <span class="sr-only">{{ $e->nombre }} de {{ $m->alumno->nombres }} {{ $m->alumno->apellidos }} (máximo {{ cantidad($e->puntaje_maximo) }})</span>
-                                                    <input class="input planilla-input num" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"
-                                                           value="{{ $p === null ? '' : cantidad($p) }}" data-valor="{{ $p === null ? '' : cantidad($p) }}"
-                                                           data-url="{{ route('notas.calificar', $e) }}" data-matricula="{{ $m->id }}" data-max="{{ (float) $e->puntaje_maximo }}"
-                                                           placeholder="—" @disabled(! $abierto)>
-                                                </label>
+                                        </td>
+                                        @foreach ($componentes as $k)
+                                            @php($a = $aporte($m->id, $k))
+                                            <td class="td-num">
+                                                @if ($a)
+                                                    <span class="num">{{ cantidad($a['obtenidos']) }}</span> <span class="td-sub inline">de {{ cantidad($a['posibles']) }} pts</span>
+                                                    <span class="td-sub">aporta {{ number_format($a['aporte'], 1) }}</span>
+                                                @else
+                                                    <span class="td-sub inline">—</span>
+                                                @endif
                                             </td>
                                         @endforeach
-                                        <td class="td-num planilla-nota" data-nota-corte="{{ $m->id }}" title="{{ $nota === null ? '' : 'Exacta: '.number_format($nota, 2) }}">
-                                            {{ $nota === null ? '—' : \App\Servicios\Notas\CalculadoraNotas::redondear($nota) }}
-                                        </td>
+                                        <td class="td-num ev-nota" title="{{ $nota === null ? '' : 'Exacta: '.number_format($nota, 2) }}">{{ $nota === null ? '—' : $redondear($nota) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
-                    <p class="planilla-pie td-sub">
-                        @if ($abierto)
-                            Cada nota se guarda sola al salir de la celda (Enter pasa al siguiente alumno). Deja la celda vacía si aún no la calificas.
-                        @else
-                            Corte cerrado: solo lectura.
-                        @endif
-                    </p>
+                    <p class="planilla-pie td-sub">Nota = lo que aporta cada parte, sumado. Lo que no tiene nota cuenta como 0.</p>
                 </div>
+            @endif
+
+            {{-- Ventanas "Poner notas": una por evaluación, con la lista de alumnos. Cada nota se guarda al salir de la casilla. --}}
+            @foreach ($evaluaciones as $e)
+                <x-modal :id="'notas-'.$e->id" :titulo="$e->nombre" :sub="$e->componente->nombre.' · vale '.cantidad($e->puntaje_maximo).' pts'">
+                    <div data-planilla @unless ($abierto) data-solo-lectura @endunless>
+                        <ul class="ev-alumnos" role="list">
+                            @foreach ($matriculas as $m)
+                                @php($p = $puntos[$m->id][$e->id] ?? null)
+                                <li class="ev-alumno" data-celda>
+                                    <label for="c-{{ $e->id }}-{{ $m->id }}" class="min-w-0 flex-1">
+                                        <strong class="block truncate">{{ $m->alumno->apellidos }}, {{ $m->alumno->nombres }}</strong>
+                                        <span class="td-sub">{{ $m->alumno->codigo }}</span>
+                                    </label>
+                                    <span class="planilla-celda ev-celda">
+                                        <input id="c-{{ $e->id }}-{{ $m->id }}" class="input planilla-input num" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"
+                                               value="{{ $p === null ? '' : cantidad($p) }}" data-valor="{{ $p === null ? '' : cantidad($p) }}"
+                                               data-url="{{ route('notas.calificar', $e) }}" data-matricula="{{ $m->id }}" data-max="{{ (float) $e->puntaje_maximo }}"
+                                               placeholder="—" @disabled(! $abierto)>
+                                        <span class="ev-de">/ {{ cantidad($e->puntaje_maximo) }}</span>
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p class="field-hint mt-3">{{ $abierto ? 'Escribe lo que sacó cada alumno; se guarda solo. Enter pasa al siguiente. Deja vacío si aún no lo calificas.' : 'Corte cerrado: solo lectura.' }}</p>
+                        <div class="mt-4 flex justify-end">
+                            <button type="button" class="btn btn-solid pressable" data-modal-cerrar>Listo</button>
+                        </div>
+                    </div>
+                </x-modal>
+            @endforeach
+
+            {{-- Ventana Agregar / Editar evaluación: nombre, a qué parte suma y cuánto vale. --}}
+            @if ($abierto)
+                <x-modal id="ev-form" :titulo="old('_ev_titulo', 'Agregar evaluación')" sub="Lo que vale; las notas se ponen después." :abrir="$formError">
+                    <form method="POST" action="{{ old('_ev_accion', route('notas.evaluaciones.store', $asignacion)) }}" class="grid gap-4" novalidate data-ev-form>
+                        @csrf
+                        <input type="hidden" name="_method" value="{{ old('_method', 'POST') }}" data-ev-metodo>
+                        <input type="hidden" name="_ev_accion" value="{{ old('_ev_accion', route('notas.evaluaciones.store', $asignacion)) }}">
+                        <input type="hidden" name="_ev_titulo" value="{{ old('_ev_titulo', 'Agregar evaluación') }}">
+                        <input type="hidden" name="corte_id" value="{{ $corte->id }}">
+                        <input type="hidden" name="fecha" value="{{ old('fecha') }}" data-ev-fecha>
+
+                        <x-campo.texto name="nombre" label="Nombre" maxlength="100" required autocomplete="off" placeholder="Ej.: Tarea 1, Prueba corta, Examen" />
+
+                        <fieldset class="field">
+                            <legend class="field-label mb-1.5">Suma a</legend>
+                            <div class="ev-partes">
+                                @foreach ($componentes as $k)
+                                    <label class="ev-parte">
+                                        <input type="radio" name="componente_id" value="{{ $k->id }}" @checked((string) old('componente_id', $componentes->first()->id) === (string) $k->id)>
+                                        <strong>{{ $k->nombre }}</strong>
+                                        <span>{{ cantidad($k->porcentaje) }}% de la nota</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('componente_id')<span class="field-error">{{ $message }}</span>@enderror
+                        </fieldset>
+
+                        @php($errPts = $errors->first('puntaje_maximo'))
+                        <div class="field">
+                            <label class="field-label" for="f-puntaje_maximo">¿Cuántos puntos vale? <span class="text-danger" aria-hidden="true">*</span></label>
+                            <div class="ev-puntos @if ($errPts) is-error @endif">
+                                <input id="f-puntaje_maximo" name="puntaje_maximo" value="{{ old('puntaje_maximo') }}" inputmode="decimal" autocomplete="off" placeholder="Ej.: 20" required
+                                       @if ($errPts) aria-invalid="true" aria-describedby="f-puntaje_maximo-error" @endif>
+                                <span aria-hidden="true">pts</span>
+                            </div>
+                            @if ($errPts)<span class="field-error" id="f-puntaje_maximo-error">{{ $errPts }}</span>@endif
+                            @error('corte_id')<span class="field-error">{{ $message }}</span>@enderror
+                        </div>
+
+                        <div class="flex justify-end gap-2">
+                            <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
+                            <button type="submit" class="btn btn-solid pressable">Guardar</button>
+                        </div>
+                    </form>
+                </x-modal>
             @endif
         @endif
     @endif
