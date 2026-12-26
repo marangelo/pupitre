@@ -75,3 +75,22 @@ document.querySelectorAll('form[data-mat-continuidad]').forEach((form) => {
     });
     contar();
 });
+
+// Docentes por sección: asignar varias materias a la vez.
+document.querySelectorAll('form[data-asig-lote]').forEach((form) => {
+    const todas = form.querySelector('select[data-asig-todas]');
+    const filas = [...form.querySelectorAll('select[data-asig-materia]')];
+    const cuenta = form.querySelector('[data-asig-cuenta]');
+    const guardar = form.querySelector('[data-asig-guardar]');
+    const contar = () => {
+        const n = filas.filter((s) => s.value).length;
+        if (cuenta) cuenta.textContent = n === 0 ? 'Ninguna materia elegida' : n === 1 ? '1 materia por asignar' : `${n} materias por asignar`;
+        if (guardar) guardar.disabled = n === 0;
+    };
+    todas?.addEventListener('change', () => {
+        if (todas.value) filas.forEach((s) => (s.value = todas.value));
+        contar();
+    });
+    form.addEventListener('change', contar);
+    contar();
+});

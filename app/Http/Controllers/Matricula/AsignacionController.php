@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Matricula;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Matricula\AsignarDocenteRequest;
+use App\Http\Requests\Matricula\AsignarLoteRequest;
 use App\Http\Requests\Matricula\CerrarAsignacionRequest;
 use App\Http\Requests\Matricula\RelevoRequest;
 use App\Models\Asignacion;
@@ -45,6 +46,7 @@ class AsignacionController extends Controller
             'actuales' => $seccion ? $this->docentes->actualesPorMateria($seccion, $referencia) : collect(),
             'guia' => $seccion ? $this->docentes->guiaActual($seccion, $referencia) : null,
             'docentesActivos' => self::opcionesDocentes(),
+            'inicioSugerido' => $periodo ? self::inicioSugerido($periodo) : null,
         ]);
     }
 
@@ -148,6 +150,15 @@ class AsignacionController extends Controller
         $fecha = now()->startOfDay()->max($periodo->fecha_inicio);
 
         return ($minimo ? $fecha->max($minimo) : $fecha)->toDateString();
+    }
+
+    /** Varias materias de la sección a la vez (la grilla es un solo formulario). */
+    public function lote(AsignarLoteRequest $request, Relevo $relevo)
+    {
+        $d = $request->validated();
+        $n = $relevo->asignarVarias($d['seccion_id'], $d['docentes'], $d['fecha_inicio']);
+
+        return $this->volver(Seccion::query()->findOrFail($d['seccion_id']), $n === 1 ? 'Se asignó 1 materia.' : "Se asignaron {$n} materias.");
     }
 
     private function volver(Seccion $seccion, string $mensaje)

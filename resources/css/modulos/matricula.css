@@ -363,3 +363,49 @@
         }
     }
 }
+/* ---------- Docentes por sección: asignar varias ---------- */
+@layer components {
+    .asig-barra {
+        display: grid;
+        gap: 12px;
+        padding: 16px;
+        border-bottom: 1px solid var(--color-border-soft);
+        background: var(--color-surface-2, #f7f9fc);
+    }
+    .asig-select select {
+        min-width: 280px;
+        max-width: 100%;
+    }
+    .asig-pie {
+        position: sticky;
+        bottom: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--color-border-soft);
+        background: #fff;
+        border-radius: 0 0 16px 16px;
+    }
+    @media (min-width: 768px) {
+        .asig-barra {
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+            align-items: start;
+        }
+    }
+    @media (max-width: 639px) {
+        .asig-select,
+        .asig-select select {
+            width: 100%;
+            min-width: 0;
+        }
+        form[data-asig-lote] .mat-materia {
+            flex-wrap: wrap;
+        }
+        form[data-asig-lote] .mat-acciones:has(.asig-select) {
+            width: 100%;
+        }
+    }
+}

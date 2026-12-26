@@ -91,35 +91,62 @@
                         @endif
                     </div>
                 @else
-                    <ul class="mat-lista" role="list" aria-label="Materias de {{ $nombreSeccion }}">
-                        @foreach ($plan as $materia)
-                            @php($a = $actuales->get($materia->id))
-                            <li class="mat-materia">
-                                <div class="min-w-0">
-                                    <strong class="text-ink block">{{ $materia->nombre }}</strong>
-                                    @if ($a)
-                                        <span class="td-sub">
-                                            {{ $a->docente->nombres }} {{ $a->docente->apellidos }}
-                                            @if (! $a->docente->activo)<span class="tag tag-bad ml-1">Inactivo</span>@endif
-                                        </span>
-                                        <span class="td-sub">
-                                            @if ($a->fecha_inicio->gt($referencia)) Empieza el @else Desde @endif {{ $a->fecha_inicio->format('d/m/Y') }}@if ($a->fecha_fin) · hasta {{ $a->fecha_fin->format('d/m/Y') }}@endif
-                                        </span>
-                                    @else
-                                        <span class="td-sub text-warn font-semibold">Sin docente</span>
-                                    @endif
-                                </div>
-                                <div class="mat-acciones">
-                                    @if ($a)
-                                        <a href="{{ route('asignaciones.relevo', $a) }}" class="btn btn-line btn-sm pressable" aria-label="Relevo en {{ $materia->nombre }}">Relevo</a>
-                                        <a href="{{ route('asignaciones.cerrar', $a) }}" class="btn btn-line btn-sm pressable" aria-label="Cerrar asignación de {{ $materia->nombre }}">Cerrar</a>
-                                    @else
-                                        <a href="{{ route('asignaciones.create', ['seccion' => $seccion->id, 'materia' => $materia->id]) }}" class="btn btn-solid btn-sm pressable" aria-label="Asignar docente a {{ $materia->nombre }}">Asignar</a>
-                                    @endif
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
+                    @php($pendientes = $plan->filter(fn ($m) => ! $actuales->has($m->id)))
+                    {{-- Un solo formulario: cada materia sin docente trae su selector; "Mismo docente para todas" los llena. --}}
+                    <form method="POST" action="{{ route('asignaciones.lote') }}" novalidate data-asig-lote>
+                        @csrf
+                        <input type="hidden" name="seccion_id" value="{{ $seccion->id }}">
+                        @if ($pendientes->isNotEmpty())
+                            <div class="asig-barra">
+                                <x-campo.seleccion name="_todas" label="Mismo docente para todas" :opciones="$docentesActivos" vacio="Elige para llenar las {{ $pendientes->count() }} sin docente" data-asig-todas />
+                                <x-campo.fecha name="fecha_inicio" label="Desde" :value="$inicioSugerido" required />
+                            </div>
+                            @error('docentes')<div class="alerta mx-4 mb-3" role="alert">{{ $message }}</div>@enderror
+                        @endif
+                        <ul class="mat-lista" role="list" aria-label="Materias de {{ $nombreSeccion }}">
+                            @foreach ($plan as $materia)
+                                @php($a = $actuales->get($materia->id))
+                                <li class="mat-materia">
+                                    <div class="min-w-0">
+                                        <strong class="text-ink block">{{ $materia->nombre }}</strong>
+                                        @if ($a)
+                                            <span class="td-sub">
+                                                {{ $a->docente->nombres }} {{ $a->docente->apellidos }}
+                                                @if (! $a->docente->activo)<span class="tag tag-bad ml-1">Inactivo</span>@endif
+                                            </span>
+                                            <span class="td-sub">
+                                                @if ($a->fecha_inicio->gt($referencia)) Empieza el @else Desde @endif {{ $a->fecha_inicio->format('d/m/Y') }}@if ($a->fecha_fin) · hasta {{ $a->fecha_fin->format('d/m/Y') }}@endif
+                                            </span>
+                                        @else
+                                            <span class="td-sub text-warn font-semibold">Sin docente</span>
+                                        @endif
+                                    </div>
+                                    <div class="mat-acciones">
+                                        @if ($a)
+                                            <a href="{{ route('asignaciones.relevo', $a) }}" class="btn btn-line btn-sm pressable" aria-label="Relevo en {{ $materia->nombre }}">Relevo</a>
+                                            <a href="{{ route('asignaciones.cerrar', $a) }}" class="btn btn-line btn-sm pressable" aria-label="Cerrar asignación de {{ $materia->nombre }}">Cerrar</a>
+                                        @else
+                                            <label class="select-sm asig-select">
+                                                <span class="sr-only">Docente de {{ $materia->nombre }}</span>
+                                                <select name="docentes[{{ $materia->id }}]" data-asig-materia>
+                                                    <option value="">Sin docente</option>
+                                                    @foreach ($docentesActivos as $id => $nombre)
+                                                        <option value="{{ $id }}" @selected((string) old('docentes.'.$materia->id) === (string) $id)>{{ $nombre }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </label>
+                                        @endif
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                        @if ($pendientes->isNotEmpty())
+                            <div class="asig-pie">
+                                <span class="td-sub" data-asig-cuenta>Ninguna materia elegida</span>
+                                <button type="submit" class="btn btn-solid pressable" data-asig-guardar disabled>Guardar asignaciones</button>
+                            </div>
+                        @endif
+                    </form>
                 @endif
             </div>
         @endif

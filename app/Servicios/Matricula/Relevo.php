@@ -4,6 +4,7 @@ namespace App\Servicios\Matricula;
 
 use App\Models\Asignacion;
 use App\Models\Docente;
+use App\Models\Materia;
 use App\Models\SeccionGuia;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,6 +39,30 @@ final class Relevo
     }
 
     /** Docente guía para una sección sin guía en esas fechas. */
+    /**
+     * Varias materias de una sección a la vez: [materia_id => docente_id], misma fecha de inicio.
+     * Todas o ninguna: si una se cruza con otra asignación, no se guarda nada.
+     *
+     * @param  array<int, int>  $docentes
+     * @return int cuántas se asignaron
+     */
+    public function asignarVarias(int $seccionId, array $docentes, DateTimeInterface|string $desde): int
+    {
+        $nombres = Materia::query()->whereIn('id', array_keys($docentes))->pluck('nombre', 'id');
+
+        return DB::transaction(function () use ($seccionId, $docentes, $desde, $nombres) {
+            foreach ($docentes as $materiaId => $docenteId) {
+                try {
+                    $this->asignar($seccionId, (int) $materiaId, (int) $docenteId, $desde);
+                } catch (ValidationException $e) {
+                    throw ValidationException::withMessages(['docentes' => ($nombres[$materiaId] ?? 'Materia').': '.collect($e->errors())->flatten()->first()]);
+                }
+            }
+
+            return count($docentes);
+        });
+    }
+
     public function asignarGuia(int $seccionId, int $docenteId, DateTimeInterface|string $desde): SeccionGuia
     {
         $inicio = Carbon::parse($desde)->startOfDay();

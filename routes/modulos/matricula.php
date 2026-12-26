@@ -34,6 +34,7 @@ Route::middleware('rol:administrador')->group(function () {
         Route::get('/', [AsignacionController::class, 'index'])->name('index');
         Route::get('/nueva', [AsignacionController::class, 'create'])->name('create');
         Route::post('/', [AsignacionController::class, 'store'])->name('store');
+        Route::post('/lote', [AsignacionController::class, 'lote'])->name('lote');
         Route::get('/historial/{seccion}', [AsignacionController::class, 'historial'])->whereNumber('seccion')->name('historial');
         Route::get('/{asignacion}/relevo', [AsignacionController::class, 'relevo'])->whereNumber('asignacion')->name('relevo');
         Route::post('/{asignacion}/relevo', [AsignacionController::class, 'relevar'])->whereNumber('asignacion')->name('relevar');
