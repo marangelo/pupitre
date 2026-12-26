@@ -24,6 +24,15 @@ document.querySelectorAll('form[data-mat-autoenvio]').forEach((form) => {
     });
 });
 
+// Matricular: cambiar el año recarga con el mismo alumno.
+document.querySelectorAll('select[data-mat-ir-periodo]').forEach((sel) => {
+    sel.addEventListener('change', () => {
+        const url = new URL(location.href);
+        url.searchParams.set('periodo', sel.value);
+        location.assign(url);
+    });
+});
+
 // Ventana "Matricular": busca mientras se escribe.
 document.querySelectorAll('[data-mat-buscar]').forEach((caja) => {
     const q = caja.querySelector('[data-mat-q]');

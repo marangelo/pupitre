@@ -44,11 +44,13 @@
                 @if (! $periodo)
                     <div class="empty"><strong>Aún no hay años lectivos</strong>Crea el año lectivo y sus secciones para matricular.</div>
                 @else
-                    <form method="GET" action="{{ route('matriculas.create') }}" class="mat-anio" data-mat-autoenvio>
-                        <input type="hidden" name="alumno" value="{{ $alumno->id }}">
-                        <x-campo.seleccion name="periodo" label="Año lectivo" :opciones="$periodos" :value="$periodo->id" />
-                        <noscript><button type="submit" class="btn btn-line">Cambiar año</button></noscript>
-                    </form>
+                    @if ($existente || $secciones->isEmpty())
+                        <form method="GET" action="{{ route('matriculas.create') }}" class="mat-anio" data-mat-autoenvio>
+                            <input type="hidden" name="alumno" value="{{ $alumno->id }}">
+                            <x-campo.seleccion name="periodo" label="Año lectivo" :opciones="$periodos" :value="$periodo->id" />
+                            <noscript><button type="submit" class="btn btn-line">Cambiar año</button></noscript>
+                        </form>
+                    @endif
 
                     @if ($existente)
                         <div class="alerta" role="status">
@@ -60,23 +62,26 @@
                     @elseif ($secciones->isEmpty())
                         <div class="empty"><strong>Aún no hay secciones en {{ $periodo->nombre }}</strong>Crea las secciones del año para poder matricular.</div>
                     @else
-                        <form method="POST" action="{{ route('matriculas.store') }}" class="form-grid" novalidate data-mat-form>
+                        <form method="POST" action="{{ route('matriculas.store') }}" class="mat-campos" novalidate data-mat-form>
                             @csrf
                             <input type="hidden" name="alumno_id" value="{{ $alumno->id }}">
                             @error('alumno_id')<div class="alerta" role="alert">{{ $message }}</div>@enderror
+
+                            {{-- El año solo recarga la página (no se envía): la sección ya dice de qué año es. --}}
+                            <div class="form-grid-2">
+                                <x-campo.seleccion name="_periodo" label="Año lectivo" :opciones="$periodos" :value="$periodo->id" data-mat-ir-periodo />
+                                <x-campo.fecha name="fecha_matricula" label="Fecha de matrícula" :value="$matricula->fecha_matricula" required />
+                            </div>
+
 
                             @if ($ultima && $sugerida)
                                 <p class="field-hint">En {{ $ultima->periodo->nombre }} estuvo en {{ $ultima->seccion->grado->nombre }} {{ $ultima->seccion->nombre }}: se sugiere {{ $sugerida->grado->nombre }} {{ $sugerida->nombre }}.</p>
                             @endif
                             @include('matricula.matriculas._secciones', ['secciones' => $secciones, 'actual' => null, 'name' => 'seccion_id', 'sugerida' => $sugerida?->id])
 
-                            <div class="form-grid-2">
-                                <x-campo.fecha name="fecha_matricula" label="Fecha de matrícula" :value="$matricula->fecha_matricula" required />
-                            </div>
-
                             <details class="mas-opciones" @if ($errors->hasAny(['estado', 'observaciones'])) open @endif>
                                 <summary>Más opciones</summary>
-                                <div class="form-grid mt-3">
+                                <div class="form-grid-2 mt-3">
                                     <x-campo.seleccion name="estado" label="Estado" :value="$matricula->estado" required
                                                        :opciones="['activa' => 'Activa', 'pendiente' => 'Pendiente (reservada)']" />
                                     <x-campo.area name="observaciones" label="Observaciones" :value="$matricula->observaciones" maxlength="2000" />
