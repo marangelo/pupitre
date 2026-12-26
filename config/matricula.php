@@ -5,7 +5,7 @@
  * Cada una trae la opción recomendada y se muestra como <x-supuesto> en la pantalla afectada.
  */
 return [
-    // Estado con el que nace una matrícula (nueva o "Pasar a continuidad").
+    // Estado con el que nace una matrícula (individual o en grupo). Confirmado por el colegio (dic. 2026): activa.
     // 'activa': el alumno ya está en la sección. 'pendiente': reservada, falta confirmarla.
     'estado_inicial' => env('ACM_MATRICULA_ESTADO_INICIAL', 'activa'),
 

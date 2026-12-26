@@ -82,10 +82,9 @@
                             <details class="mas-opciones" @if ($errors->hasAny(['estado', 'observaciones'])) open @endif>
                                 <summary>Más opciones</summary>
                                 <div class="form-grid-2 mt-3">
-                                    <x-campo.seleccion name="estado" label="Estado" :value="$matricula->estado" required
+                                    <x-campo.seleccion name="estado" label="Estado" :value="$matricula->estado" required hint="Pendiente: lugar reservado, falta confirmarla."
                                                        :opciones="['activa' => 'Activa', 'pendiente' => 'Pendiente (reservada)']" />
                                     <x-campo.area name="observaciones" label="Observaciones" :value="$matricula->observaciones" maxlength="2000" />
-                                    <x-supuesto>La matrícula nace «{{ $matricula->estado->etiqueta() }}» por defecto (<code>config/matricula.php</code>, estado_inicial). Úsala «Pendiente» si falta confirmarla.</x-supuesto>
                                 </div>
                             </details>
 

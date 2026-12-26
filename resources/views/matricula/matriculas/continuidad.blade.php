@@ -66,7 +66,7 @@
                         </div>
                     </fieldset>
 
-                    <x-supuesto class="mt-4">Se matriculan con el estado inicial de <code>config/matricula.php</code> ({{ config('matricula.estado_inicial') }}). Si no caben todos en la sección, no se matricula a ninguno.</x-supuesto>
+                    <p class="field-hint mt-4">Se matriculan como activos. Si no caben todos en la sección, no se matricula a ninguno.</p>
 
                     <div class="form-actions mt-4">
                         <button type="submit" class="btn btn-solid pressable mat-tactil">Matricular a los marcados</button>
