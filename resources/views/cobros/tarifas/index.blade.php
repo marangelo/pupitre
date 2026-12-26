@@ -3,6 +3,19 @@
         <a href="{{ route('conceptos.create') }}" class="btn btn-solid">Nuevo concepto</a>
     </x-slot:actions>
 
+    <section class="card mb-4" aria-labelledby="t-conceptos" data-listado data-endpoint="{{ route('conceptos.buscar') }}">
+        <header class="cobros-card-head">
+            <div>
+                <h2 id="t-conceptos" class="cobros-h2">Conceptos de cobro</h2>
+                <p class="field-hint">Todo lo que el colegio puede cobrar. Si ya se usó, se desactiva en lugar de borrarse.</p>
+            </div>
+        </header>
+        <x-listado-toolbar :action="route('tarifas.index')" :listado="$listado" :filtros="['todos' => 'Todos', 'activos' => 'Activos', 'inactivos' => 'Inactivos']" buscar="Buscar concepto…" :pagina="10" />
+        <div data-results aria-live="polite" aria-busy="false">
+            @include('cobros.tarifas._conceptos', $listado)
+        </div>
+    </section>
+
     @if (! $periodo)
         @include('cobros._sin-periodos')
     @else
@@ -92,17 +105,4 @@
             </section>
         @endif
     @endif
-
-    <section class="card mt-4" aria-labelledby="t-conceptos" data-listado data-endpoint="{{ route('conceptos.buscar') }}">
-        <header class="cobros-card-head">
-            <div>
-                <h2 id="t-conceptos" class="cobros-h2">Conceptos de cobro</h2>
-                <p class="field-hint">Todo lo que el colegio puede cobrar. Si ya se usó, se desactiva en lugar de borrarse.</p>
-            </div>
-        </header>
-        <x-listado-toolbar :action="route('tarifas.index')" :listado="$listado" :filtros="['todos' => 'Todos', 'activos' => 'Activos', 'inactivos' => 'Inactivos']" buscar="Buscar concepto…" :pagina="10" />
-        <div data-results aria-live="polite" aria-busy="false">
-            @include('cobros.tarifas._conceptos', $listado)
-        </div>
-    </section>
 </x-layouts.app>
