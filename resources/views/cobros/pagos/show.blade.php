@@ -65,7 +65,7 @@
         <x-modal id="anular-recibo" :titulo="'Anular recibo '.$pago->numero_recibo" sub="El recibo no se borra: queda anulado y los cargos vuelven a tener saldo." :abrir="$errors->has('motivo')">
             <form method="POST" action="{{ route('pagos.anular', $pago) }}" class="grid gap-4" novalidate>
                 @csrf
-                <x-campo.texto name="motivo" label="¿Por qué se anula?" maxlength="100" required autocomplete="off"
+                <x-campo.area name="motivo" label="¿Por qué se anula?" maxlength="100" rows="3" required
                                placeholder="Ej.: monto equivocado, se aplicó al alumno incorrecto" hint="Queda guardado en el recibo. No se puede deshacer." />
                 <div class="flex justify-end gap-2">
                     <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
