@@ -45,6 +45,7 @@ Route::middleware('rol:administrador')->group(function () {
         Route::post('/', 'store')->name('store');
         Route::get('/{docente}', 'show')->whereNumber('docente')->name('show');
         Route::get('/{docente}/editar', 'edit')->whereNumber('docente')->name('edit');
+        Route::get('/{docente}/foto', 'foto')->whereNumber('docente')->name('foto');
         Route::put('/{docente}', 'update')->whereNumber('docente')->name('update');
         Route::post('/{docente}/salida', 'salida')->whereNumber('docente')->name('salida');
         Route::post('/{docente}/reincorporar', 'reincorporar')->whereNumber('docente')->name('reincorporar');

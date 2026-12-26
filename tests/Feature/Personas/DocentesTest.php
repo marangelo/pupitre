@@ -143,4 +143,32 @@ class DocentesTest extends TestCase
         $this->assertTrue($admin->tieneRol(Rol::Administrador));
         $this->assertTrue($admin->tieneRol(Rol::Docente));
     }
+
+    public function test_foto_del_docente_privada_con_cambiar_y_quitar(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->actingAs($this->admin());
+
+        $this->get('/docentes/nuevo')->assertOk()->assertSee('Agregar foto')->assertSee('enctype="multipart/form-data"', false);
+
+        $this->post('/docentes', $this->datos(['foto' => \Illuminate\Http\UploadedFile::fake()->image('cara.jpg', 300, 300)]))->assertSessionHasNoErrors();
+        $d = Docente::where('documento', 'DOC-PRUEBA-1')->firstOrFail();
+        $this->assertNotNull($d->foto_ruta);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($d->foto_ruta);
+        $this->get("/docentes/{$d->id}/foto")->assertOk();
+        $this->get("/docentes/{$d->id}")->assertSee("/docentes/{$d->id}/foto", false);
+
+        // Cambiarla borra la anterior; quitarla la borra y vuelve a las iniciales.
+        $primera = $d->foto_ruta;
+        $this->put("/docentes/{$d->id}", $this->datos(['foto' => \Illuminate\Http\UploadedFile::fake()->image('otra.png')]))->assertSessionHasNoErrors();
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing($primera);
+        $segunda = $d->fresh()->foto_ruta;
+        $this->put("/docentes/{$d->id}", $this->datos(['quitar_foto' => 1]))->assertSessionHasNoErrors();
+        $this->assertNull($d->fresh()->foto_ruta);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing($segunda);
+        $this->get("/docentes/{$d->id}/foto")->assertNotFound();
+
+        // Un archivo que no es imagen se rechaza.
+        $this->put("/docentes/{$d->id}", $this->datos(['foto' => \Illuminate\Http\UploadedFile::fake()->create('virus.pdf', 10, 'application/pdf')]))->assertSessionHasErrors('foto');
+    }
 }

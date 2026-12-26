@@ -9,7 +9,7 @@
 
     <div class="expediente">
         <section class="card card-pad ficha" aria-label="Resumen">
-            @include('personas._avatar', ['nombre' => $nombre, 'foto' => null, 'grande' => true])
+            @include('personas._avatar', ['nombre' => $nombre, 'foto' => $docente->foto_ruta ? route('docentes.foto', $docente) : null, 'grande' => true])
             <div class="min-w-0 flex-1">
                 <h2 class="ficha-nombre">{{ $nombre }}</h2>
                 <p class="ficha-sub">{{ $docente->especialidad ?: 'Sin especialidad registrada' }}</p>

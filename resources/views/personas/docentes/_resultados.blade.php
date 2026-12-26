@@ -28,7 +28,7 @@
                     <tr @class(['row-off' => ! $d->activo])>
                         <td>
                             <a href="{{ route('docentes.show', $d) }}" class="persona-celda">
-                                @include('personas._avatar', ['nombre' => $d->nombres.' '.$d->apellidos, 'foto' => null])
+                                @include('personas._avatar', ['nombre' => $d->nombres.' '.$d->apellidos, 'foto' => $d->foto_ruta ? route('docentes.foto', $d) : null])
                                 <span class="min-w-0">
                                     <strong class="block truncate">{{ $d->apellidos }}, {{ $d->nombres }}</strong>
                                     <span class="td-sub">{{ $d->especialidad ?: $d->documento }}</span>

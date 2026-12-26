@@ -50,7 +50,15 @@ class DocenteRequest extends FormRequest
             'fecha_ingreso' => ['nullable', 'date'],
             'contacto_emergencia' => ['nullable', 'string', 'max:150'],
             'telefono_emergencia' => ['nullable', 'string', 'max:20'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'quitar_foto' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /** Columnas del docente (sin la foto, que el controlador guarda aparte). */
+    public function datos(): array
+    {
+        return $this->safe()->except(['foto', 'quitar_foto']);
     }
 
     public function attributes(): array

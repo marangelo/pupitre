@@ -10,6 +10,7 @@ use App\Models\Docente;
 use App\Support\Listado;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\DB;
  */
 class DocenteController extends Controller
 {
+    private const DISCO = 'local';
+
     private const FILTROS = ['activos', 'retirados', 'todos'];
 
     private const ORDENES = ['nombre' => 'apellidos', 'ingreso' => 'fecha_ingreso', 'asignaciones' => 'asignaciones_vigentes'];
@@ -42,7 +45,11 @@ class DocenteController extends Controller
 
     public function store(DocenteRequest $request)
     {
-        $docente = Docente::create($request->validated());
+        $docente = new Docente($request->datos());
+        if ($request->hasFile('foto')) {
+            $docente->foto_ruta = $request->file('foto')->store('docentes', self::DISCO);
+        }
+        $docente->save();
 
         return redirect()->route('docentes.show', $docente)->with('ok', "Se registró a {$docente->nombres} {$docente->apellidos}.");
     }
@@ -71,9 +78,32 @@ class DocenteController extends Controller
 
     public function update(DocenteRequest $request, Docente $docente)
     {
-        $docente->update($request->validated());
+        $docente->fill($request->datos());
+        $anterior = $docente->foto_ruta;
+        if ($request->hasFile('foto')) {
+            $docente->foto_ruta = $request->file('foto')->store('docentes', self::DISCO);
+        } elseif ($request->boolean('quitar_foto')) {
+            $docente->foto_ruta = null;
+        }
+        $docente->save();
+
+        if ($anterior && $anterior !== $docente->foto_ruta) {
+            Storage::disk(self::DISCO)->delete($anterior);
+        }
 
         return redirect()->route('docentes.show', $docente)->with('ok', 'Se guardaron los cambios.');
+    }
+
+    /** Foto en almacenamiento privado: solo con sesión de administrador (la ruta está en ese grupo). */
+    public function foto(Docente $docente)
+    {
+        $disco = Storage::disk(self::DISCO);
+        abort_unless($docente->foto_ruta && $disco->exists($docente->foto_ruta), 404);
+
+        return $disco->response($docente->foto_ruta, null, [
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /** Deja el colegio: fecha de salida, inactivo y su cuenta desactivada, todo junto. */
@@ -134,7 +164,7 @@ class DocenteController extends Controller
         ];
 
         $docentes = $base
-            ->select(['id', 'documento', 'nombres', 'apellidos', 'especialidad', 'telefono', 'correo', 'fecha_ingreso', 'fecha_salida', 'activo'])
+            ->select(['id', 'documento', 'nombres', 'apellidos', 'especialidad', 'telefono', 'correo', 'fecha_ingreso', 'fecha_salida', 'activo', 'foto_ruta'])
             ->withCount(['asignaciones as asignaciones_vigentes' => fn (Builder $q) => $q->vigentes()])
             ->with('usuario:id,docente_id,activo')
             ->when($l->f === 'activos', fn (Builder $b) => $b->where('activo', true))
