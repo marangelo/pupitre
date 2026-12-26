@@ -9,8 +9,8 @@
                 <h2 id="t-conceptos" class="cobros-h2">Conceptos de cobro</h2>
                 <p class="field-hint">Todo lo que el colegio puede cobrar. Si ya se usó, se desactiva en lugar de borrarse.</p>
             </div>
+            <x-listado-toolbar class="toolbar-cabecera" :action="route('tarifas.index')" :listado="$listado" buscar="Buscar concepto…" :pagina="10" />
         </header>
-        <x-listado-toolbar :action="route('tarifas.index')" :listado="$listado" :filtros="['todos' => 'Todos', 'activos' => 'Activos', 'inactivos' => 'Inactivos']" buscar="Buscar concepto…" :pagina="10" />
         <div data-results aria-live="polite" aria-busy="false">
             @include('cobros.tarifas._conceptos', $listado)
         </div>
@@ -19,21 +19,18 @@
     @if (! $periodo)
         @include('cobros._sin-periodos')
     @else
-        <div class="cobros-barra">
-            @include('cobros._periodo', ['action' => route('tarifas.index')])
-        </div>
-
         <section class="card" aria-labelledby="t-tarifas">
             <header class="cobros-card-head">
                 <div>
                     <h2 id="t-tarifas" class="cobros-h2">Tarifas de {{ $periodo->nombre }}</h2>
                     <p class="field-hint">Matrícula, papelería y mensualidad por grado. Deja vacío lo que no se cobra.</p>
                 </div>
+                @include('cobros._periodo', ['action' => route('tarifas.index')])
             </header>
 
             <p class="cobros-nota" role="note">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
-                Cambiar una tarifa <strong>no cambia los cargos ya generados</strong>: el precio se copia al cargo cuando se genera.
+                <span>Cambiar una tarifa <strong>no cambia los cargos ya generados</strong>: el precio se copia al cargo cuando se genera.</span>
             </p>
 
             @if ($grados->isEmpty())

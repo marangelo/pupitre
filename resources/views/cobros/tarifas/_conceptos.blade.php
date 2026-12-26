@@ -29,8 +29,8 @@
                             @unless ($c->activo)<span class="tag tag-neutral ml-1">Inactivo</span>@endunless
                         </td>
                         <td><span class="tag tag-info">{{ $c->tipo->etiqueta() }}</span></td>
-                        <td class="td-sub">
-                            {{ number_format($c->tarifas_count) }} tarifas · {{ number_format($c->actividad_costos_count) }} precios · {{ number_format($c->cargos_count) }} cargos
+                        <td>
+                            <span class="td-sub whitespace-nowrap">{{ number_format($c->tarifas_count) }} tarifas · {{ number_format($c->actividad_costos_count) }} precios · {{ number_format($c->cargos_count) }} cargos</span>
                         </td>
                         <td>
                             <div class="flex flex-wrap justify-end gap-2">

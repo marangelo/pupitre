@@ -552,3 +552,38 @@
         outline-offset: 2px;
     }
 }
+/* ---------- Conceptos y tarifas: controles dentro de la cabecera del card ---------- */
+@layer components {
+    .cobros-card-head .toolbar-cabecera {
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding: 0;
+        border: 0;
+    }
+    .cobros-card-head .toolbar-cabecera .search-box {
+        width: 260px;
+    }
+    .cobros-card-head .cobros-periodo .select-sm {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--color-ink-soft);
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .cobros-card-head .cobros-periodo select {
+        min-width: 110px;
+        width: auto;
+        font-weight: 650;
+        color: var(--color-ink);
+    }
+    @media (max-width: 639px) {
+        .cobros-card-head .toolbar-cabecera {
+            width: 100%;
+        }
+        .cobros-card-head .toolbar-cabecera .search-box {
+            flex: 1;
+            width: auto;
+        }
+    }
+}
