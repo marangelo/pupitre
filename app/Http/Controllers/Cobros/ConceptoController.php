@@ -61,6 +61,12 @@ class ConceptoController extends Controller
     {
         $concepto = ConceptoCobro::create($request->datos());
 
+        // Creado desde la ficha de una actividad: vuelve ahí para ponerle el precio.
+        $actividad = $request->integer('volver_actividad');
+        if ($actividad && \App\Models\Actividad::whereKey($actividad)->exists()) {
+            return redirect()->route('actividades.show', $actividad)->with('ok', "Se creó «{$concepto->nombre}». Ahora ponle el precio.");
+        }
+
         return redirect()->route('tarifas.index')->with('ok', "Se creó el concepto «{$concepto->nombre}».");
     }
 

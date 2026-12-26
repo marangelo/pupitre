@@ -87,7 +87,18 @@
         <div class="card-pad border-line border-t">
             <h3 class="form-seccion !mt-0 !border-0 !pt-0">Agregar precio</h3>
             @if (! $conceptos)
-                <p class="field-hint">Primero crea un concepto de tipo Actividad (p. ej. «Transporte»). <a href="{{ route('conceptos.create') }}" class="text-azul font-semibold">Nuevo concepto</a></p>
+                {{-- Sin conceptos de actividad: se crea aquí mismo y se vuelve a esta ficha a ponerle el precio. --}}
+                <p class="field-hint mb-3">Para ponerle precio, primero dale un nombre al cobro (el que saldrá en el estado de cuenta y en el recibo).</p>
+                <form method="POST" action="{{ route('conceptos.store') }}" class="grid gap-3 sm:flex sm:items-start" novalidate>
+                    @csrf
+                    <input type="hidden" name="tipo" value="actividad">
+                    <input type="hidden" name="activo" value="1">
+                    <input type="hidden" name="volver_actividad" value="{{ $actividad->id }}">
+                    <div class="grow">
+                        <x-campo.texto name="nombre" label="Nombre del cobro" :value="old('nombre', $actividad->nombre)" maxlength="100" required placeholder="Ej.: Libros" />
+                    </div>
+                    <button type="submit" class="btn btn-solid pressable sm:mt-[26px]">Crear y poner precio</button>
+                </form>
             @else
                 <form method="POST" action="{{ route('actividades.costos.store', $actividad) }}" class="grid gap-4" novalidate>
                     @csrf
