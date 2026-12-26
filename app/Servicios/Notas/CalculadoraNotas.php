@@ -66,6 +66,41 @@ final class CalculadoraNotas
             return collect();
         }
 
+        return $this->consultaNotasDeCorte($matriculaIds, $materiaId, $corteIds)->get();
+    }
+
+    /**
+     * Promedio (sin redondear) de la nota de corte de los alumnos activos de cada sección, por materia y corte.
+     * Para "Mis clases" del docente. Una sola consulta agregada.
+     *
+     * @param  list<int>  $seccionIds
+     * @param  list<int>  $materiaIds
+     * @return array<string, float> "seccion-materia-corte" => promedio
+     */
+    public function promediosDeClase(array $seccionIds, array $materiaIds): array
+    {
+        if (! $seccionIds || ! $materiaIds) {
+            return [];
+        }
+        $matriculaIds = Matricula::query()->whereIn('seccion_id', $seccionIds)->activas()->pluck('id')->all();
+        if (! $matriculaIds) {
+            return [];
+        }
+
+        $porAlumno = $this->consultaNotasDeCorte($matriculaIds, null, null, $materiaIds);
+
+        return DB::query()->fromSub($porAlumno, 'n')
+            ->groupBy('n.seccion_id', 'n.materia_id', 'n.corte_id')
+            ->selectRaw('n.seccion_id, n.materia_id, n.corte_id, AVG(n.nota) AS promedio')
+            ->get()
+            ->mapWithKeys(fn ($r) => ["{$r->seccion_id}-{$r->materia_id}-{$r->corte_id}" => (float) $r->promedio])
+            ->all();
+    }
+
+    /** Consulta de la nota de corte por matrícula, materia y corte (ver notasDeCorte). */
+    private function consultaNotasDeCorte(array $matriculaIds, ?int $materiaId = null, ?array $corteIds = null, ?array $materiaIds = null): \Illuminate\Database\Query\Builder
+    {
+
         // Por componente: Σ puntos obtenidos (0 si no hay calificación), con tope en lo que vale el componente.
         $porComponente = DB::table('matriculas as mt')
             ->join('evaluaciones as e', 'e.seccion_id', '=', 'mt.seccion_id')
@@ -73,14 +108,14 @@ final class CalculadoraNotas
             ->leftJoin('calificaciones as q', fn ($j) => $j->on('q.evaluacion_id', '=', 'e.id')->on('q.matricula_id', '=', 'mt.id'))
             ->whereIn('mt.id', $matriculaIds)
             ->when($materiaId !== null, fn ($q) => $q->where('e.materia_id', $materiaId))
+            ->when($materiaIds !== null, fn ($q) => $q->whereIn('e.materia_id', $materiaIds))
             ->when($corteIds !== null, fn ($q) => $q->whereIn('e.corte_id', $corteIds))
-            ->groupBy('mt.id', 'e.materia_id', 'e.corte_id', 'k.id', 'k.porcentaje')
-            ->selectRaw('mt.id AS matricula_id, e.materia_id, e.corte_id, LEAST(SUM(COALESCE(q.puntos, 0)), k.porcentaje) AS valor');
+            ->groupBy('mt.id', 'mt.seccion_id', 'e.materia_id', 'e.corte_id', 'k.id', 'k.porcentaje')
+            ->selectRaw('mt.id AS matricula_id, mt.seccion_id, e.materia_id, e.corte_id, LEAST(SUM(COALESCE(q.puntos, 0)), k.porcentaje) AS valor');
 
         return DB::query()->fromSub($porComponente, 'p')
-            ->groupBy('p.matricula_id', 'p.materia_id', 'p.corte_id')
-            ->selectRaw('p.matricula_id, p.materia_id, p.corte_id, SUM(p.valor) AS nota')
-            ->get();
+            ->groupBy('p.matricula_id', 'p.seccion_id', 'p.materia_id', 'p.corte_id')
+            ->selectRaw('p.matricula_id, p.seccion_id, p.materia_id, p.corte_id, SUM(p.valor) AS nota');
     }
 
     /**

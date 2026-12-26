@@ -179,4 +179,22 @@ class CalculadoraNotasTest extends TestCase
         Calificacion::factory()->create(['evaluacion_id' => $t2->id, 'matricula_id' => $matricula->id, 'puntos' => 70]);
         $this->assertEqualsWithDelta(70, $calc->notaDelCorte([$matricula->id], $materia->id, $this->cortes[1]->id)[$matricula->id], 1e-9);
     }
+
+    public function test_promedio_de_la_seccion_por_clase_y_corte(): void
+    {
+        $a = $this->matricula();
+        $b = $this->matricula();
+        $retirado = $this->matricula(null, [estado => retirada]);
+        $materia = $this->materia(Matemática, 1);
+        $t = $this->evaluacion($materia, 1);
+        Calificacion::factory()->create([evaluacion_id => $t->id, matricula_id => $a->id, puntos => 70]);
+        Calificacion::factory()->create([evaluacion_id => $t->id, matricula_id => $b->id, puntos => 35]);
+        Calificacion::factory()->create([evaluacion_id => $t->id, matricula_id => $retirado->id, puntos => 0]);
+
+        $promedios = app(CalculadoraNotas::class)->promediosDeClase([$this->seccion->id], [$materia->id]);
+
+        // Solo los alumnos activos: (70 + 35) / 2.
+        $this->assertEqualsWithDelta(52.5, $promedios["{$this->seccion->id}-{$materia->id}-{$this->cortes[1]->id}"], 1e-9);
+        $this->assertArrayNotHasKey("{$this->seccion->id}-{$materia->id}-{$this->cortes[2]->id}", $promedios);
+    }
 }

@@ -15,7 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "Mis clases" del docente: sus asignaciones vigentes agrupadas por sección y,
+ * "Mis clases" del docente: con la forma del boletín, una tarjeta por sección con sus clases
+ * y el promedio de la sección por corte, semestre y final. Por cada clase,
  * por cada una, la planilla de calificaciones de un corte.
  * Regla 2: ser guía de una sección no da acceso a las notas de otras materias.
  */
@@ -23,15 +24,15 @@ class MisClasesController extends Controller
 {
     public function __construct(private readonly PermisosNotas $permisos, private readonly Cortes $cortes) {}
 
-    public function index(Request $request)
+    public function index(Request $request, CalculadoraNotas $calculadora)
     {
         $usuario = $request->user();
         if (! $usuario->docente_id) {
-            return view('notas.index', ['sinExpediente' => true, 'secciones' => collect(), 'cortes' => collect(), 'conteos' => [], 'guias' => []]);
+            return view('notas.index', ['sinExpediente' => true, 'secciones' => collect(), 'cortes' => collect(), 'conteos' => [], 'promedios' => [], 'guias' => []]);
         }
 
         $asignaciones = $this->permisos->asignacionesVigentes($usuario)
-            ->with(['seccion:id,grado_id,periodo_id,nombre', 'seccion.grado:id,nombre,orden', 'seccion.periodo:id,nombre', 'materia:id,nombre,orden_boletin'])
+            ->with(['seccion:id,grado_id,periodo_id,nombre', 'seccion.grado:id,nombre,orden', 'seccion.periodo:id,nombre,nota_minima', 'materia:id,nombre,orden_boletin'])
             ->get()
             ->sortBy(fn (Asignacion $a) => sprintf('%s|%08d|%s|%04d', $a->seccion->periodo->nombre, $a->seccion->grado->orden, $a->seccion->nombre, $a->materia->orden_boletin));
 
@@ -56,6 +57,10 @@ class MisClasesController extends Controller
             'secciones' => $asignaciones->groupBy('seccion_id'),
             'cortes' => $cortes,
             'conteos' => $conteos,
+            'promedios' => $calculadora->promediosDeClase(
+                $asignaciones->pluck('seccion_id')->unique()->values()->all(),
+                $asignaciones->pluck('materia_id')->unique()->values()->all(),
+            ),
             'guias' => $this->permisos->guiasVigentes($usuario)->pluck('seccion_id')->map(fn ($i) => (int) $i)->all(),
         ]);
     }

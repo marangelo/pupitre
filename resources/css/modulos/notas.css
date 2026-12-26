@@ -836,3 +836,58 @@
         font-size: 24px;
     }
 }
+/* ---------- Mis clases con forma de boletín ---------- */
+@layer components {
+    .mis-clases-cab {
+        align-items: center;
+    }
+    .mis-clases-tbl .mis-clases-materia {
+        min-height: 36px;
+        font-size: 14.5px;
+    }
+    .mis-clases-candado {
+        display: inline-block;
+        margin-left: 3px;
+        vertical-align: -1px;
+        color: var(--color-ink-soft);
+    }
+    .mis-clases-nota {
+        display: inline-flex;
+        min-width: 44px;
+        min-height: 36px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        color: var(--color-azul);
+        font-weight: 700;
+        text-decoration: underline;
+        text-decoration-color: transparent;
+        text-underline-offset: 3px;
+    }
+    .mis-clases-nota:hover {
+        background: var(--color-hover);
+        text-decoration-color: currentColor;
+    }
+    .mis-clases-nota.boletin-bajo {
+        color: var(--color-danger);
+    }
+}
+@layer components {
+    .mis-clases-tbl tbody th.boletin-clase {
+        min-width: 0;
+        width: 34%;
+        text-transform: none;
+        letter-spacing: normal;
+        white-space: normal;
+        font-size: 14.5px;
+    }
+    @media (max-width: 639px) {
+        .mis-clases-tbl tbody th.boletin-clase {
+            min-width: 130px;
+            max-width: 150px;
+        }
+        .mis-clases-tbl .mis-clases-materia {
+            line-height: 1.25;
+        }
+    }
+}
