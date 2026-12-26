@@ -31,7 +31,7 @@ class EvaluacionController extends Controller
         // "Acumulativo con el total": una sola evaluación de 100 puntos con la nota acumulada.
         if ($request->query('plantilla') === 'acumulativo') {
             $acumulativo = $componentes->first(fn (ComponenteNota $c) => mb_strtolower($c->nombre) === 'acumulativo') ?? $componentes->first();
-            $evaluacion->fill(['nombre' => 'Acumulativo', 'componente_id' => $acumulativo?->id, 'puntaje_maximo' => 100]);
+            $evaluacion->fill(['nombre' => 'Acumulativo', 'componente_id' => $acumulativo?->id, 'puntaje_maximo' => (float) ($acumulativo?->porcentaje ?? 70)]);
         }
 
         return $this->formulario($asignacion, $evaluacion, $cortes, $componentes);

@@ -6,17 +6,9 @@
     $ids = $matriculas->modelKeys();
     // Cuántos alumnos activos tienen nota en cada evaluación.
     $calificados = fn ($e) => collect($ids)->filter(fn ($id) => isset($puntos[$id][$e->id]))->count();
-    // Aporte de un componente a la nota de un alumno: puntos obtenidos ÷ posibles × porcentaje.
-    $aporte = function ($matriculaId, $k) use ($evaluaciones, $puntos) {
-        $deK = $evaluaciones->where('componente_id', $k->id);
-        $posibles = $deK->sum(fn ($e) => (float) $e->puntaje_maximo);
-        if ($posibles <= 0) {
-            return null;
-        }
-        $obtenidos = $deK->sum(fn ($e) => (float) ($puntos[$matriculaId][$e->id] ?? 0));
-
-        return ['obtenidos' => $obtenidos, 'posibles' => $posibles, 'aporte' => $obtenidos / $posibles * (float) $k->porcentaje];
-    };
+    // Cada componente vale su porcentaje en puntos (acumulativo 70, examen 30). La nota es la suma de lo obtenido.
+    $usados = fn ($k) => (float) $evaluaciones->where('componente_id', $k->id)->sum(fn ($e) => (float) $e->puntaje_maximo);
+    $obtenidos = fn ($matriculaId, $k) => min((float) $k->porcentaje, (float) $evaluaciones->where('componente_id', $k->id)->sum(fn ($e) => (float) ($puntos[$matriculaId][$e->id] ?? 0)));
     // Errores del formulario de evaluación: se reabre la ventana con lo escrito.
     $formError = $errors->hasAny(['nombre', 'puntaje_maximo', 'componente_id', 'corte_id', 'fecha']);
 @endphp
@@ -62,9 +54,13 @@
                         <header class="ev-grupo-cab">
                             <div>
                                 <h3 id="k-{{ $k->id }}" class="ev-grupo-titulo">{{ $k->nombre }}</h3>
-                                <p class="field-hint">Vale el <strong>{{ cantidad($k->porcentaje) }}%</strong> de la nota del corte</p>
+                                <p class="field-hint">Hasta <strong>{{ cantidad($k->porcentaje) }} pts</strong> de los 100 del corte</p>
                             </div>
-                            <div class="ev-grupo-total"><span class="num">{{ cantidad($deK->sum(fn ($e) => (float) $e->puntaje_maximo)) }}</span> pts</div>
+                            @php($u = $usados($k))
+                            <div @class(['ev-grupo-total', 'is-completo' => $u >= (float) $k->porcentaje])>
+                                <span class="num">{{ cantidad($u) }}</span> de {{ cantidad($k->porcentaje) }} pts
+                                <span class="ev-barra" aria-hidden="true"><span style="width: {{ min(100, $u / max(1, (float) $k->porcentaje) * 100) }}%"></span></span>
+                            </div>
                         </header>
 
                         @forelse ($deK as $e)
@@ -102,10 +98,15 @@
                         @endforelse
 
                         @if ($abierto)
-                            <button type="button" class="ev-agregar pressable" data-modal-abrir="ev-form" data-ev-nueva data-componente="{{ $k->id }}"
-                                    data-accion="{{ route('notas.evaluaciones.store', $asignacion) }}">
-                                <span aria-hidden="true">+</span> Agregar {{ mb_strtolower($k->nombre) === 'examen' ? 'examen' : 'tarea o prueba' }}
-                            </button>
+                            @if ($u < (float) $k->porcentaje)
+                                <button type="button" class="ev-agregar pressable" data-modal-abrir="ev-form" data-ev-nueva data-componente="{{ $k->id }}"
+                                        data-accion="{{ route('notas.evaluaciones.store', $asignacion) }}">
+                                    <span aria-hidden="true">+</span> Agregar {{ mb_strtolower($k->nombre) === 'examen' ? 'examen' : 'tarea o actividad' }}
+                                    <span class="ev-quedan">quedan {{ cantidad((float) $k->porcentaje - $u) }} pts</span>
+                                </button>
+                            @else
+                                <p class="ev-lleno">Completo: ya suma {{ cantidad($k->porcentaje) }} pts. Para agregar otra, baja lo que vale una o bórrala.</p>
+                            @endif
                         @endif
                     </section>
                 @endforeach
@@ -126,9 +127,9 @@
                                 <tr>
                                     <th scope="col">Alumno</th>
                                     @foreach ($componentes as $k)
-                                        <th scope="col" class="th-num">{{ $k->nombre }} <span class="font-normal normal-case">({{ cantidad($k->porcentaje) }}%)</span></th>
+                                        <th scope="col" class="th-num">{{ $k->nombre }} <span class="font-normal normal-case">(de {{ cantidad($k->porcentaje) }})</span></th>
                                     @endforeach
-                                    <th scope="col" class="th-num">Nota del corte</th>
+                                    <th scope="col" class="th-num">Nota del corte <span class="font-normal normal-case">(de 100)</span></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -140,11 +141,9 @@
                                             <span class="td-sub">{{ $m->alumno->codigo }}</span>
                                         </td>
                                         @foreach ($componentes as $k)
-                                            @php($a = $aporte($m->id, $k))
                                             <td class="td-num">
-                                                @if ($a)
-                                                    <span class="num">{{ cantidad($a['obtenidos']) }}</span> <span class="td-sub inline">de {{ cantidad($a['posibles']) }} pts</span>
-                                                    <span class="td-sub">aporta {{ number_format($a['aporte'], 1) }}</span>
+                                                @if ($usados($k) > 0)
+                                                    <span class="num">{{ cantidad($obtenidos($m->id, $k)) }}</span> <span class="td-sub inline">pts</span>
                                                 @else
                                                     <span class="td-sub inline">—</span>
                                                 @endif
@@ -156,7 +155,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <p class="planilla-pie td-sub">Nota = lo que aporta cada parte, sumado. Lo que no tiene nota cuenta como 0.</p>
+                    <p class="planilla-pie td-sub">Nota del corte = puntos del acumulativo + puntos del examen (máximo 100). Lo que no tiene nota cuenta como 0.</p>
                 </div>
             @endif
 
@@ -208,9 +207,10 @@
                             <div class="ev-partes">
                                 @foreach ($componentes as $k)
                                     <label class="ev-parte">
-                                        <input type="radio" name="componente_id" value="{{ $k->id }}" @checked((string) old('componente_id', $componentes->first()->id) === (string) $k->id)>
+                                        <input type="radio" name="componente_id" value="{{ $k->id }}" data-quedan="{{ (float) $k->porcentaje - $usados($k) }}" data-nombre="{{ $k->nombre }}" data-tope="{{ cantidad($k->porcentaje) }}"
+                                               @checked((string) old('componente_id', $componentes->first()->id) === (string) $k->id)>
                                         <strong>{{ $k->nombre }}</strong>
-                                        <span>{{ cantidad($k->porcentaje) }}% de la nota</span>
+                                        <span>hasta {{ cantidad($k->porcentaje) }} pts</span>
                                     </label>
                                 @endforeach
                             </div>
@@ -225,7 +225,7 @@
                                        @if ($errPts) aria-invalid="true" aria-describedby="f-puntaje_maximo-error" @endif>
                                 <span aria-hidden="true">pts</span>
                             </div>
-                            @if ($errPts)<span class="field-error" id="f-puntaje_maximo-error">{{ $errPts }}</span>@endif
+                            @if ($errPts)<span class="field-error" id="f-puntaje_maximo-error">{{ $errPts }}</span>@else<span class="field-hint" data-ev-quedan></span>@endif
                             @error('corte_id')<span class="field-error">{{ $message }}</span>@enderror
                         </div>
 

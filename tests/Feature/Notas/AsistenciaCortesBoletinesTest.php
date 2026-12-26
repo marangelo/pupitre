@@ -129,7 +129,7 @@ class AsistenciaCortesBoletinesTest extends TestCase
     {
         $mate = $this->materia('Matemática', 1);
         $a = $this->matricula();
-        foreach ([1 => 90, 2 => 80, 3 => 70, 4 => 61] as $n => $nota) {
+        foreach ([1 => 63, 2 => 56, 3 => 49, 4 => 42.7] as $n => $nota) {
             Calificacion::factory()->create(['evaluacion_id' => $this->evaluacion($mate, $n, null, ['nombre' => "T{$n}"])->id, 'matricula_id' => $a->id, 'puntos' => $nota]);
         }
         AsistenciaCorte::factory()->create(['matricula_id' => $a->id, 'corte_id' => $this->cortes[1]->id, 'porcentaje_asistencia' => 97, 'porcentaje_puntualidad' => 93, 'inasistencias' => 1]);
@@ -140,7 +140,7 @@ class AsistenciaCortesBoletinesTest extends TestCase
         $this->get("/boletines?periodo={$this->periodo->id}")->assertOk()->assertSee($a->alumno->apellidos);
         $this->get("/boletines/buscar?periodo={$this->periodo->id}&seccion={$this->seccion->id}&q=".urlencode($a->alumno->codigo))->assertOk()->assertSee('Ver boletín');
 
-        // Solo acumulativo (70%): 63, 56, 49, 42.7 → Sem I 59.5→60, Sem II 45.85→46, Final 52.675→53, AI.
+        // Solo acumulativo (de 70): 63, 56, 49, 42.7 → Sem I 59.5→60, Sem II 45.85→46, Final 52.675→53, AI.
         $this->get("/boletines/matriculas/{$a->id}")->assertOk()
             ->assertSeeInOrder(['Matemática', '63', '56', '60', '49', '43', '46', '53', 'AI'])
             ->assertSee('Nota mínima para aprobar')

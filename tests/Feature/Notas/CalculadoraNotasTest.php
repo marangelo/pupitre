@@ -40,14 +40,14 @@ class CalculadoraNotasTest extends TestCase
     }
 
     /**
-     * Pone la nota de corte $nota a la matrícula: una evaluación acumulativa y un examen de 100 puntos
-     * con los mismos puntos, así 70% + 30% da exactamente $nota.
+     * Pone la nota de corte $nota a la matrícula: un acumulativo de 70 puntos y un examen de 30, con los
+     * puntos repartidos en la misma proporción, así la suma da exactamente $nota.
      */
     private function notaDeCorte(Materia $materia, int $corte, Matricula $matricula, float $nota): void
     {
         foreach ([$this->acumulativo, $this->examen] as $componente) {
             $e = $this->evaluacion($materia, $corte, $componente, ['nombre' => $componente->nombre]);
-            Calificacion::factory()->create(['evaluacion_id' => $e->id, 'matricula_id' => $matricula->id, 'puntos' => $nota, 'registrado_por' => $e->creado_por]);
+            Calificacion::factory()->create(['evaluacion_id' => $e->id, 'matricula_id' => $matricula->id, 'puntos' => round($nota * (float) $componente->porcentaje / 100, 2), 'registrado_por' => $e->creado_por]);
         }
     }
 
@@ -119,20 +119,20 @@ class CalculadoraNotasTest extends TestCase
     {
         $matricula = $this->matricula();
         $materia = $this->materia('Biblia', 1);
-        // Acumulativo: 2 tareas de 50 puntos, solo una calificada (50) → 50/100 × 70 = 35.
-        $t1 = $this->evaluacion($materia, 1, $this->acumulativo, ['nombre' => 'Tarea 1', 'puntaje_maximo' => 50]);
-        $this->evaluacion($materia, 1, $this->acumulativo, ['nombre' => 'Tarea 2', 'puntaje_maximo' => 50]);
-        // Examen de 20 puntos con 15 → 15/20 × 30 = 22.5.
-        $ex = $this->evaluacion($materia, 1, $this->examen, ['nombre' => 'Examen', 'puntaje_maximo' => 20]);
-        Calificacion::factory()->create(['evaluacion_id' => $t1->id, 'matricula_id' => $matricula->id, 'puntos' => 50]);
-        Calificacion::factory()->create(['evaluacion_id' => $ex->id, 'matricula_id' => $matricula->id, 'puntos' => 15]);
+        // Acumulativo: 2 tareas de 35 puntos, solo una calificada (30) → lleva 30 de 70 (no se escala).
+        $t1 = $this->evaluacion($materia, 1, $this->acumulativo, ['nombre' => 'Tarea 1', 'puntaje_maximo' => 35]);
+        $this->evaluacion($materia, 1, $this->acumulativo, ['nombre' => 'Tarea 2', 'puntaje_maximo' => 35]);
+        // Examen de 30 puntos con 22.5.
+        $ex = $this->evaluacion($materia, 1, $this->examen, ['nombre' => 'Examen', 'puntaje_maximo' => 30]);
+        Calificacion::factory()->create(['evaluacion_id' => $t1->id, 'matricula_id' => $matricula->id, 'puntos' => 30]);
+        Calificacion::factory()->create(['evaluacion_id' => $ex->id, 'matricula_id' => $matricula->id, 'puntos' => 22.5]);
 
         $notas = app(CalculadoraNotas::class)->notaDelCorte([$matricula->id], $materia->id, $this->cortes[1]->id);
 
-        $this->assertEqualsWithDelta(57.5, $notas[$matricula->id], 1e-9);
+        $this->assertEqualsWithDelta(52.5, $notas[$matricula->id], 1e-9); // 30 + 22.5
         // Sin todos los cortes no hay semestre ni final.
         $fila = app(CalculadoraNotas::class)->boletinDeMatricula($matricula)->filas[0];
-        $this->assertSame(58, $fila->corteRedondeado(1));
+        $this->assertSame(53, $fila->corteRedondeado(1));
         $this->assertNull($fila->semestre(1));
         $this->assertNull($fila->final());
     }
@@ -143,7 +143,7 @@ class CalculadoraNotasTest extends TestCase
         $a = $this->matricula();
         $b = $this->matricula();
         $this->notaDeCorte($materia, 1, $a, 80);
-        Calificacion::factory()->create(['evaluacion_id' => $this->evaluacion($materia, 2, null, ['nombre' => 'T'])->id, 'matricula_id' => $a->id, 'puntos' => 100]);
+        Calificacion::factory()->create(['evaluacion_id' => $this->evaluacion($materia, 2, null, ['nombre' => 'T'])->id, 'matricula_id' => $a->id, 'puntos' => 70]); // todo el acumulativo
         Corte::whereKey($this->cortes[1]->id)->update(['cerrado' => true]);
 
         $calc = app(CalculadoraNotas::class);
@@ -162,5 +162,21 @@ class CalculadoraNotasTest extends TestCase
 
         config(['notas.padres_ven_al_cerrar' => false]);
         $this->assertSame(70, $calc->boletinParaFamilia($a)->filas[0]->corteRedondeado(2));
+    }
+
+    public function test_el_alumno_acumula_puntos_sin_escalar_y_con_tope_por_componente(): void
+    {
+        $matricula = $this->matricula();
+        $materia = $this->materia('Matemática', 1);
+        // A mitad del corte: una tarea de 10 con 8 y el examen aún sin hacer → lleva 8 de 100 (no 56).
+        $t1 = $this->evaluacion($materia, 1, $this->acumulativo, ['nombre' => 'Tarea 1', 'puntaje_maximo' => 10]);
+        Calificacion::factory()->create(['evaluacion_id' => $t1->id, 'matricula_id' => $matricula->id, 'puntos' => 8]);
+        $calc = app(CalculadoraNotas::class);
+        $this->assertEqualsWithDelta(8, $calc->notaDelCorte([$matricula->id], $materia->id, $this->cortes[1]->id)[$matricula->id], 1e-9);
+
+        // Aunque lo creado pasara de 70 (datos viejos), el acumulativo no suma más de 70.
+        $t2 = $this->evaluacion($materia, 1, $this->acumulativo, ['nombre' => 'Tarea 2', 'puntaje_maximo' => 70]);
+        Calificacion::factory()->create(['evaluacion_id' => $t2->id, 'matricula_id' => $matricula->id, 'puntos' => 70]);
+        $this->assertEqualsWithDelta(70, $calc->notaDelCorte([$matricula->id], $materia->id, $this->cortes[1]->id)[$matricula->id], 1e-9);
     }
 }

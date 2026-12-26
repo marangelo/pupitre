@@ -21,17 +21,18 @@
 
 ## Notas
 
-El año tiene **2 semestres y 4 cortes**. Cada corte se compone de **acumulativo 70%** (tareas y asignaciones) y **examen 30%**. Los porcentajes se guardan por año en `componentes_nota`.
+El año tiene **2 semestres y 4 cortes**. En cada corte el alumno **acumula hasta 100 puntos**: hasta **70 en el acumulativo** (tareas, actividades en clase, etc.) y hasta **30 en el examen** (confirmado dic. 2026). El valor de cada componente se guarda por año en `componentes_nota.porcentaje` y se usa como puntos.
 
 | Nota | Cálculo |
 |---|---|
-| Corte | Por componente: puntos obtenidos / puntos posibles x porcentaje. Luego se suman |
+| Corte | Suma de los puntos obtenidos en todas sus evaluaciones (máximo 100). No se escala: si faltan evaluaciones, el alumno lleva menos puntos |
 | Semestre | Promedio de sus 2 cortes |
 | Final | Promedio de los 4 cortes, **redondeado solo al final** |
 
 - Redondeo: 0.5 sube.
 - Una evaluación sin calificar cuenta como 0.
-- El docente puede registrar cada tarea o una sola evaluación "Acumulativo" con el total.
+- Lo que valen las evaluaciones de un componente en un corte no puede pasar de su tope (acumulativo 70, examen 30): la aplicación lo valida al crear o editar.
+- El docente puede registrar cada tarea o una sola evaluación "Acumulativo" de 70 puntos con el total.
 - Se aprueba con **60** (`periodos_lectivos.nota_minima`).
 - Con el corte cerrado, el docente no puede cambiar notas.
 

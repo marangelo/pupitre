@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Notas;
 
 use App\Models\Asignacion;
+use App\Models\ComponenteNota;
 use App\Models\Corte;
 use App\Models\Evaluacion;
 use App\Servicios\Notas\PermisosNotas;
@@ -86,6 +87,7 @@ class GuardarEvaluacionRequest extends FormRequest
             }
 
             $evaluacion = $this->evaluacion();
+            $this->validarTope($v, $evaluacion);
             if (! $evaluacion) {
                 return;
             }
@@ -99,6 +101,35 @@ class GuardarEvaluacionRequest extends FormRequest
                 }
             }
         }];
+    }
+
+    /**
+     * Cada componente vale su porcentaje en puntos (acumulativo 70, examen 30): sus evaluaciones
+     * del corte no pueden sumar más que eso.
+     */
+    private function validarTope(Validator $v, ?Evaluacion $evaluacion): void
+    {
+        if ($v->errors()->hasAny(['componente_id', 'puntaje_maximo'])) {
+            return;
+        }
+        $componente = ComponenteNota::find((int) $this->input('componente_id'));
+        if (! $componente) {
+            return;
+        }
+        $usados = (float) Evaluacion::query()
+            ->where('seccion_id', $this->seccionId)
+            ->where('materia_id', $this->materiaId)
+            ->where('corte_id', (int) $this->input('corte_id'))
+            ->where('componente_id', $componente->id)
+            ->when($evaluacion, fn ($q) => $q->whereKeyNot($evaluacion->id))
+            ->sum('puntaje_maximo');
+        $tope = (float) $componente->porcentaje;
+        $quedan = max(0, $tope - $usados);
+        if ((float) $this->input('puntaje_maximo') > $quedan + 0.0001) {
+            $v->errors()->add('puntaje_maximo', $quedan > 0
+                ? "{$componente->nombre} vale ".cantidad($tope).' pts y ya tiene '.cantidad($usados).': esta evaluación puede valer como máximo '.cantidad($quedan).'.'
+                : "{$componente->nombre} ya tiene sus ".cantidad($tope).' pts completos. Baja lo que vale otra evaluación o bórrala.');
+        }
     }
 
     public function attributes(): array

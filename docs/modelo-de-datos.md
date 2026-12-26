@@ -85,8 +85,8 @@ FROM (
     SELECT p.materia_id, p.corte_id, p.semestre, SUM(p.valor) AS nota
     FROM (
       SELECT e.materia_id, e.corte_id, s.numero AS semestre,
-             SUM(COALESCE(q.puntos, 0)) * k.porcentaje
-               / SUM(e.puntaje_maximo) AS valor
+             -- Puntos acumulados, con tope en lo que vale el componente (70 / 30).
+             LEAST(SUM(COALESCE(q.puntos, 0)), k.porcentaje) AS valor
       FROM matriculas mt
       JOIN evaluaciones e ON e.seccion_id = mt.seccion_id
       JOIN cortes co ON co.id = e.corte_id

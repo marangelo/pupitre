@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Cálculo de notas (docs/reglas-de-negocio.md, Notas). Nada de esto se guarda (regla 4).
  *
- *   Corte    = Σ por componente (puntos obtenidos / puntos posibles × porcentaje); sin calificar cuenta 0.
+ *   Corte    = Σ de los puntos obtenidos (sobre 100). Cada componente vale su porcentaje en puntos
+ *              (acumulativo 70 pts, examen 30 pts) y su suma no pasa de ese tope; sin calificar cuenta 0.
  *   Semestre = promedio de sus 2 cortes.
  *   Final    = promedio de los 4 cortes, redondeado solo al final (0.5 sube). Regla 5.
  *   Nivel    = escala de la materia sobre la nota ya redondeada.
@@ -65,7 +66,7 @@ final class CalculadoraNotas
             return collect();
         }
 
-        // Por componente: Σ puntos (0 si no hay calificación) × porcentaje / Σ puntos posibles.
+        // Por componente: Σ puntos obtenidos (0 si no hay calificación), con tope en lo que vale el componente.
         $porComponente = DB::table('matriculas as mt')
             ->join('evaluaciones as e', 'e.seccion_id', '=', 'mt.seccion_id')
             ->join('componentes_nota as k', 'k.id', '=', 'e.componente_id')
@@ -74,7 +75,7 @@ final class CalculadoraNotas
             ->when($materiaId !== null, fn ($q) => $q->where('e.materia_id', $materiaId))
             ->when($corteIds !== null, fn ($q) => $q->whereIn('e.corte_id', $corteIds))
             ->groupBy('mt.id', 'e.materia_id', 'e.corte_id', 'k.id', 'k.porcentaje')
-            ->selectRaw('mt.id AS matricula_id, e.materia_id, e.corte_id, SUM(COALESCE(q.puntos, 0)) * k.porcentaje / SUM(e.puntaje_maximo) AS valor');
+            ->selectRaw('mt.id AS matricula_id, e.materia_id, e.corte_id, LEAST(SUM(COALESCE(q.puntos, 0)), k.porcentaje) AS valor');
 
         return DB::query()->fromSub($porComponente, 'p')
             ->groupBy('p.matricula_id', 'p.materia_id', 'p.corte_id')

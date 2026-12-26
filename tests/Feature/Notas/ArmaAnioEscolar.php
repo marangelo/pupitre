@@ -99,12 +99,14 @@ trait ArmaAnioEscolar
 
     protected function evaluacion(Materia $materia, int $corte, ?ComponenteNota $componente = null, array $datos = []): Evaluacion
     {
+        $componente ??= $this->acumulativo;
+
         return Evaluacion::factory()->create($datos + [
             'seccion_id' => $this->seccion->id,
             'materia_id' => $materia->id,
             'corte_id' => $this->cortes[$corte]->id,
-            'componente_id' => ($componente ?? $this->acumulativo)->id,
-            'puntaje_maximo' => 100,
+            'componente_id' => $componente->id,
+            'puntaje_maximo' => (float) $componente->porcentaje, // vale lo que vale el componente (70 / 30)
             'creado_por' => Usuario::factory(),
         ]);
     }

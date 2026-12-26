@@ -146,8 +146,31 @@ function initFormEvaluacion() {
         const radio = form.querySelector(`input[name="componente_id"][value="${b.dataset.componente}"]`);
         if (radio) radio.checked = true;
         titulo.textContent = t;
+        // Al editar, lo que ya vale esta evaluación vuelve a estar disponible en su componente.
+        form.dataset.propioComponente = editar ? b.dataset.componente : '';
+        form.dataset.propioPuntaje = editar ? b.dataset.puntaje : '0';
+        pintarQuedan();
         setTimeout(() => form.elements.nombre?.focus(), 60);
     });
+
+    // "Quedan N pts" según la parte elegida (acumulativo 70, examen 30).
+    const pista = form.querySelector('[data-ev-quedan]');
+    function pintarQuedan() {
+        if (!pista) return;
+        const r = form.querySelector('input[name="componente_id"]:checked');
+        if (!r) return;
+        let quedan = Number(r.dataset.quedan);
+        if (form.dataset.propioComponente === r.value) quedan += Number(form.dataset.propioPuntaje || 0);
+        quedan = Math.max(0, Math.round(quedan * 100) / 100);
+        pista.textContent = quedan > 0
+            ? `${r.dataset.nombre}: quedan ${quedan} de ${r.dataset.tope} pts por repartir.`
+            : `${r.dataset.nombre} ya tiene sus ${r.dataset.tope} pts completos.`;
+        form.elements.puntaje_maximo.max = quedan;
+    }
+    form.addEventListener('change', (e) => {
+        if (e.target.name === 'componente_id') pintarQuedan();
+    });
+    pintarQuedan();
 }
 initAutoenvio();
 initImprimir();

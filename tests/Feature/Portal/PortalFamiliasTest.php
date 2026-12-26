@@ -95,10 +95,10 @@ class PortalFamiliasTest extends TestCase
     public function test_el_boletin_solo_muestra_cortes_cerrados(): void
     {
         $materia = $this->materia('Matemática', 1);
-        $c1 = $this->evaluacion($materia, 1, null, ['puntaje_maximo' => 100]);
-        $c2 = $this->evaluacion($materia, 2, null, ['puntaje_maximo' => 100]);
-        Calificacion::factory()->create(['evaluacion_id' => $c1->id, 'matricula_id' => $this->mConAcceso->id, 'puntos' => 80]);
-        Calificacion::factory()->create(['evaluacion_id' => $c2->id, 'matricula_id' => $this->mConAcceso->id, 'puntos' => 40]);
+        $c1 = $this->evaluacion($materia, 1);
+        $c2 = $this->evaluacion($materia, 2);
+        Calificacion::factory()->create(['evaluacion_id' => $c1->id, 'matricula_id' => $this->mConAcceso->id, 'puntos' => 56]);
+        Calificacion::factory()->create(['evaluacion_id' => $c2->id, 'matricula_id' => $this->mConAcceso->id, 'puntos' => 28]);
         $this->cortes[1]->forceFill(['cerrado' => true])->save();
 
         $r = $this->actingAs($this->cuenta)->get("/portal/boletin/{$this->mConAcceso->id}")->assertOk()
@@ -108,10 +108,10 @@ class PortalFamiliasTest extends TestCase
         $boletin = $r->viewData('boletin');
         $this->assertTrue($boletin->soloCerrados);
         $this->assertSame([1 => true], $boletin->cortes);
-        $this->assertSame(56, $boletin->filas[0]->corteRedondeado(1)); // solo el acumulativo (70 %): 80 × 0.7
+        $this->assertSame(56, $boletin->filas[0]->corteRedondeado(1)); // solo el acumulativo: 56 de 70
         $this->assertNull($boletin->filas[0]->corte(2));
 
-        // La tarjeta de Mis hijos usa el último corte cerrado (70 % de 80 = 56 → por reforzar).
+        // La tarjeta de Mis hijos usa el último corte cerrado (56 puntos → por reforzar).
         $resumen = $this->actingAs($this->cuenta)->get('/portal')->assertOk()->viewData('resumenes')[$this->conAcceso->id];
         $this->assertSame(1, $resumen['corte']);
         $this->assertSame(56, $resumen['promedio']);

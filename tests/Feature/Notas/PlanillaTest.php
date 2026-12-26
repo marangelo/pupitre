@@ -54,12 +54,12 @@ class PlanillaTest extends TestCase
         $this->actingAs($docente)->get("/notas/clases/{$asignacion->id}?corte={$this->cortes[1]->id}")
             ->assertOk()->assertSee('Acumulativo')->assertSee('Examen')->assertSee('inputmode="decimal"', false);
 
-        $this->postJson("/notas/evaluaciones/{$acum->id}/calificaciones", ['matricula_id' => $m->id, 'puntos' => '90'])
+        $this->postJson("/notas/evaluaciones/{$acum->id}/calificaciones", ['matricula_id' => $m->id, 'puntos' => '63'])
             ->assertOk()->assertJson(['ok' => true, 'nota_corte' => 63]);
         $r = $this->postJson("/notas/evaluaciones/{$ex->id}/calificaciones", ['matricula_id' => $m->id, 'puntos' => '15,5'])
             ->assertOk();
-        // 90/100×70 + 15.5/20×30 = 63 + 23.25 = 86.25 → 86
-        $this->assertSame(86, $r->json('nota_corte'));
+        // Se suman los puntos: 63 + 15.5 = 78.5 → 79
+        $this->assertSame(79, $r->json('nota_corte'));
 
         $c = Calificacion::where('evaluacion_id', $ex->id)->where('matricula_id', $m->id)->firstOrFail();
         $this->assertSame($docente->id, (int) $c->registrado_por);
@@ -231,5 +231,27 @@ class PlanillaTest extends TestCase
     private function evaluacionDeOtroAnio(): Evaluacion
     {
         return Evaluacion::factory()->create();
+    }
+
+    public function test_lo_que_valen_las_evaluaciones_no_pasa_de_70_y_30(): void
+    {
+        $mate = $this->materia('Matemática', 1);
+        $docente = $this->docente($mate);
+        $asignacion = Asignacion::where('docente_id', $docente->docente_id)->firstOrFail();
+        $this->actingAs($docente);
+        $base = ['corte_id' => $this->cortes[1]->id, 'componente_id' => $this->acumulativo->id];
+
+        $this->post("/notas/clases/{$asignacion->id}/evaluaciones", $base + ['nombre' => 'Tarea 1', 'puntaje_maximo' => 50])->assertSessionHas('ok');
+        $this->post("/notas/clases/{$asignacion->id}/evaluaciones", $base + ['nombre' => 'Tarea 2', 'puntaje_maximo' => 25])
+            ->assertSessionHasErrors(['puntaje_maximo' => 'Acumulativo vale 70 pts y ya tiene 50: esta evaluación puede valer como máximo 20.']);
+        $this->post("/notas/clases/{$asignacion->id}/evaluaciones", $base + ['nombre' => 'Tarea 2', 'puntaje_maximo' => 20])->assertSessionHas('ok');
+
+        // Editar no se cuenta a sí misma.
+        $t1 = Evaluacion::where('nombre', 'Tarea 1')->where('seccion_id', $this->seccion->id)->firstOrFail();
+        $this->put("/notas/evaluaciones/{$t1->id}", $base + ['nombre' => 'Tarea 1', 'puntaje_maximo' => 50])->assertSessionHas('ok');
+
+        // Examen: hasta 30.
+        $this->post("/notas/clases/{$asignacion->id}/evaluaciones", ['nombre' => 'Examen', 'corte_id' => $this->cortes[1]->id, 'componente_id' => $this->examen->id, 'puntaje_maximo' => 40])
+            ->assertSessionHasErrors('puntaje_maximo');
     }
 }
