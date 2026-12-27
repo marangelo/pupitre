@@ -149,7 +149,98 @@ function initPago() {
 }
 
 initAutoenvio();
+/**
+ * Cobros del año: una sola ventana para crear y editar cualquier cobro. Muestra solo lo que aplica
+ * al tipo (fecha y "obligatoria" solo en actividades) y el precio igual para todos o por grado.
+ */
+function initCatalogo() {
+    const form = $('[data-cobro-form]');
+    if (!form) return;
+    const dialog = form.closest('dialog');
+    const titulo = dialog ? $('.modal-titulo', dialog) : null;
+    const campo = (n) => form.elements.namedItem(n);
+    const marcado = (n) => $(`[name="${n}"]:checked`, form);
+
+    function pintar() {
+        const tipo = marcado('tipo');
+        const valor = tipo?.value || '';
+        $$('[data-solo]', form).forEach((el) => { el.hidden = !el.dataset.solo.split(' ').includes(valor); });
+        $('[data-cobro-ayuda]', form).textContent = tipo?.dataset.ayuda || '';
+        const modo = marcado('modo')?.value || 'todos';
+        $$('[data-modo-campo]', form).forEach((el) => { el.hidden = el.dataset.modoCampo !== modo; });
+
+        const editando = form.dataset.editando === '1';
+        const avanzado = form.dataset.avanzado === '1';
+        $('[data-cobro-tipos]', form).hidden = editando;
+        const txt = $('[data-cobro-tipo-txt]', form);
+        txt.hidden = !editando;
+        txt.textContent = tipo?.dataset.etiqueta || '';
+        $('[data-cobro-precio]', form).hidden = avanzado;
+        $('[data-cobro-avanzado]', form).hidden = !avanzado;
+    }
+
+    function ponerFecha(iso) {
+        const oculto = campo('fecha');
+        const texto = oculto?.closest('[data-fecha]')?.querySelector('[data-fecha-texto]');
+        if (oculto) oculto.value = iso || '';
+        if (texto) texto.value = iso ? iso.split('-').reverse().join('/') : '';
+    }
+
+    // Quita los mensajes de error que dejó el servidor al abrir la ventana para otro cobro.
+    function limpiarErrores() {
+        $$('.field-error', form).forEach((el) => { el.hidden = true; });
+        $$('[aria-invalid]', form).forEach((el) => el.removeAttribute('aria-invalid'));
+        $$('.is-error', form).forEach((el) => el.classList.toggle('is-error', false));
+    }
+
+    function llenar(d) {
+        limpiarErrores();
+        form.action = d.accion;
+        campo('_method').value = d.clave === 'nuevo' ? 'POST' : 'PUT';
+        campo('_cobro').value = d.clave;
+        form.dataset.editando = d.clave === 'nuevo' ? '0' : '1';
+        form.dataset.avanzado = d.avanzado ? '1' : '0';
+        form.dataset.autoNombre = '';
+        $$('[name="tipo"]', form).forEach((r) => { r.checked = r.value === d.tipo; });
+        $$('[name="modo"]', form).forEach((r) => { r.checked = r.value === (d.modo || 'todos'); });
+        campo('nombre').value = d.nombre || '';
+        campo('monto').value = d.monto || '';
+        $$('[data-grado]', form).forEach((i) => { i.value = (d.montos || {})[i.dataset.grado] || ''; });
+        const oblig = $('input[type="checkbox"][name="obligatoria"]', form);
+        if (oblig) oblig.checked = !!d.obligatoria;
+        ponerFecha(d.fecha);
+        const detalle = $('[data-cobro-detalle]', form);
+        if (detalle && d.detalle) detalle.href = d.detalle;
+        if (titulo) titulo.textContent = d.clave === 'nuevo' ? 'Nuevo cobro' : `Editar «${d.nombre}»`;
+        pintar();
+    }
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-cobro-nuevo]')) {
+            llenar({ clave: 'nuevo', accion: form.dataset.store, modo: 'todos' });
+        }
+        const btn = e.target.closest('[data-cobro-editar]');
+        if (btn) llenar(JSON.parse(btn.dataset.cobro));
+    });
+
+    // Al elegir matrícula, papelería o mensualidad se propone el nombre (si no se escribió otro).
+    form.addEventListener('change', (e) => {
+        if (e.target.name === 'tipo') {
+            const nombre = campo('nombre');
+            const sugerido = e.target.dataset.nombre || '';
+            if (nombre.value === '' || nombre.value === form.dataset.autoNombre) {
+                nombre.value = sugerido;
+                form.dataset.autoNombre = sugerido;
+            }
+        }
+        pintar();
+    });
+
+    pintar();
+}
+
 initAlcance();
+initCatalogo();
 initParticipantes();
 initDialogos();
 initImprimir();

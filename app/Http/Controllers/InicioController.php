@@ -78,7 +78,7 @@ class InicioController extends Controller
             ['texto' => 'Docentes', 'ayuda' => 'Y asignarlos a sección y materia', 'ruta' => 'docentes.index', 'hecho' => $cifras['docentes'] > 0],
             ['texto' => 'Docentes por sección', 'ayuda' => 'Materias y guía de cada sección', 'ruta' => 'asignaciones.index',
                 'hecho' => $pid !== null && Asignacion::query()->vigentes()->whereHas('seccion', fn ($q) => $q->where('periodo_id', $pid))->exists()],
-            ['texto' => 'Conceptos y tarifas', 'ayuda' => 'Matrícula, papelería y mensualidad', 'ruta' => 'tarifas.index',
+            ['texto' => 'Cobros del año', 'ayuda' => 'Matrícula, mensualidad, actividades y otros', 'ruta' => 'catalogo.index',
                 'hecho' => ConceptoCobro::query()->exists() && $pid !== null && Tarifa::where('periodo_id', $pid)->exists()],
             ['texto' => 'Alumnos y matrículas', 'ayuda' => 'Registrar una vez, matricular cada año', 'ruta' => 'matriculas.index',
                 'hecho' => Alumno::query()->exists() && $cifras['matriculados'] > 0],

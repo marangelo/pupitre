@@ -83,9 +83,8 @@ class GeneradorCargosTest extends TestCase
         $m = $this->matricula();
         app(GeneradorCargos::class)->paraMatricula($m, $this->hoy);
 
-        $this->actingAs($this->admin())->post('/cobros/tarifas', [
-            'periodo_id' => $this->periodo->id,
-            'montos' => [$this->grado->id => [$this->cMatricula->id => '900', $this->cPapeleria->id => '300', $this->cMensualidad->id => '1,500.00']],
+        $this->actingAs($this->admin())->put("/cobros/catalogo/concepto/{$this->cMensualidad->id}", [
+            'periodo_id' => $this->periodo->id, 'nombre' => $this->cMensualidad->nombre, 'modo' => 'todos', 'monto' => '1,500.00',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertSame('1500.00', Tarifa::where('concepto_id', $this->cMensualidad->id)->value('monto'));

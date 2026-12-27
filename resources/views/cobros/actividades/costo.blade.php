@@ -1,4 +1,4 @@
-<x-layouts.app title="Editar precio" :sub="$actividad->nombre.' · '.$actividad->periodo->nombre" section="actividades">
+<x-layouts.app title="Editar precio" :sub="$actividad->nombre.' · '.$actividad->periodo->nombre" section="catalogo">
     <a href="{{ route('actividades.show', $actividad) }}" class="cobros-volver no-print">← Volver a la actividad</a>
     <div class="card card-pad">
         <form method="POST" action="{{ route('actividades.costos.update', [$actividad, $costo]) }}" class="grid gap-4" novalidate>

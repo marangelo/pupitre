@@ -81,8 +81,10 @@ Por alumno y corte se guarda el porcentaje de asistencia, el de puntualidad y el
 |---|---|---|
 | Matrícula, papelería | `tarifas`, por grado y año | Uno al año |
 | Mensualidad | `tarifas`, por grado y año | Uno por mes; `mes` = primer día del mes; vence el **10 de ese mes**. Se cobran **12, de enero a diciembre**, aunque las clases terminen en noviembre (confirmado dic. 2026, `cobros.meses`, `cobros.dia_vencimiento_mensualidad`) |
-| Actividades | `actividad_costos` | Uno por concepto, solo a quien participa |
+| Actividades y otros cobros (libros, uniforme…) | `actividad_costos` | Uno por concepto, solo a quien participa o lo compra |
 
+- **Cobros del año** (una sola pantalla, administrador): ahí se define qué se cobra y cuánto. Matrícula, papelería y mensualidad se guardan como concepto + `tarifas` (un precio igual para todos se guarda en cada grado). Una actividad u otro cobro se guarda como `actividades` + `actividad_costos`, con un concepto del mismo nombre (tipo actividad u otro) que se reutiliza año tras año. Los precios por sección o por sexo, y cobrar a varios alumnos a la vez, están en "más opciones" (detalle de la actividad).
+- **Caja genera los cargos al cobrar:** en Registrar pago ve "¿Falta cobrar algo?" con los cobros del año que el alumno aún no tiene (matrícula, papelería y mensualidades que falten, y cada actividad u otro cobro con precio para él) y los agrega con un toque. El estado de cuenta también puede generarlos.
 - **La base no genera cargos**: lo hace la aplicación.
 - **Precio de una actividad:** se usa el más específico, en este orden: sección, grado, general. En cada nivel, primero el que coincide con el sexo del alumno.
 - **Saldo** = monto - descuento - pagos aplicados que no estén anulados.

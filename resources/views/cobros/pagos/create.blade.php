@@ -6,11 +6,14 @@
 <x-layouts.app title="Registrar pago" :sub="($encargado ? 'Familia de ' : '').$quien" section="pagos">
     <a href="{{ route('pagos.create') }}" class="cobros-volver no-print" data-modal-abrir="pago-buscar">← Elegir a otra persona</a>
 
+    @include('cobros._avisos')
+    @include('cobros.pagos._agregar')
+
     @if ($cargos->isEmpty())
         <div class="card">
             <div class="empty">
                 <strong>No hay cargos pendientes</strong>
-                {{ $quien }} y su familia no deben nada. Si falta cobrar algo, genera los cargos desde el estado de cuenta.
+                {{ $quien }} y su familia no deben nada.{{ $porAgregar ? ' Si va a pagar algo de arriba, agrégalo primero.' : '' }}
                 <a href="{{ $encargado ? route('cuentas.encargado', $encargado) : route('cuentas.alumno', $alumno) }}" class="text-azul font-semibold">Ver estado de cuenta</a>
             </div>
         </div>

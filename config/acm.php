@@ -83,10 +83,8 @@ return [
                     'icono' => '<rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path>'],
                 ['clave' => 'pagos', 'ruta' => 'pagos.index', 'texto' => 'Pagos y recibos', 'corto' => 'Pagos', 'roles' => ['administrador', 'caja'], 'movil' => true,
                     'icono' => '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2Z"></path><path d="M8 7h8M8 11h8M8 15h5"></path>'],
-                ['clave' => 'tarifas', 'ruta' => 'tarifas.index', 'texto' => 'Conceptos y tarifas', 'roles' => ['administrador'],
+                ['clave' => 'catalogo', 'ruta' => 'catalogo.index', 'texto' => 'Cobros del año', 'roles' => ['administrador'],
                     'icono' => '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8Z"></path><circle cx="7" cy="7" r="1.5"></circle>'],
-                ['clave' => 'actividades', 'ruta' => 'actividades.index', 'texto' => 'Actividades', 'roles' => ['administrador'],
-                    'icono' => '<path d="M4 22V4a1 1 0 0 1 1-1h11l-2 4 2 4H5"></path>'],
             ],
         ],
         [

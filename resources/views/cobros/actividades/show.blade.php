@@ -1,10 +1,10 @@
-<x-layouts.app :title="$actividad->nombre" :sub="'Actividad de '.$actividad->periodo->nombre.($actividad->fecha ? ' · '.fecha_larga($actividad->fecha) : '')" section="actividades">
+<x-layouts.app :title="$actividad->nombre" :sub="'Actividad de '.$actividad->periodo->nombre.($actividad->fecha ? ' · '.fecha_larga($actividad->fecha) : '')" section="catalogo">
     <x-slot:actions>
         <a href="{{ route('actividades.edit', $actividad) }}" class="btn btn-line">Editar</a>
         <a href="{{ route('actividades.generar', $actividad) }}" class="btn btn-solid">Generar cargos</a>
     </x-slot:actions>
 
-    <a href="{{ route('actividades.index', ['periodo' => $actividad->periodo_id]) }}" class="cobros-volver no-print">← Volver a actividades</a>
+    <a href="{{ route('catalogo.index', ['periodo' => $actividad->periodo_id]) }}" class="cobros-volver no-print">← Volver a cobros del año</a>
 
     @include('cobros._avisos')
 

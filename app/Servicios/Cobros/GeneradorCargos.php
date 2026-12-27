@@ -175,7 +175,7 @@ final class GeneradorCargos
                         'concepto_id' => (int) $conceptoId,
                         'actividad_id' => $actividad->id,
                         'mes' => null,
-                        'descripcion' => mb_substr("{$actividad->nombre} · {$costo->concepto}", 0, 150),
+                        'descripcion' => mb_substr($actividad->nombre === $costo->concepto ? $actividad->nombre : "{$actividad->nombre} · {$costo->concepto}", 0, 150),
                         'monto' => $costo->monto, // copia del precio (regla 7)
                         'descuento' => 0,
                         'fecha_emision' => $emision,

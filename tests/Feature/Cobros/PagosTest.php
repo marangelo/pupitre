@@ -123,8 +123,10 @@ class PagosTest extends TestCase
         $this->actingAs($this->caja());
 
         $this->post("/cobros/pagos/{$pago->id}/anular", ['motivo' => 'x'])->assertForbidden();
+        $this->get('/cobros/catalogo')->assertForbidden();
+        $this->post('/cobros/catalogo', ['periodo_id' => $this->periodo->id])->assertForbidden();
+        $this->put("/cobros/catalogo/concepto/{$this->cMensualidad->id}", [])->assertForbidden();
         $this->get('/cobros/tarifas')->assertForbidden();
-        $this->post('/cobros/tarifas', ['periodo_id' => $this->periodo->id])->assertForbidden();
         $this->post('/cobros/tarifas/copiar', [])->assertForbidden();
         $this->get('/cobros/actividades')->assertForbidden();
         $this->post("/cobros/cuentas/cargo/{$c->id}/descuento", ['descuento' => 10])->assertForbidden();
@@ -167,5 +169,31 @@ class PagosTest extends TestCase
             ->assertSee('Zzventana Pago')
             ->assertSee('/cobros/pagos/nuevo?alumno='.$m->alumno_id, false)
             ->assertDontSee('<html', false);
+    }
+
+    public function test_caja_agrega_un_cobro_definido_y_lo_cobra(): void
+    {
+        $m = $this->matricula();
+        $libros = \App\Models\Actividad::factory()->create(['periodo_id' => $this->periodo->id, 'nombre' => 'Libros']);
+        $concepto = \App\Models\ConceptoCobro::factory()->create(['nombre' => 'Libros', 'tipo' => 'otro']);
+        \App\Models\ActividadCosto::create(['actividad_id' => $libros->id, 'concepto_id' => $concepto->id, 'monto' => 800]);
+        $this->actingAs($this->caja());
+
+        // Ve lo que falta: los cobros fijos del año y Libros.
+        $this->get("/cobros/pagos/nuevo?alumno={$m->alumno_id}")->assertOk()
+            ->assertSee('¿Falta cobrar algo?')->assertSee('Cobros del año '.$this->periodo->nombre)->assertSee('Libros')->assertSee('C$800.00');
+
+        $this->post('/cobros/pagos/agregar-cobro', ['matricula_id' => $m->id, 'que' => 'actividad', 'actividad_id' => $libros->id, 'alumno' => $m->alumno_id])
+            ->assertRedirect("/cobros/pagos/nuevo?alumno={$m->alumno_id}")->assertSessionHas('ok');
+        $cargo = \App\Models\Cargo::where('matricula_id', $m->id)->where('actividad_id', $libros->id)->sole();
+        $this->assertSame(['Libros', '800.00'], [$cargo->descripcion, $cargo->monto]);
+
+        // Ya no se ofrece otra vez, y aparece para cobrarlo.
+        $this->get("/cobros/pagos/nuevo?alumno={$m->alumno_id}")->assertOk()->assertSee("aplicar[{$cargo->id}]", false);
+        $this->post('/cobros/pagos/agregar-cobro', ['matricula_id' => $m->id, 'que' => 'fijos', 'alumno' => $m->alumno_id])->assertSessionHas('ok');
+        $this->assertTrue(\App\Models\Cargo::where('matricula_id', $m->id)->where('concepto_id', $this->cMensualidad->id)->exists());
+        $this->get("/cobros/pagos/nuevo?alumno={$m->alumno_id}")->assertDontSee('¿Falta cobrar algo?');
+
+        $this->post('/cobros/pagos/agregar-cobro', ['matricula_id' => $m->id, 'que' => 'actividad'])->assertSessionHasErrors('actividad_id');
     }
 }
