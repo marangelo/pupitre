@@ -41,6 +41,22 @@ instalados en Windows; el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o s
    ```
 4. Abrir <http://localhost:8188> e iniciar sesión con el administrador.
 
+### Datos de demostración
+
+Para probar con volumen (nunca en producción; se niega a correr ahí):
+
+```bash
+docker exec -u kool -w /app/acm cn_acm php artisan db:seed --class=DemoSeeder
+```
+
+Necesita que ya existan el año 2026, los grados y el plan de materias. Agrega los años 2024 y 2025, con
+12–15 alumnos por sección cada año (pasan de grado, Noveno egresa y entran nuevos), 12 docentes con sus
+asignaciones, 1 cajera, las notas y la asistencia de los 4 cortes, y los cobros: matrícula, papelería y
+libros al inicio del año, mensualidades de enero a diciembre, y paseos, ferias y desfile, todo pagado.
+Todo es inventado (correos `@ejemplo.test`, teléfonos `0000-…`). Al terminar muestra una sola vez la
+clave temporal de las cuentas, que piden cambiarla al entrar. No borra ni cambia lo que ya existe en
+2026, salvo que completa los precios de matrícula, papelería y mensualidad que falten, y no corre dos veces.
+
 `migrate` solo corre las migraciones de `database/migrations/` (cambios del modelo posteriores al
 script) y las registra en la tabla `migraciones`. Laravel no agrega `users`, `sessions`, `cache` ni
 `jobs`: el login usa `usuarios`, y sesión y caché van a archivos (`SESSION_DRIVER=file`,
