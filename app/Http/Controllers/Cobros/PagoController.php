@@ -6,9 +6,13 @@ use App\Enums\MetodoPago;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cobros\MotivoRequest;
 use App\Http\Requests\Cobros\PagoRequest;
+use App\Models\Actividad;
 use App\Models\Alumno;
 use App\Models\Encargado;
+use App\Models\Matricula;
 use App\Models\Pago;
+use App\Servicios\Cobros\CobrosPorAgregar;
+use App\Servicios\Cobros\GeneradorCargos;
 use App\Servicios\Cobros\RegistroPagos;
 use App\Servicios\Cobros\Saldos;
 use App\Support\Listado;
@@ -50,7 +54,7 @@ class PagoController extends Controller
      * Registrar pago. Sin persona elegida: buscador de alumno o encargado.
      * Con persona: cargos con saldo de él y de sus hermanos (todos los años), del más antiguo al más reciente.
      */
-    public function create(Request $request)
+    public function create(Request $request, CobrosPorAgregar $porAgregar)
     {
         $q = trim((string) $request->query('q', ''));
         $alumno = $request->filled('alumno') ? Alumno::find($request->integer('alumno')) : null;
@@ -77,6 +81,7 @@ class PagoController extends Controller
             'encargado' => $encargado,
             'encargados' => $encargados,
             'cargos' => $cargos,
+            'porAgregar' => $porAgregar->para($matriculaIds),
             'metodos' => self::metodos(),
             'hoy' => Carbon::today()->toDateString(),
         ]);
@@ -87,6 +92,34 @@ class PagoController extends Controller
         $pago = $registro->registrar($request->validated(), $request->user());
 
         return redirect()->route('pagos.show', $pago)->with('ok', "Recibo {$pago->numero_recibo} registrado.");
+    }
+
+    /**
+     * Caja le agrega al alumno un cobro definido en Cobros del año (matrícula, papelería y mensualidades
+     * que falten, o una actividad u otro cobro) con el precio que le corresponde, y vuelve a Registrar pago.
+     */
+    public function agregarCobro(Request $request, GeneradorCargos $generador)
+    {
+        $datos = $request->validate([
+            'matricula_id' => ['required', 'integer', 'exists:matriculas,id'],
+            'que' => ['required', 'in:fijos,actividad'],
+            'actividad_id' => ['required_if:que,actividad', 'nullable', 'integer', 'exists:actividades,id'],
+            'alumno' => ['nullable', 'integer'],
+            'encargado' => ['nullable', 'integer'],
+        ]);
+
+        $matricula = Matricula::findOrFail($datos['matricula_id']);
+        $r = $datos['que'] === 'fijos'
+            ? $generador->paraMatricula($matricula)
+            : $generador->paraActividad(Actividad::findOrFail($datos['actividad_id']), [$matricula->id]);
+
+        $volver = array_filter(['alumno' => $datos['alumno'] ?? null, 'encargado' => $datos['encargado'] ?? null]) ?: ['alumno' => $matricula->alumno_id];
+        $redir = redirect()->route('pagos.create', $volver)->with('ok', $r->creados ? $r->mensaje().' Ya puedes cobrarlo abajo.' : $r->mensaje());
+        if ($r->avisos) {
+            $redir->with('avisos_generacion', $r->avisos);
+        }
+
+        return $redir;
     }
 
     /** Recibo (imprimible). */

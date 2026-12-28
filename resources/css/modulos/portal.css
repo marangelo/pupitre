@@ -397,3 +397,113 @@
         display: block !important;
     }
 }
+
+/* ---------- Su paso por la Academia: un renglón por año ---------- */
+@layer components {
+    .portal-historial {
+        margin-top: 12px;
+        padding: 0;
+        overflow: hidden;
+    }
+    .portal-historial-cab {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 14px 16px 10px;
+        border-bottom: 1px solid var(--color-line);
+    }
+    .portal-historial-titulo {
+        color: var(--color-navy);
+        font-weight: 700;
+        font-size: 15px;
+    }
+    .portal-historial-cuenta {
+        color: var(--color-ink-soft);
+        font-size: 13px;
+    }
+    .portal-anios-lista {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    /* Teléfono: año y grado arriba, datos en tres columnas, botones abajo. */
+    .portal-anio {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px 12px;
+        align-items: start;
+        padding: 14px 16px;
+    }
+    .portal-anio + .portal-anio {
+        border-top: 1px solid var(--color-line);
+    }
+    .portal-anio-num {
+        grid-column: 1;
+        color: var(--color-carmesi);
+        font: 700 22px / 1.1 var(--font-num);
+    }
+    .portal-anio-grado {
+        grid-column: 2 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-height: 24px;
+        color: var(--color-ink);
+    }
+    .portal-anio-dato {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+    }
+    .portal-anio-etq {
+        color: var(--color-ink-soft);
+        font-size: 12px;
+        line-height: 1.2;
+    }
+    .portal-anio-valor {
+        color: var(--color-ink);
+        font: 700 18px / 1.1 var(--font-num);
+    }
+    .portal-anio-valor small {
+        font-size: 12px;
+    }
+    .portal-anio-sub {
+        color: var(--color-ink-soft);
+        font-size: 12px;
+    }
+    .portal-anio-dato .tag {
+        max-width: 100%;
+        white-space: normal;
+        line-height: 1.25;
+    }
+    .portal-anio-acciones {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 8px;
+    }
+    .portal-anio-acciones .btn {
+        flex: 1;
+        justify-content: center;
+    }
+    @media (min-width: 900px) {
+        .portal-anio {
+            grid-template-columns: 64px minmax(120px, 1.1fr) repeat(3, minmax(0, 1fr)) auto;
+            align-items: center;
+        }
+        .portal-anio-dato {
+            align-self: start;
+        }
+        .portal-anio-num,
+        .portal-anio-grado,
+        .portal-anio-acciones {
+            grid-column: auto;
+        }
+        .portal-anio-acciones .btn {
+            flex: none;
+        }
+    }
+}

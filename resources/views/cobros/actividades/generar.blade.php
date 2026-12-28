@@ -1,4 +1,4 @@
-<x-layouts.app title="Generar cargos" :sub="$actividad->nombre.' · '.$actividad->periodo->nombre" section="actividades">
+<x-layouts.app title="Generar cargos" :sub="$actividad->nombre.' · '.$actividad->periodo->nombre" section="catalogo">
     <a href="{{ route('actividades.show', $actividad) }}" class="cobros-volver no-print">← Volver a la actividad</a>
 
     <x-supuesto class="mb-4">La lista de participantes no existe todavía (pendiente: <em>actividad_participantes</em>). Marca a los alumnos que participan; a cada uno se le cobra el precio más específico.</x-supuesto>

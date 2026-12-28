@@ -14,55 +14,18 @@ use App\Models\ConceptoCobro;
 use App\Models\Grado;
 use App\Models\Seccion;
 use App\Servicios\Cobros\GeneradorCargos;
-use App\Support\Listado;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Actividades del año y sus precios (actividad_costos), solo administrador.
+ * Detalle de una actividad (solo administrador): precios por sección o por sexo y cobro a varios
+ * alumnos a la vez. Crear y editar lo simple se hace en Cobros del año.
  * "Generar cargos" cobra a los participantes elegidos con el precio más específico.
  * La tabla de participantes no existe (pendiente: actividad_participantes).
  */
 class ActividadController extends Controller
 {
     use ConPeriodo;
-
-    private const FILTROS = ['todas', 'obligatorias', 'opcionales'];
-
-    private const ORDENES = ['nombre' => 'nombre', 'fecha' => 'fecha'];
-
-    public function index(Request $request)
-    {
-        $periodos = $this->periodos();
-        $periodo = $this->periodoElegido($request, $periodos);
-
-        return view('cobros.actividades.index', [
-            'periodos' => $periodos,
-            'periodo' => $periodo,
-            'listado' => $this->listado($request, $periodo?->id),
-        ]);
-    }
-
-    public function buscar(Request $request)
-    {
-        return view('cobros.actividades._resultados', $this->listado($request, $request->integer('periodo') ?: null));
-    }
-
-    public function create(Request $request)
-    {
-        $periodos = $this->periodos();
-        $actividad = new Actividad(['periodo_id' => $this->periodoElegido($request, $periodos)?->id]);
-
-        return view('cobros.actividades.form', ['actividad' => $actividad, 'periodos' => $periodos]);
-    }
-
-    public function store(ActividadRequest $request)
-    {
-        $actividad = Actividad::create($request->datos());
-
-        return redirect()->route('actividades.show', $actividad)->with('ok', "Se creó «{$actividad->nombre}». Agrega sus precios.");
-    }
 
     public function show(Actividad $actividad)
     {
@@ -111,7 +74,7 @@ class ActividadController extends Controller
             $actividad->delete();
         });
 
-        return redirect()->route('actividades.index', ['periodo' => $actividad->periodo_id])->with('ok', "Se borró «{$actividad->nombre}».");
+        return redirect()->route('catalogo.index', ['periodo' => $actividad->periodo_id])->with('ok', "Se borró «{$actividad->nombre}».");
     }
 
     public function guardarCosto(ActividadCostoRequest $request, Actividad $actividad)
@@ -202,33 +165,6 @@ class ActividadController extends Controller
         }
 
         return $redir;
-    }
-
-    /** @return array<string, mixed> */
-    private function listado(Request $request, ?int $periodoId): array
-    {
-        $l = Listado::desde($request, self::FILTROS, self::ORDENES, 25);
-
-        $base = Actividad::query()
-            ->where('periodo_id', $periodoId ?? 0)
-            ->when($l->q !== '', fn (Builder $b) => $b->where('nombre', 'like', '%'.$l->q.'%'));
-
-        $contadores = [
-            'todas' => (clone $base)->count(),
-            'obligatorias' => (clone $base)->where('obligatoria', true)->count(),
-            'opcionales' => (clone $base)->where('obligatoria', false)->count(),
-        ];
-
-        $actividades = $base
-            ->withCount(['costos', 'cargos' => fn ($q) => $q->where('anulado', false)])
-            ->when($l->f === 'obligatorias', fn (Builder $b) => $b->where('obligatoria', true))
-            ->when($l->f === 'opcionales', fn (Builder $b) => $b->where('obligatoria', false))
-            ->orderBy($l->columnaOrden('fecha'), $l->direccion())
-            ->orderBy('nombre')
-            ->paginate($l->per, ['id', 'nombre', 'descripcion', 'fecha', 'obligatoria'])
-            ->withQueryString();
-
-        return $l->datos(['actividades' => $actividades, 'contadores' => $contadores, 'periodoId' => $periodoId]);
     }
 
     /** @return array<string, mixed> */

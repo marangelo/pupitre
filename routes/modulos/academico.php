@@ -15,6 +15,8 @@ Route::middleware('rol:administrador')->group(function () {
         Route::get('/buscar', 'buscar')->name('buscar');
         Route::get('/nuevo', 'create')->name('create');
         Route::post('/', 'store')->name('store');
+        Route::get('/abrir', 'abrir')->name('abrir');
+        Route::post('/abrir', 'abrirGuardar')->name('abrir.guardar');
         Route::get('/{periodo}', 'show')->name('show');
         Route::get('/{periodo}/editar', 'edit')->name('edit');
         Route::put('/{periodo}', 'update')->name('update');

@@ -27,36 +27,68 @@ class PantallasTest extends TestCase
         $this->travelTo('2031-03-15 10:00:00');
     }
 
-    public function test_conceptos_y_tarifas(): void
+    public function test_cobros_del_anio_en_una_sola_pantalla(): void
     {
         $this->actingAs($this->admin());
 
-        $this->get("/cobros/tarifas?periodo={$this->periodo->id}")->assertOk()
-            ->assertSee('Tarifas de '.$this->periodo->nombre)
-            ->assertSee('no cambia los cargos ya generados')
-            ->assertSee($this->cMensualidad->nombre);
+        $this->get('/cobros/tarifas')->assertRedirect('/cobros/catalogo');
+        $this->get('/cobros/actividades')->assertRedirect('/cobros/catalogo');
+        $this->get("/cobros/catalogo?periodo={$this->periodo->id}")->assertOk()
+            ->assertSee('Cobros del año')
+            ->assertSee('Para todos los alumnos')
+            ->assertSee($this->cMensualidad->nombre)
+            ->assertSee('no cambia los cargos ya generados');
 
-        $this->post('/cobros/conceptos', ['nombre' => ' Transporte ', 'tipo' => 'actividad', 'activo' => '1'])->assertRedirect('/cobros/tarifas');
-        $nuevo = ConceptoCobro::where('nombre', 'Transporte')->sole();
-        $this->post('/cobros/conceptos', ['nombre' => 'Transporte', 'tipo' => 'nada'])
-            ->assertSessionHasErrors(['nombre' => 'Ya hay un concepto con ese nombre.', 'tipo' => 'Elige un tipo de la lista.']);
-        $this->get('/cobros/conceptos/buscar?q=Transp')->assertOk()->assertSee('Transporte');
+        $base = ['periodo_id' => $this->periodo->id, '_cobro' => 'nuevo'];
 
-        // En uso: no se borra, se desactiva.
+        // Fijo nuevo con el mismo precio para todos: una tarifa por grado.
+        $this->post('/cobros/catalogo', $base + ['tipo' => 'papeleria', 'nombre' => 'Papelería extra', 'modo' => 'todos', 'monto' => '1,250.50'])
+            ->assertRedirect("/cobros/catalogo?periodo={$this->periodo->id}")->assertSessionHas('ok');
+        $extra = ConceptoCobro::where('nombre', 'Papelería extra')->sole();
+        $this->assertSame(['1250.50'], Tarifa::where('concepto_id', $extra->id)->pluck('monto')->unique()->values()->all());
+
+        // Validación: tipo, nombre repetido, precio.
+        $this->post('/cobros/catalogo', $base + ['tipo' => 'nada', 'nombre' => '', 'modo' => 'todos'])
+            ->assertSessionHasErrors(['tipo' => 'Elige qué se cobra.', 'nombre' => 'Escribe el nombre del cobro.']);
+        $this->post('/cobros/catalogo', $base + ['tipo' => 'mensualidad', 'nombre' => $this->cMensualidad->nombre, 'modo' => 'todos', 'monto' => '5'])
+            ->assertSessionHasErrors(['nombre' => 'Ya hay un cobro con ese nombre.']);
+        $this->post('/cobros/catalogo', $base + ['tipo' => 'papeleria', 'nombre' => 'Otra', 'modo' => 'todos', 'monto' => '-5'])->assertSessionHasErrors('monto');
+        $this->post('/cobros/catalogo', $base + ['tipo' => 'papeleria', 'nombre' => 'Otra', 'modo' => 'grado', 'montos' => [$this->grado->id => '']])
+            ->assertSessionHasErrors(['montos' => 'Escribe el precio de al menos un grado.']);
+
+        // Editar un fijo: precio por grado; vacío quita la tarifa de ese grado. El tipo no cambia.
+        $this->put("/cobros/catalogo/concepto/{$this->cMensualidad->id}", ['periodo_id' => $this->periodo->id, 'tipo' => 'otro', 'nombre' => 'Mensualidad', 'modo' => 'grado', 'montos' => [$this->grado->id => '1100']])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('1100.00', Tarifa::where('concepto_id', $this->cMensualidad->id)->where('periodo_id', $this->periodo->id)->where('grado_id', $this->grado->id)->value('monto'));
+        $this->assertSame('mensualidad', $this->cMensualidad->fresh()->tipo->value);
+
+        // Otro cobro (libros): actividad + concepto del mismo nombre + precio general.
+        $this->post('/cobros/catalogo', $base + ['tipo' => 'otro', 'nombre' => 'Libros', 'modo' => 'todos', 'monto' => '800', 'obligatoria' => '1'])->assertSessionHasNoErrors();
+        $libros = Actividad::where('nombre', 'Libros')->where('periodo_id', $this->periodo->id)->sole();
+        $this->assertFalse($libros->obligatoria); // "obligatoria" es solo de actividades
+        $costo = $libros->costos()->sole();
+        $this->assertSame(['otro', null, null, '800.00'], [$costo->concepto->tipo->value, $costo->grado_id, $costo->seccion_id, $costo->monto]);
+        $this->post('/cobros/catalogo', $base + ['tipo' => 'actividad', 'nombre' => 'Libros', 'modo' => 'todos', 'monto' => '1'])->assertSessionHasErrors('nombre');
+        $this->post('/cobros/catalogo', $base + ['tipo' => 'actividad', 'nombre' => $this->cMatricula->nombre, 'modo' => 'todos', 'monto' => '1'])->assertSessionHasErrors('nombre');
+
+        // Editar: pasa a precio por grado y reemplaza el precio general.
+        $this->put("/cobros/catalogo/actividad/{$libros->id}", ['periodo_id' => $this->periodo->id, 'nombre' => 'Libros', 'modo' => 'grado', 'montos' => [$this->grado->id => '950']])->assertSessionHasNoErrors();
+        $this->assertSame([[$this->grado->id, '950.00']], $libros->costos()->get()->map(fn ($c) => [$c->grado_id, $c->monto])->all());
+
+        // Con precio por sección (más opciones) la ventana no toca los precios.
+        ActividadCosto::create(['actividad_id' => $libros->id, 'concepto_id' => $costo->concepto_id, 'seccion_id' => $this->seccion->id, 'monto' => 10]);
+        $this->put("/cobros/catalogo/actividad/{$libros->id}", ['periodo_id' => $this->periodo->id, 'nombre' => 'Libros de texto', 'modo' => 'todos', 'monto' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(2, $libros->costos()->count());
+        $this->assertSame('Libros de texto', $libros->fresh()->nombre);
+
+        $this->get("/cobros/catalogo?periodo={$this->periodo->id}")->assertOk()->assertSee('Libros de texto')->assertSee('Papelería extra');
+
+        // Concepto en uso: no se borra, se desactiva (y se ve en Desactivados).
         $this->delete("/cobros/conceptos/{$this->cMatricula->id}")->assertSessionHas('aviso');
-        $this->assertDatabaseHas('conceptos_cobro', ['id' => $this->cMatricula->id]);
         $this->patch("/cobros/conceptos/{$this->cMatricula->id}/estado", ['activo' => 0]);
         $this->assertFalse($this->cMatricula->fresh()->activo);
-        $this->delete("/cobros/conceptos/{$nuevo->id}")->assertRedirect('/cobros/tarifas');
-        $this->assertDatabaseMissing('conceptos_cobro', ['id' => $nuevo->id]);
-
-        // Monto negativo rechazado; vacío borra.
-        $this->post('/cobros/tarifas', ['periodo_id' => $this->periodo->id, 'montos' => [$this->grado->id => [$this->cMensualidad->id => '-5']]])
-            ->assertSessionHasErrors("montos.{$this->grado->id}.{$this->cMensualidad->id}");
-        $this->post('/cobros/tarifas', ['periodo_id' => $this->periodo->id, 'montos' => [$this->grado->id => [$this->cMensualidad->id => '', $this->cPapeleria->id => '300']]]);
-        $this->assertFalse(Tarifa::where('concepto_id', $this->cMensualidad->id)->exists());
+        $this->get("/cobros/catalogo?periodo={$this->periodo->id}")->assertSee('Desactivados (1)');
     }
-
     public function test_copiar_tarifas_al_anio_siguiente(): void
     {
         $this->actingAs($this->admin());
@@ -64,7 +96,7 @@ class PantallasTest extends TestCase
         Tarifa::factory()->create(['concepto_id' => $this->cMatricula->id, 'periodo_id' => $siguiente->id, 'grado_id' => $this->grado->id, 'monto' => 777]);
 
         $this->post('/cobros/tarifas/copiar', ['origen_id' => $this->periodo->id, 'destino_id' => $siguiente->id])
-            ->assertRedirect("/cobros/tarifas?periodo={$siguiente->id}")->assertSessionHas('ok');
+            ->assertRedirect("/cobros/catalogo?periodo={$siguiente->id}")->assertSessionHas('ok');
 
         $this->assertSame(3, Tarifa::where('periodo_id', $siguiente->id)->count());
         $this->assertSame('777.00', Tarifa::where('periodo_id', $siguiente->id)->where('concepto_id', $this->cMatricula->id)->value('monto')); // no se sobrescribe
@@ -76,12 +108,8 @@ class PantallasTest extends TestCase
         $this->actingAs($this->admin());
         $concepto = ConceptoCobro::factory()->actividad()->create(['nombre' => 'Uniforme de marcha']);
 
-        $this->post('/cobros/actividades', ['periodo_id' => $this->periodo->id, 'nombre' => 'Marchas patrias', 'fecha' => '2031-09-14', 'obligatoria' => '1']);
-        $act = Actividad::where('nombre', 'Marchas patrias')->sole();
-        $this->post('/cobros/actividades', ['periodo_id' => $this->periodo->id, 'nombre' => 'Marchas patrias'])->assertSessionHasErrors('nombre');
-
-        $this->get("/cobros/actividades?periodo={$this->periodo->id}")->assertOk()->assertSee('Marchas patrias');
-        $this->get("/cobros/actividades/buscar?periodo={$this->periodo->id}&f=opcionales")->assertOk()->assertDontSee('Marchas patrias');
+        $act = Actividad::factory()->create(['periodo_id' => $this->periodo->id, 'nombre' => 'Marchas patrias', 'fecha' => '2031-09-14', 'obligatoria' => true]);
+        $this->get("/cobros/catalogo?periodo={$this->periodo->id}")->assertOk()->assertSee('Marchas patrias')->assertSee('Sin precio');
 
         $url = "/cobros/actividades/{$act->id}/costos";
         $this->post($url, ['concepto_id' => $concepto->id, 'alcance' => 'general', 'monto' => '150'])->assertSessionHasNoErrors();

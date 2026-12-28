@@ -215,4 +215,39 @@ class PortalFamiliasTest extends TestCase
             ->assertSee("/portal/boletin/{$vieja->id}", false);
         $this->get("/portal/boletin/{$vieja->id}")->assertOk();
     }
+
+    public function test_su_paso_por_la_academia_lista_todos_los_anios(): void
+    {
+        $anterior = PeriodoLectivo::factory()->create(['nombre' => 'Anterior '.fake()->unique()->numerify('####'), 'fecha_inicio' => now()->subYear()->startOfYear()->toDateString(), 'fecha_fin' => now()->subYear()->endOfYear()->toDateString()]);
+        $vieja = $this->matricula(Seccion::factory()->create(['grado_id' => $this->grado->id, 'periodo_id' => $anterior->id]), ['alumno_id' => $this->conAcceso->id]);
+
+        // Año actual completo: 56, 63, 70 y 49 → final 59.5 → 60 (se redondea solo al final, aprueba);
+        // otra materia con 40 en cada corte → reprobada. Promedio del año: (59.5 + 40) / 2 = 49.75 → 50.
+        $mate = $this->materia('Matemática', 1);
+        $arte = $this->materia('Arte', 2);
+        foreach ([1 => 56, 2 => 63, 3 => 70, 4 => 49] as $corte => $pts) {
+            Calificacion::factory()->create(['evaluacion_id' => $this->evaluacion($mate, $corte)->id, 'matricula_id' => $this->mConAcceso->id, 'puntos' => $pts]);
+            Calificacion::factory()->create(['evaluacion_id' => $this->evaluacion($arte, $corte)->id, 'matricula_id' => $this->mConAcceso->id, 'puntos' => 40]);
+            Calificacion::factory()->create(['evaluacion_id' => $this->evaluacion($mate, $corte, datos: ['nombre' => 'Ajena '.$corte])->id, 'matricula_id' => $this->mAjena->id, 'puntos' => 10]);
+            $this->cortes[$corte]->forceFill(['cerrado' => true])->save();
+        }
+        AsistenciaCorte::factory()->create(['matricula_id' => $this->mConAcceso->id, 'corte_id' => $this->cortes[1]->id, 'porcentaje_asistencia' => 90, 'inasistencias' => 4]);
+        AsistenciaCorte::factory()->create(['matricula_id' => $this->mConAcceso->id, 'corte_id' => $this->cortes[2]->id, 'porcentaje_asistencia' => 100, 'inasistencias' => 0]);
+
+        $r = $this->actingAs($this->cuenta)->get('/portal')->assertOk()
+            ->assertSee('Su paso por la Academia')
+            ->assertSee($anterior->nombre)
+            ->assertSee("/portal/boletin/{$vieja->id}", false)
+            ->assertSee("/portal/cuenta/{$vieja->id}", false)
+            ->assertDontSee("/portal/boletin/{$this->mSinAcceso->id}", false);
+
+        $historial = $r->viewData('historial');
+        $this->assertArrayNotHasKey($this->sinAcceso->id, $historial);
+        $this->assertArrayNotHasKey($this->ajeno->id, $historial);
+        [$actual, $pasado] = $historial[$this->conAcceso->id];
+        $this->assertSame($this->mConAcceso->id, $actual['matricula']->id);
+        $this->assertSame($vieja->id, $pasado['matricula']->id);
+        $this->assertSame([true, 50, 2, 1, 95.0, 4], [$actual['final'], $actual['promedio'], $actual['materias'], $actual['reprobadas'], $actual['asistencia'], $actual['inasistencias']]);
+        $this->assertNull($pasado['promedio']);
+    }
 }
