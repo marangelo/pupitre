@@ -37,7 +37,7 @@ export async function swal() {
     return Swal.mixin({
         buttonsStyling: false,
         reverseButtons: true,
-        iconColor: '#1b5899', // azul del colegio
+        iconColor: 'var(--color-azul)', // sigue al tema
         customClass: {
             popup: 'swal-acm',
             confirmButton: 'swal-confirmar',
@@ -51,7 +51,13 @@ export async function swal() {
  * toast(mensaje, icono): aviso breve arriba a la derecha (no bloquea).
  * icono: 'error' (no se guardó / sin conexión), 'warning' (revisa algo), 'success', 'info'.
  */
-export const COLOR_ICONO = { error: '#c42b3a', warning: '#a34d00', success: '#1e9e57', info: '#1b5899', question: '#1b5899' };
+export const COLOR_ICONO = {
+    error: 'var(--color-danger)',
+    warning: 'var(--color-warn)',
+    success: 'var(--color-ok)',
+    info: 'var(--color-azul)',
+    question: 'var(--color-azul)',
+};
 export async function toast(message, icono = 'info') {
     if (!message) return;
     const Swal = await swal();
@@ -452,7 +458,7 @@ export function crearCalendario(sheet, { min = null, max = null, hoy, rapidos = 
             celdas += `<button type="button" data-dia="${iso}" ${enRango(f) ? '' : 'disabled'} aria-pressed="${!!sel}"
                 aria-label="${fechaLarga(f)}${esHoy ? ', hoy' : ''}"
                 class="cal-dia pressable mx-auto grid size-11 place-items-center rounded-full text-[17px] font-semibold
-                       ${!enRango(f) ? 'text-label-3 font-normal' : sel ? 'bg-azul text-white' : esHoy ? 'text-azul ring-oro ring-2' : 'text-ink'}">${d}</button>`;
+                       ${!enRango(f) ? 'text-label-3 font-normal' : sel ? 'bg-azul-fondo text-white' : esHoy ? 'text-azul ring-oro ring-2' : 'text-ink'}">${d}</button>`;
         }
         grid.innerHTML = encabezado + celdas;
 
@@ -461,7 +467,7 @@ export function crearCalendario(sheet, { min = null, max = null, hoy, rapidos = 
             .map(([t, f]) => {
                 const sel = elegida && aIso(f) === aIso(elegida);
                 return `<button type="button" data-dia="${aIso(f)}" aria-pressed="${!!sel}"
-                    class="pressable rounded-full px-4 py-2 text-[14px] font-bold ${sel ? 'bg-azul text-white' : 'bg-mist text-azul'}">${t}</button>`;
+                    class="pressable rounded-full px-4 py-2 text-[14px] font-bold ${sel ? 'bg-azul-fondo text-white' : 'bg-mist text-azul'}">${t}</button>`;
             })
             .join('');
     }
@@ -583,7 +589,7 @@ export function initMenuUsuario() {
     if (!raiz) return;
     const boton = $('[data-usr-boton]', raiz);
     const menu = $('[data-usr-menu]', raiz);
-    const items = () => $$('[role="menuitem"]', menu);
+    const items = () => $$('[role^="menuitem"]', menu);
     let abierto = false;
 
     function abrir(enfocar = false) {
@@ -626,6 +632,38 @@ export function initMenuUsuario() {
     });
     document.addEventListener('pointerdown', (e) => abierto && !raiz.contains(e.target) && cerrar());
     addEventListener('keydown', (e) => e.key === 'Escape' && abierto && cerrar(true));
+}
+
+/* ---------- Tema: sistema, claro u oscuro ---------- */
+/** Botón sol/luna [data-tema-alternar] y opciones [data-tema-op] del menú de la cuenta. Se guarda en este navegador. */
+export function initTema() {
+    const ops = $$('[data-tema-op]');
+    const botones = $$('[data-tema-alternar]');
+    if (!ops.length && !botones.length) return;
+    const esOscuro = () => document.documentElement.dataset.tema === 'oscuro';
+    const elegir = (tema) => {
+        try {
+            localStorage.setItem('acmTema', tema);
+        } catch {}
+        window.acmAplicarTema?.(tema);
+    };
+    const marcar = () => {
+        let actual = null;
+        try {
+            actual = localStorage.getItem('acmTema');
+        } catch {}
+        if (actual !== 'claro' && actual !== 'oscuro') actual = 'sistema';
+        ops.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.temaOp === actual)));
+        const texto = `Cambiar a modo ${esOscuro() ? 'claro' : 'oscuro'}`;
+        botones.forEach((b) => {
+            b.setAttribute('aria-label', texto);
+            b.title = texto;
+        });
+    };
+    ops.forEach((b) => b.addEventListener('click', () => elegir(b.dataset.temaOp)));
+    botones.forEach((b) => b.addEventListener('click', () => elegir(esOscuro() ? 'claro' : 'oscuro')));
+    addEventListener('acm:tema', marcar); // lo avisa <x-tema>: aquí, en otra pestaña o al cambiar el equipo
+    marcar();
 }
 
 /* ---------- Ventanas modales (<x-modal>) ---------- */

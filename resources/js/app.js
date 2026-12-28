@@ -20,6 +20,7 @@ import {
     initFiltroFechas,
     initConfirmaciones,
     initMenuUsuario,
+    initTema,
     initModales,
     initClaves,
 } from './ui.js';
@@ -33,6 +34,7 @@ initFiltroFechas();
 initConfirmaciones();
 initFechas();
 initMenuUsuario();
+initTema();
 initModales();
 initClaves();
 

@@ -2,12 +2,12 @@
 @layer components {
     /* ---------- Avisos extra ---------- */
     .alerta-info {
-        background: var(--color-on-azul-soft);
-        color: var(--color-navy);
+        background: var(--color-info-soft);
+        color: var(--color-titulo);
     }
     .alerta-error {
         background: var(--color-danger-soft);
-        color: #7a1620;
+        color: var(--color-danger-ink);
     }
 
     /* ---------- Mis clases ---------- */
@@ -126,7 +126,7 @@
         font-weight: 400;
     }
     .planilla thead th.planilla-alumno {
-        background: #f7f9fc;
+        background: var(--color-surface-2);
         font-weight: 600;
     }
     .planilla tbody tr:hover th.planilla-alumno {
@@ -182,7 +182,7 @@
         min-width: 96px;
     }
     td.planilla-nota {
-        color: var(--color-navy);
+        color: var(--color-titulo);
         font-weight: 700;
     }
     .planilla-pie {
@@ -400,7 +400,7 @@
         width: auto;
     }
     .boletin-titulo {
-        color: var(--color-navy);
+        color: var(--color-titulo);
         font-size: 17px;
         font-weight: 800;
     }
@@ -430,7 +430,7 @@
         font-weight: 600;
     }
     .boletin-tbl thead th.boletin-clase {
-        background: #f7f9fc;
+        background: var(--color-surface-2);
     }
     .boletin-tbl td,
     .boletin-tbl th {
@@ -450,7 +450,7 @@
         color: var(--color-danger);
     }
     .boletin-nivel {
-        color: var(--color-navy);
+        color: var(--color-titulo);
         font-weight: 800;
         text-decoration: none;
     }
@@ -559,7 +559,7 @@
         height: 26px;
         place-items: center;
         border-radius: 50%;
-        background: var(--color-azul);
+        background: var(--color-azul-fondo);
         color: #fff;
         font-size: 13px;
     }
@@ -646,7 +646,7 @@
         display: inline;
     }
     .ev-nota {
-        color: var(--color-navy);
+        color: var(--color-titulo);
         font-size: 18px;
         font-weight: 700;
     }
@@ -695,7 +695,7 @@
         display: grid;
         gap: 2px;
         padding: 12px 14px;
-        border: 1px solid #d3dbe8;
+        border: 1px solid var(--color-borde);
         border-radius: 12px;
         cursor: pointer;
     }
@@ -714,7 +714,7 @@
     }
     .ev-parte:has(input:checked) {
         border-color: var(--color-azul);
-        background: #f1f4fc;
+        background: var(--color-selec);
         box-shadow: inset 0 0 0 1px var(--color-azul);
     }
     .ev-parte:has(input:focus-visible) {
@@ -725,9 +725,9 @@
         display: flex;
         align-items: center;
         min-height: 52px;
-        border: 1px solid #d3dbe8;
+        border: 1px solid var(--color-borde);
         border-radius: 12px;
-        background: #fff;
+        background: var(--color-paper);
     }
     .ev-puntos:focus-within {
         border-color: var(--color-azul);
@@ -827,12 +827,12 @@
         margin-top: 14px;
         padding: 12px 14px;
         border-radius: 12px;
-        background: #f1f4fc;
+        background: var(--color-selec);
         color: var(--color-ink);
         font-weight: 650;
     }
     .ev-total strong {
-        color: var(--color-navy);
+        color: var(--color-titulo);
         font-size: 24px;
     }
 }
