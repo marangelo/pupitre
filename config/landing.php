@@ -18,11 +18,13 @@ return [
 
     // Portada
     'eslogan' => 'Una educación integral con valores y excelencia.',
+    // Invitación general, sin año: el colegio recibe alumnos en cualquier momento (confirmado dic. 2026),
+    // así que no hay que cambiarla cada ciclo. En 'ciclo' la última palabra se resalta en oro.
     'campana' => [
         'activa' => env('LANDING_CAMPANA_ACTIVA', true),
         'etiqueta' => '¡Inscripciones abiertas!',
-        'ciclo' => 'Ciclo escolar 2027',
-        'llamado' => '¡Asegura el lugar de tus hijos hoy!',
+        'ciclo' => 'Todo el año',
+        'llamado' => 'Preescolar, Primaria y Secundaria. ¡Asegura el lugar de tus hijos!',
     ],
 
     // Nuestra identidad
