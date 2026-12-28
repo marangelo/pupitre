@@ -5,6 +5,7 @@
 --}}
 @php
     $c = config('landing');
+    $c['campana'] = app(\App\Servicios\Landing\Campana::class)->actual(); // «Ciclo escolar 2027» o «Todo el año», según la fecha
     $contacto = $c['contacto'];
     $whatsapp = 'https://wa.me/'.$contacto['whatsapp'].'?text='.rawurlencode($contacto['whatsapp_mensaje']);
     $tel = 'tel:+'.$contacto['telefono_e164'];
