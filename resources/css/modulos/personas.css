@@ -34,7 +34,7 @@
         place-items: center;
         overflow: hidden;
         border-radius: 50%;
-        background: var(--color-navy);
+        background: var(--color-navy-fondo);
         color: #fff;
         font: 700 14px / 1 var(--font-sans);
         letter-spacing: 0.02em;
@@ -89,7 +89,7 @@
         height: 26px;
         place-items: center;
         border-radius: 50%;
-        background: var(--color-azul);
+        background: var(--color-azul-fondo);
         color: #fff;
         font: 700 14px / 1 var(--font-num);
     }
@@ -166,7 +166,7 @@
             padding: 20px 16px;
             border: 1px solid var(--color-border-soft);
             border-radius: 16px;
-            background: var(--color-surface-2, #f7f9fc);
+            background: var(--color-surface-2);
             text-align: center;
         }
         .persona-form .foto-sel .persona-av-xl {
@@ -229,12 +229,12 @@
         place-items: center;
         border: 3px solid var(--color-paper);
         border-radius: 50%;
-        background: var(--color-azul);
+        background: var(--color-azul-fondo);
         color: #fff;
     }
     .foto-sel-circulo:hover .foto-sel-camara,
     .foto-sel:focus-within .foto-sel-camara {
-        background: var(--color-navy);
+        background: var(--color-navy-fondo);
     }
     .foto-sel:has(input[type='file']:focus-visible) .foto-sel-circulo {
         outline: 3px solid var(--color-oro);
@@ -263,7 +263,7 @@
     }
     .coincidencias-aviso {
         padding: 12px 14px;
-        border: 1px solid #f3d27a;
+        border: 1px solid var(--color-oro-line);
         border-radius: 12px;
         background: var(--color-oro-soft);
         color: var(--color-ink);

@@ -97,6 +97,7 @@ En producción usar `kooldev/php:8.4-nginx-prod` y reiniciar el contenedor en ca
 | `resources/views/components/layouts/app.blade.php` | Shell: `<x-layouts.app title sub section>` con slots `actions`, `leading`, `trailing` |
 | `resources/views/components/` | `sidebar`, `paginador`, `th-orden` (encabezado ordenable), `calendario`, `band-waves` |
 | `resources/css/app.css` | Paleta de marca (`@theme`) y componentes (`.card`, `.tbl`, `.kpi`, `.tag`, `.btn`…) |
+| `resources/css/oscuro.css` | **Modo oscuro**: los mismos componentes con otros valores de la paleta. `<x-tema>` lo aplica antes de pintar y se cambia con el botón sol/luna (`<x-boton-tema>`) o en el menú de la cuenta (Sistema, Claro, Oscuro); se guarda en el navegador. No afecta la impresión ni la página pública |
 | `resources/js/ui.js` | `toast`, `swal`, `postJson`, `initListado`, `ordenarTablas`, `hoja`, `crearCalendario`, `initConfirmaciones` |
 | `resources/js/app.js` | Arranque de la interfaz; carga `resources/js/modulos/*.js` |
 | `resources/views/landing.blade.php` | Página pública del colegio (`/`); textos en `config/landing.php`. El panel está en `/panel` |
@@ -125,6 +126,10 @@ Cada módulo vive en sus propios archivos, así varios pueden avanzar sin pisars
 
 **Menú:** los ítems ya están en `config/acm.php` con su `clave`, `ruta` y `roles`. Un ítem aparece solo
 cuando su ruta existe (`App\Support\Menu`), así que basta con crear la ruta con ese nombre.
+
+**Colores:** usar siempre las variables de `app.css`, nunca un color fijo, para que la pantalla funcione en claro y
+oscuro. Si la letra es blanca, el fondo es una variable `*-fondo` (`--color-azul-fondo`); para texto, bordes y barras, el color
+solo (`--color-azul`). Un color nuevo se define en `app.css` (claro) y en `oscuro.css`.
 
 ### Piezas para las pantallas
 

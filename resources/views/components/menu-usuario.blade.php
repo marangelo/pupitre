@@ -22,6 +22,14 @@
                 <span class="usr-cab-sub">{{ $roles }}</span>
             </span>
         </div>
+        <div class="usr-tema" role="group" aria-labelledby="temaTitulo">
+            <span class="usr-tema-titulo" id="temaTitulo">Tema</span>
+            <div class="usr-tema-ops">
+                @foreach (['sistema' => 'Sistema', 'claro' => 'Claro', 'oscuro' => 'Oscuro'] as $valor => $texto)
+                    <button type="button" class="usr-tema-op pressable" role="menuitemradio" aria-checked="false" data-tema-op="{{ $valor }}">{{ $texto }}</button>
+                @endforeach
+            </div>
+        </div>
         <a href="{{ route('contrasena.edit') }}" class="usr-item pressable" role="menuitem">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             Cambiar contraseña

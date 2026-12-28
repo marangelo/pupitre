@@ -121,7 +121,7 @@
     .aca-semestre-titulo {
         float: left; /* deja el legend dentro del borde */
         width: 100%;
-        color: var(--color-navy);
+        color: var(--color-titulo);
         font-size: 15px;
         font-weight: 700;
     }
@@ -288,7 +288,7 @@
     .aca-nivel-cod {
         padding: 2px 0;
         border-radius: 6px;
-        background: var(--color-navy);
+        background: var(--color-navy-fondo);
         color: #fff;
         font-size: 12px;
         font-weight: 700;
@@ -687,7 +687,7 @@
     }
     .wiz-paso[data-estado='actual'] .wiz-paso-num {
         border-color: var(--color-azul);
-        background: var(--color-azul);
+        background: var(--color-azul-fondo);
         color: #fff;
         box-shadow: 0 0 0 4px var(--color-tint-soft);
     }
