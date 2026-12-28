@@ -6,6 +6,7 @@ use App\Enums\Rol;
 use App\Models\Encargado;
 use App\Models\Pago;
 use App\Models\Usuario;
+use App\Servicios\Cobros\Caja;
 use App\Servicios\Cobros\Saldos;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -22,9 +23,13 @@ class PagosTest extends TestCase
         config(['cobros.recibo_prefijo' => 'PRB-']);
     }
 
+    /** Cajera con su caja abierta (sin caja abierta no se cobra). */
     private function caja(): Usuario
     {
-        return Usuario::factory()->conRol(Rol::Caja)->create();
+        $u = Usuario::factory()->conRol(Rol::Caja)->create();
+        app(Caja::class)->abrir($u, $u, '36.6243', []);
+
+        return $u;
     }
 
     private function datosPago(array $aplicar, string $monto, array $extra = []): array

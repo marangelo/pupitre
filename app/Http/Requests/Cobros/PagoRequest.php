@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Cobros;
 
 use App\Enums\MetodoPago;
+use App\Enums\Moneda;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,8 @@ class PagoRequest extends FormRequest
 
         $this->merge([
             'monto' => $limpiar($this->input('monto')),
+            'recibido' => $limpiar($this->input('recibido')),
+            'moneda' => $this->input('moneda', 'NIO'),
             'aplicar' => is_array($aplicar) ? array_map($limpiar, $aplicar) : $aplicar,
             'referencia' => $this->filled('referencia') ? trim((string) $this->input('referencia')) : null,
         ]);
@@ -40,6 +43,8 @@ class PagoRequest extends FormRequest
             'aplicar' => ['required', 'array'],
             'aplicar.*' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
+            'moneda' => ['required', Rule::enum(Moneda::class)],
+            'recibido' => ['nullable', 'required_if:moneda,USD', 'numeric', 'gt:0', 'max:99999999.99', 'decimal:0,2'],
         ];
     }
 
@@ -64,6 +69,11 @@ class PagoRequest extends FormRequest
             'aplicar.*.min' => 'No se aplican montos negativos.',
             'aplicar.*.decimal' => 'Usa como máximo 2 decimales.',
             'observaciones.max' => 'Las observaciones son demasiado largas.',
+            'moneda.enum' => 'Elige córdobas o dólares.',
+            'recibido.required_if' => 'Escribe cuántos dólares entregó.',
+            'recibido.numeric' => 'Escribe un monto válido.',
+            'recibido.gt' => 'El monto entregado debe ser mayor que cero.',
+            'recibido.decimal' => 'Usa como máximo 2 decimales.',
         ];
     }
 }

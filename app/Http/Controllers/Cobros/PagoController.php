@@ -84,6 +84,8 @@ class PagoController extends Controller
             'porAgregar' => $porAgregar->para($matriculaIds),
             'metodos' => self::metodos(),
             'hoy' => Carbon::today()->toDateString(),
+            // Sin caja abierta no se cobra: la pantalla pide abrirla.
+            'turno' => app(\App\Servicios\Cobros\Caja::class)->abiertaDe($request->user()),
         ]);
     }
 

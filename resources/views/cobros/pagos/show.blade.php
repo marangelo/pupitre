@@ -26,7 +26,11 @@
 
         <dl class="cobros-recibo-datos">
             <div><dt>Recibimos de</dt><dd>{{ $pago->encargado ? $pago->encargado->nombres.' '.$pago->encargado->apellidos : 'No registrado' }}</dd></div>
-            <div><dt>Método</dt><dd>{{ $pago->metodo->etiqueta() }}@if ($pago->referencia) · {{ $pago->referencia }}@endif</dd></div>
+            <div><dt>Método</dt><dd>{{ $pago->metodo->etiqueta() }}@if ($pago->moneda === \App\Enums\Moneda::Dolares) en dólares @endif @if ($pago->referencia) · {{ $pago->referencia }}@endif</dd></div>
+            @if ($pago->monto_recibido !== null)
+                <div><dt>Entregó</dt><dd class="tabular">{{ $pago->moneda->formato($pago->monto_recibido) }}@if ($pago->tipo_cambio) · T/C C${{ number_format((float) $pago->tipo_cambio, 4) }}@endif</dd></div>
+                <div><dt>Vuelto</dt><dd class="tabular">{{ \App\Enums\Moneda::Cordobas->formato($pago->vuelto) }}</dd></div>
+            @endif
         </dl>
 
         <table class="cobros-recibo-tabla">

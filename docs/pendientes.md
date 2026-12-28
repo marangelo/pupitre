@@ -13,7 +13,7 @@
 - [x] Tecnología de la aplicación: Laravel 13 + Tailwind 4, con la interfaz del Cotizador
 - [ ] Dónde se alojará
 - [x] Motor: MySQL 8.4 en Docker (antes 5.7, sin actualizaciones de seguridad desde octubre de 2023). Base `db_acm`
-- [ ] ¿Agregar al script los 19 `CHECK`, ahora que MySQL 8.4 sí los aplica? La aplicación debe validarlos igual
+- [ ] ¿Agregar al script los 26 `CHECK`, ahora que MySQL 8.4 sí los aplica? La aplicación debe validarlos igual
 - [x] Tablas de Laravel: el login usa `usuarios`; sesión y caché en archivos; sin `users`, `jobs` ni `password_reset_tokens`. Solo se agrega `migraciones`
 - [x] Contraseña olvidada: la restablece el administrador (sin enlace por correo)
 - [ ] Cuando haya más de un servidor, o muchos padres en línea: pasar sesión y caché de archivos a Redis o a tablas propias
@@ -27,6 +27,8 @@
 - [ ] ¿Hay más de una jornada? Hoy no cabe un "Sexto A" en la mañana y otro en la tarde
 
 - [ ] Anulaciones: `cargos` no tiene motivo, `anulado_por` ni `anulado_en`, y `pagos` no tiene `anulado_en` ni motivo. Hoy el motivo se anota en `descripcion` / `observaciones`. Propuesta: agregarlos en la versión 16 del modelo
+- [ ] Caja: ¿se reciben dólares también por transferencia o tarjeta? Hoy: dólares solo en efectivo; lo demás se registra en córdobas
+- [ ] Caja: ¿el administrador ve una alerta cuando el cierre no cuadra, o basta la lista «Por revisar»? Hoy: la lista
 - [ ] ¿Un alumno puede tener más de un encargado principal? El modelo no lo limita
 - [ ] Si cambia el correo del encargado o del docente, ¿se cambia también el de su cuenta? Hoy no
 - [ ] ¿Docentes y encargados ven la foto del alumno? Hoy solo el administrador

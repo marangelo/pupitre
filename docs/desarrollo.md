@@ -31,7 +31,7 @@ instalados en Windows; el PHP de WAMP llega solo a 8.1 y Laravel 13 pide 8.3 o s
    docker exec -it -w /app/acm cn_acm php artisan acm:crear-admin  # primer administrador
    ```
    La **primera vez**, MySQL crea `db_acm` y `db_acm_tests`, ejecuta en ambas `db/db_colegio_mysql57.sql`
-   (29 tablas, 49 relaciones) y deja `root` con `mysql_native_password` (`db/docker/02-root-native.sh`), para
+   (32 tablas, 57 relaciones) y deja `root` con `mysql_native_password` (`db/docker/02-root-native.sh`), para
    que entren clientes de escritorio que no soportan `caching_sha2_password`. Eso ocurre solo con el volumen vacío; para reinstalar desde cero:
    `docker compose down -v` (borra todos los datos de la base).
 3. **CSS/JS.** Compilar en `public/build`:
@@ -52,7 +52,7 @@ docker exec -u kool -w /app/acm cn_acm php artisan db:seed --class=DemoSeeder
 Necesita que ya existan el año 2026, los grados y el plan de materias. Agrega los años 2024 y 2025, con
 12–15 alumnos por sección cada año (pasan de grado, Noveno egresa y entran nuevos), 12 docentes con sus
 asignaciones, 1 cajera, las notas y la asistencia de los 4 cortes, y los cobros: matrícula, papelería y
-libros al inicio del año, mensualidades de enero a diciembre, y paseos, ferias y desfile, todo pagado. Deja lista en 2026 la matrícula 2027 anticipada (C$1,575), sin cobrar.
+libros al inicio del año, mensualidades de enero a diciembre, y paseos, ferias y desfile, todo pagado. Deja lista en 2026 la matrícula 2027 anticipada (C$1,575), sin cobrar. Esos recibos no tienen caja (`turno_id` vacío): la caja empieza a usarse desde que se abre la primera.
 Todo es inventado (correos `@ejemplo.test`, teléfonos `0000-…`). Al terminar muestra una sola vez la
 clave temporal de las cuentas, que piden cambiarla al entrar. No borra ni cambia lo que ya existe en
 2026, salvo que completa los precios de matrícula, papelería y mensualidad que falten, y no corre dos veces.
@@ -147,7 +147,8 @@ cuando su ruta existe (`App\Support\Menu`), así que basta con crear la ruta con
 | `Servicios\Notas\PermisosNotas` | Asignación vigente del docente y guía (responde 403) |
 | `Servicios\Cobros\Saldos` | Saldos y vencidos en SQL: `cargosDeMatricula`, `totalesPorMatricula`, `matriculasDeEncargado(..., soloConAcceso: true)`, `morosidad` |
 | `Servicios\Cobros\GeneradorCargos` | Genera cargos sin duplicar, copiando el precio (`paraMatricula`, `paraSeccion`, `paraActividad`) |
-| `Servicios\Cobros\RegistroPagos` | Registrar y anular recibos, con bloqueo de los cargos |
+| `Servicios\Cobros\RegistroPagos` | Registrar y anular recibos, con bloqueo de los cargos; exige caja abierta y guarda moneda, lo entregado y el vuelto |
+| `Servicios\Cobros\Caja` | Abrir (conteo y tipo de cambio), salidas, `resumen` (efectivo que debe haber, en SQL), cerrar, `diferencia` y revisar |
 | `Servicios\Matricula\Relevo`, `Reinscripcion`, `Cupos` | Relevos sin sobrescribir, continuidad en lote, cupo con bloqueo |
 | `Servicios\Portal\Familia` | Hijos con acceso en línea de un encargado (lo ajeno da 404), resumen del año e historial de todos sus años |
 
@@ -177,4 +178,4 @@ La base la fija `phpunit.xml` (`DB_DATABASE`), y el contenedor de MySQL tiene qu
   script. `tests/TestCase.php` hace fallar la prueba si alguno aparece.
 - Las pruebas no deben hacer cambios de estructura (`CREATE`, `ALTER`): en MySQL confirman la
   transacción y lo hecho ya no se deshace.
-- `BaseDeDatosTest` comprueba que se corre en `db_acm_tests` con las 29 tablas y 49 relaciones.
+- `BaseDeDatosTest` comprueba que se corre en `db_acm_tests` con las 32 tablas y 57 relaciones.

@@ -66,6 +66,12 @@ class Usuario extends Authenticatable
         return $this->hasMany(UsuarioRol::class, 'usuario_id');
     }
 
+    /** Cajas (turnos) de este usuario. @return HasMany<TurnoCaja, $this> */
+    public function turnos(): HasMany
+    {
+        return $this->hasMany(TurnoCaja::class, 'usuario_id');
+    }
+
     /** Expediente del docente, si la cuenta es de un docente (docente_id). @return BelongsTo<Docente, $this> */
     public function docente(): BelongsTo
     {

@@ -9,7 +9,15 @@
     @include('cobros._avisos')
     @include('cobros.pagos._agregar')
 
-    @if ($cargos->isEmpty())
+    @if (! $turno)
+        <div class="card caja-cerrada-aviso" role="status">
+            <div>
+                <strong>Abre tu caja para cobrar</strong>
+                <p class="field-hint">Cada pago queda en la caja de quien lo recibe. Abre la caja contando el efectivo con que empiezas.</p>
+            </div>
+            <a href="{{ route('caja.index') }}" class="btn btn-solid">Abrir caja</a>
+        </div>
+    @elseif ($cargos->isEmpty())
         <div class="card">
             <div class="empty">
                 <strong>No hay cargos pendientes</strong>
@@ -18,8 +26,9 @@
             </div>
         </div>
     @else
-        <form method="POST" action="{{ route('pagos.store') }}" class="grid gap-4" novalidate data-cobros-pago>
+        <form method="POST" action="{{ route('pagos.store') }}" class="grid gap-4" novalidate data-cobros-pago data-tipo-cambio="{{ $turno->tipo_cambio }}">
             @csrf
+            @error('caja')<div class="alerta" role="alert">{{ $message }} <a href="{{ route('caja.index') }}" class="text-azul font-semibold">Ir a la caja</a></div>@enderror
 
             <section class="card card-pad" aria-labelledby="t-recibo">
                 <h2 id="t-recibo" class="cobros-h2 mb-3">Recibo</h2>
@@ -31,10 +40,42 @@
                     <div data-cobros-referencia @if (old('metodo', 'efectivo') === 'efectivo') hidden @endif>
                         <x-campo.texto name="referencia" label="Referencia" maxlength="50" autocomplete="off" hint="Número de transferencia, depósito o tarjeta." />
                     </div>
-                    <x-campo.texto name="monto" label="Monto recibido (C$)" inputmode="decimal" autocomplete="off" required data-cobros-monto
+                    <x-campo.texto name="monto" label="Total del recibo (C$)" inputmode="decimal" autocomplete="off" required data-cobros-monto
                                    hint="Puede ser un abono. Se reparte entre los cargos de abajo." />
                     <div class="field justify-end">
                         <button type="button" class="btn btn-line" data-cobros-repartir>Repartir del más antiguo al más reciente</button>
+                    </div>
+                </div>
+
+                {{-- Efectivo: en córdobas o dólares (tipo de cambio de la caja), lo que entregó y el vuelto en C$. --}}
+                @php($monedaSel = old('moneda', 'NIO'))
+                <div class="caja-efectivo" data-cobros-efectivo @if (old('metodo', 'efectivo') !== 'efectivo') hidden @endif>
+                    <fieldset>
+                        <legend class="field-label">Paga en</legend>
+                        <div class="caja-monedas">
+                            <label class="precio-alcance">
+                                <input type="radio" name="moneda" value="NIO" @checked($monedaSel === 'NIO') data-cobros-moneda>
+                                <strong>Córdobas</strong>
+                                <span>Vuelto en córdobas</span>
+                            </label>
+                            <label class="precio-alcance">
+                                <input type="radio" name="moneda" value="USD" @checked($monedaSel === 'USD') data-cobros-moneda>
+                                <strong>Dólares</strong>
+                                <span>US$1 = C${{ number_format((float) $turno->tipo_cambio, 4) }} · vuelto en córdobas</span>
+                            </label>
+                        </div>
+                        @error('moneda')<p class="field-error">{{ $message }}</p>@enderror
+                    </fieldset>
+                    <div class="form-grid-2">
+                        <div data-cobros-recibido-campo>
+                            <x-campo.texto name="recibido" :label="$monedaSel === 'USD' ? 'Entregó (US$)' : 'Entregó (C$)'" inputmode="decimal" autocomplete="off" data-cobros-recibido
+                                           hint="Lo que te dio, para calcular el vuelto. En córdobas es opcional." />
+                        </div>
+                        <div class="caja-vuelto" aria-live="polite">
+                            <span class="field-label">Vuelto</span>
+                            <strong class="tabular" data-cobros-vuelto>C$0.00</strong>
+                            <span class="td-sub" data-cobros-equivale></span>
+                        </div>
                     </div>
                 </div>
             </section>
