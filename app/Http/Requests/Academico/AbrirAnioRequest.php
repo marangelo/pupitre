@@ -35,7 +35,8 @@ class AbrirAnioRequest extends CalendarioRequest
             'guias.*' => ['nullable', 'integer', Rule::exists('docentes', 'id')->where('activo', 1)],
             'actividades' => ['array'],
             'actividades.*' => ['integer'],
-            'copiar_clases' => ['boolean'],
+            'materias' => ['array'],
+            'materias.*' => ['integer'],
             'copiar_precios' => ['boolean'],
             'reinscribir' => ['boolean'],
         ];
@@ -77,7 +78,7 @@ class AbrirAnioRequest extends CalendarioRequest
             'cortes' => $this->cortes(),
             'guias' => array_map(fn ($id) => $id ? (int) $id : null, (array) $this->input('guias', [])),
             'actividades' => array_map('intval', (array) $this->input('actividades', [])),
-            'copiar_clases' => $this->boolean('copiar_clases'),
+            'materias' => array_map('intval', (array) $this->input('materias', [])),
             'copiar_precios' => $this->boolean('copiar_precios'),
             'reinscribir' => $this->boolean('reinscribir'),
         ];

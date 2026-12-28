@@ -154,6 +154,27 @@ function initAbrirAnio() {
     const etiqueta = (name) => form.querySelector(`input[type=checkbox][name="${name}"]`)?.closest('label')?.querySelector('strong')?.textContent.trim() ?? '';
     let paso = 1;
 
+    // ---------- Clases: una casilla por materia y "Todas" ----------
+    const materiasCasillas = [...form.querySelectorAll('.wiz-materia-check')];
+    const todas = form.querySelector('[data-wiz-todas]');
+    const materias = () => {
+        const activas = materiasCasillas.filter((c) => !c.disabled);
+        const marcadas = activas.filter((c) => c.checked);
+        const clases = marcadas.reduce((t, c) => t + Number(c.dataset.clases), 0);
+        if (todas) {
+            todas.checked = marcadas.length > 0 && marcadas.length === activas.length;
+            todas.indeterminate = marcadas.length > 0 && marcadas.length < activas.length;
+        }
+        const estado = form.querySelector('[data-wiz-clases-estado]');
+        if (estado) estado.textContent = `${marcadas.length} de ${activas.length} materias · ${plural(clases, 'clase', 'clases')}`;
+        return { marcadas: marcadas.length, clases };
+    };
+    todas?.addEventListener('change', () => {
+        materiasCasillas.forEach((c) => {
+            if (!c.disabled) c.checked = todas.checked;
+        });
+    });
+
     // ---------- Guías ----------
     const guias = () => {
         const usados = {};
@@ -206,9 +227,12 @@ function initAbrirAnio() {
         const conGuia = filas.length - r.vacias;
         fila('guias', `${plural(conGuia, 'guía', 'guías')} de ${filas.length} secciones`,
             [r.cambian ? (r.cambian <= 4 ? `Cambian ${r.cambios.join(' · ')}` : plural(r.cambian, 'cambia', 'cambian')) : 'Todos siguen igual', r.vacias ? `${r.vacias} sin guía` : '', r.repetidos ? 'hay guías repetidos' : ''].filter(Boolean).join(' · '));
-        const clases = marcado('copiar_clases');
-        fila('clases', clases ? `${form.dataset.clases} clases de ${form.dataset.materias} materias` : 'No se copian las clases',
-            clases ? 'Cada profesor con sus mismas materias' : 'Se asignan después en Docentes por sección', clases);
+        const m = materias();
+        const quitadas = materiasCasillas.filter((c) => !c.checked && !c.disabled).map((c) => c.closest('li').querySelector('.wiz-materia-nombre').textContent.trim());
+        fila('clases', m.marcadas ? `${plural(m.clases, 'clase', 'clases')} de ${plural(m.marcadas, 'materia', 'materias')}` : 'No se copia ninguna clase',
+            !m.marcadas ? 'Se asignan después en Docentes por sección'
+                : quitadas.length ? `Sin copiar: ${quitadas.length <= 4 ? quitadas.join(', ') : plural(quitadas.length, 'materia', 'materias')}` : 'Todas, cada profesor con sus mismas materias',
+            m.marcadas > 0);
         const pasan = (etiqueta('reinscribir').match(/\d+/) || ['0'])[0];
         fila('alumnos', marcado('reinscribir') ? `${pasan} alumnos pasan de grado` : 'No se pasa a ningún alumno',
             marcado('reinscribir') ? 'Todos pasan; el último grado egresa' : 'Se matriculan después', marcado('reinscribir'));

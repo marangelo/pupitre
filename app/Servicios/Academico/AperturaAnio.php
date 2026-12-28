@@ -98,7 +98,7 @@ final class AperturaAnio
 
     /**
      * Abre el año. $d: nombre, cortes [1..4 => fecha_inicio, fecha_fin], guias [seccion_origen_id => docente_id|null],
-     * copiar_clases, copiar_precios, reinscribir (bool), actividades (ids del año de origen).
+     * materias (ids: se copian sus clases), copiar_precios, reinscribir (bool), actividades (ids del año de origen).
      *
      * @return array{periodo: PeriodoLectivo, secciones:int, clases:int, guias:int, tarifas:int, actividades:int, alumnos:int}
      */
@@ -127,11 +127,11 @@ final class AperturaAnio
                 $mapa[$s->id] = DB::table('secciones')->insertGetId(['grado_id' => $s->grado_id, 'periodo_id' => $periodo->id, 'nombre' => $s->nombre, 'cupo_maximo' => $s->cupo_maximo]);
             }
 
-            // Clases: el docente vigente de cada materia, si sigue activo.
+            // Clases: de las materias elegidas, el docente vigente en cada sección, si sigue activo.
             $clases = 0;
-            if (! empty($d['copiar_clases'])) {
+            if (! empty($d['materias'])) {
                 $filas = DB::table('asignaciones as a')->join('docentes as d', 'd.id', '=', 'a.docente_id')
-                    ->whereIn('a.seccion_id', array_keys($mapa) ?: [0])->whereNull('a.fecha_fin')->where('d.activo', 1)
+                    ->whereIn('a.seccion_id', array_keys($mapa) ?: [0])->whereIn('a.materia_id', $d['materias'])->whereNull('a.fecha_fin')->where('d.activo', 1)
                     ->get(['a.seccion_id', 'a.materia_id', 'a.docente_id'])
                     ->map(fn ($a) => ['seccion_id' => $mapa[$a->seccion_id], 'materia_id' => $a->materia_id, 'docente_id' => $a->docente_id, 'fecha_inicio' => $inicio])->all();
                 DB::table('asignaciones')->insert($filas);
@@ -187,7 +187,7 @@ final class AperturaAnio
      * Clases vigentes agrupadas por materia (en el orden del boletín): en qué secciones va, quién la da
      * y si ese docente sigue activo (las de inactivos no se copian).
      *
-     * @return list<array{materia:string, secciones:list<array{seccion:string, docente:string, activo:bool}>, docentes:list<string>, inactivas:int}>
+     * @return list<array{id:int, materia:string, secciones:list<array{seccion:string, docente:string, activo:bool}>, docentes:list<string>, activas:int, inactivas:int}>
      */
     private function clasesPorMateria(PeriodoLectivo $origen): array
     {
@@ -208,9 +208,11 @@ final class AperturaAnio
                 ]);
 
                 return [
+                    'id' => (int) $filas->first()->materia_id,
                     'materia' => $filas->first()->materia,
                     'secciones' => $secciones->values()->all(),
                     'docentes' => $secciones->where('activo', true)->pluck('docente')->unique()->values()->all(),
+                    'activas' => $secciones->where('activo', true)->count(),
                     'inactivas' => $secciones->where('activo', false)->count(),
                 ];
             })->values()->all();

@@ -116,11 +116,13 @@ class AbrirAnioTest extends TestCase
     {
         $admin = Usuario::factory()->conRol(Rol::Administrador)->create();
         $cortes = app(AperturaAnio::class)->propuesta($this->origen)['cortes'];
+        // Se desmarca la materia de la sección 2: solo se copia la de la sección 1 (la 3 es de un inactivo).
+        $materias = Asignacion::whereIn('seccion_id', [$this->sec[1]->id, $this->sec[3]->id])->pluck('materia_id')->all();
 
         $this->actingAs($admin)->post('/anios/abrir', [
             'origen_id' => $this->origen->id, 'nombre' => '2091', 'cortes' => $cortes,
             'guias' => [$this->sec[1]->id => $this->guia2->id, $this->sec[2]->id => $this->guia1->id, $this->sec[3]->id => ''],
-            'copiar_clases' => '1', 'copiar_precios' => '1', 'reinscribir' => '1', 'actividades' => [$this->paseo->id],
+            'materias' => $materias, 'copiar_precios' => '1', 'reinscribir' => '1', 'actividades' => [$this->paseo->id],
         ])->assertSessionHasNoErrors()->assertRedirect()->assertSessionHas('ok');
 
         $nuevo = PeriodoLectivo::where('nombre', '2091')->sole();
@@ -134,8 +136,8 @@ class AbrirAnioTest extends TestCase
         $n = fn (int $i) => $nuevas[$this->sec[$i]->grado_id];
         $this->assertSame(25, $n(1)->cupo_maximo);
 
-        // Clases: solo las de docentes activos. Guías: los elegidos (uno vacío).
-        $this->assertSame(2, Asignacion::whereIn('seccion_id', $nuevas->pluck('id'))->count());
+        // Clases: solo las materias marcadas y de docentes activos. Guías: los elegidos (uno vacío).
+        $this->assertSame([$this->guia1->id], Asignacion::whereIn('seccion_id', $nuevas->pluck('id'))->pluck('docente_id')->all());
         $this->assertSame($this->guia2->id, SeccionGuia::where('seccion_id', $n(1)->id)->value('docente_id'));
         $this->assertSame($this->guia1->id, SeccionGuia::where('seccion_id', $n(2)->id)->value('docente_id'));
         $this->assertFalse(SeccionGuia::where('seccion_id', $n(3)->id)->exists());

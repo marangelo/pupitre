@@ -12,6 +12,8 @@
     $primerGrado = $secciones->min('orden');
     $ultimo = $secciones->sortByDesc('orden')->first();
     $fijas = array_map('intval', old('actividades', $p['actividadesFijas']));
+    // Si el servidor devolvió el formulario, se respeta lo marcado (aunque se hayan quitado todas).
+    $materiasMarcadas = array_map('intval', old('origen_id') !== null ? old('materias', []) : collect($p['materias'])->pluck('id')->all());
     $marcado = fn (string $campo, bool $defecto) => (bool) old($campo, $defecto);
     $llave = fn (string $k) => collect($errors->keys())->contains(fn ($e) => str_starts_with($e, $k));
     $pasoInicial = match (true) {
@@ -108,16 +110,23 @@
             <p class="wiz-eyebrow">Paso 3 de 6</p>
             <div class="abrir-cab">
                 <h2 id="w3" class="wiz-h2">¿Se repiten las clases?</h2>
-                <p class="abrir-estado">{{ count($p['materias']) }} materias · {{ $p['clases'] }} clases en {{ count($p['secciones']) }} secciones</p>
+                <p class="abrir-estado" data-wiz-clases-estado aria-live="polite"></p>
             </div>
-            <p class="aca-p">Cada profesor sigue con sus mismas materias en cada sección. Toca una materia para ver quién la da en cada sección.</p>
-            <div class="wiz-opciones">
-                <x-campo.casilla name="copiar_clases" :checked="$marcado('copiar_clases', true)" label="Copiar estas clases"
-                    :hint="$p['clasesInactivas'] ? $p['clasesInactivas'].' clases de profesores que ya no están activos no se copian: se asignan después en Docentes por sección.' : 'Lo que cambie se ajusta después en Docentes por sección.'" />
+            <p class="aca-p">Marca las materias que siguen igual: cada profesor conserva la suya en cada sección. Toca el nombre para ver quién la da.
+                @if ($p['clasesInactivas']) Las {{ $p['clasesInactivas'] }} clases de profesores inactivos no se copian. @endif
+                Lo que no marques se asigna después en Docentes por sección.</p>
+            <div class="wiz-materias-barra">
+                <label class="wiz-todas">
+                    <input type="checkbox" class="wiz-check" data-wiz-todas>
+                    <span>Todas las materias</span>
+                </label>
             </div>
             <ul class="wiz-materias" data-wiz-materias>
                 @foreach ($p['materias'] as $m)
-                    <li>
+                    <li @class(['wiz-materia-li', 'wiz-sin-activas' => ! $m['activas']])>
+                        <input type="checkbox" class="wiz-check wiz-materia-check" name="materias[]" value="{{ $m['id'] }}"
+                            data-clases="{{ $m['activas'] }}" aria-label="Copiar {{ $m['materia'] }}"
+                            @checked($m['activas'] && in_array($m['id'], $materiasMarcadas)) @disabled(! $m['activas'])>
                         <details class="wiz-materia">
                             <summary>
                                 <span class="wiz-materia-nombre">{{ $m['materia'] }}</span>
