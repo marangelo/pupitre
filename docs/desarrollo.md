@@ -57,6 +57,17 @@ Todo es inventado (correos `@ejemplo.test`, teléfonos `0000-…`). Al terminar 
 clave temporal de las cuentas, que piden cambiarla al entrar. No borra ni cambia lo que ya existe en
 2026, salvo que completa los precios de matrícula, papelería y mensualidad que falten, y no corre dos veces.
 
+Para que un alumno que ya existe (por ejemplo, el hijo de una cuenta de encargado de prueba) tenga también
+años anteriores con notas, asistencia y cobros inventados:
+
+```bash
+docker exec -u kool -w /app/acm cn_acm php artisan acm:demo-historial <código del alumno> --anios=2
+```
+
+Va hacia atrás desde su primera matrícula (año anterior, un grado menos) y usa las evaluaciones que
+DemoSeeder dejó en esas secciones. El alumno se elige al correrlo: nunca poner datos de una persona real
+en el código.
+
 `migrate` solo corre las migraciones de `database/migrations/` (cambios del modelo posteriores al
 script) y las registra en la tabla `migraciones`. Laravel no agrega `users`, `sessions`, `cache` ni
 `jobs`: el login usa `usuarios`, y sesión y caché van a archivos (`SESSION_DRIVER=file`,
