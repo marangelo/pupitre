@@ -16,7 +16,7 @@ Sistema para un colegio pequeño: matrícula, docentes, notas, cobros y consulta
 | [docs/reglas-de-negocio.md](docs/reglas-de-negocio.md) | Cómo funciona el colegio y qué debe validar la aplicación |
 | [docs/modelo-de-datos.md](docs/modelo-de-datos.md) | Tablas, decisiones de diseño y consultas probadas |
 | [docs/pendientes.md](docs/pendientes.md) | Decisiones sin tomar y supuestos por confirmar |
-| [db/colegio.dbml](db/colegio.dbml) | Modelo de datos, versión 15. Es la fuente principal |
+| [db/colegio.dbml](db/colegio.dbml) | Modelo de datos, versión 16. Es la fuente principal |
 | [db/db_colegio_mysql57.sql](db/db_colegio_mysql57.sql) | Script de creación; corre en MySQL 5.7 y 8.4 |
 
 ## Instalar la base de datos
@@ -39,7 +39,7 @@ A mano, en otro servidor MySQL:
 
    En PowerShell, `<` no funciona: usar `cmd` o importar el archivo desde el cliente gráfico.
 
-3. Comprobar que haya **29 tablas y 49 relaciones**:
+3. Comprobar que haya **32 tablas y 57 relaciones**:
 
    ```sql
    SELECT

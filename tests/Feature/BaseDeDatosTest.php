@@ -21,6 +21,6 @@ class BaseDeDatosTest extends TestCase
                  WHERE table_schema = DATABASE() AND constraint_type = 'FOREIGN KEY') AS relaciones"
         );
 
-        $this->assertSame([29, 49], [(int) $esquema->tablas, (int) $esquema->relaciones]);
+        $this->assertSame([32, 57], [(int) $esquema->tablas, (int) $esquema->relaciones]);
     }
 }
