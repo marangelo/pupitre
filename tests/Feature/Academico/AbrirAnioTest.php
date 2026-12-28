@@ -101,6 +101,10 @@ class AbrirAnioTest extends TestCase
         $p = $r->viewData('p');
         $this->assertSame('2091', $p['nombre']);
         $this->assertSame([2, 1], [$p['clases'], $p['clasesInactivas']]);
+        // Clases por materia (cada asignación de la fábrica trae su materia) y precios fijos con su monto.
+        $this->assertCount(3, $p['materias']);
+        $this->assertSame(1, collect($p['materias'])->sum('inactivas'));
+        $this->assertEquals(900, $p['precios']->first()->minimo);
         $this->assertSame([4, 2], [$p['pasan'], $p['egresan']]);
         $this->assertSame([$this->libros->id], $p['actividadesFijas']); // libros vienen marcados; el paseo no
         $guias = collect($p['secciones'])->pluck('guia_id', 'id');

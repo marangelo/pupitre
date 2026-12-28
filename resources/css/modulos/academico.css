@@ -877,3 +877,164 @@
         color: var(--color-warn);
     }
 }
+
+/* ---------- Abrir año: clases por materia y precios ---------- */
+@layer components {
+    .wiz-h3 {
+        margin-top: 22px;
+        color: var(--color-ink);
+        font-size: 16px;
+        font-weight: 700;
+    }
+    .wiz-materias {
+        margin: 14px 0 0;
+        padding: 0;
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        list-style: none;
+        overflow: hidden;
+    }
+    .wiz-materias > li + li {
+        border-top: 1px solid var(--color-line);
+    }
+    .wiz-materia > summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 2fr) 16px;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        cursor: pointer;
+        list-style: none;
+    }
+    .wiz-materia > summary::-webkit-details-marker {
+        display: none;
+    }
+    .wiz-materia > summary::after {
+        content: '›';
+        color: var(--color-ink-soft);
+        font-size: 18px;
+        line-height: 1;
+        transition: transform 150ms ease;
+    }
+    .wiz-materia[open] > summary::after {
+        transform: rotate(90deg);
+    }
+    .wiz-materia > summary:hover {
+        background: var(--color-hover);
+    }
+    .wiz-materia > summary:focus-visible {
+        outline: 3px solid var(--color-oro);
+        outline-offset: -3px;
+    }
+    .wiz-materia-nombre {
+        color: var(--color-ink);
+        font-size: 14px;
+        font-weight: 700;
+    }
+    .wiz-materia-secs {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--color-mist);
+        color: var(--color-ink-soft);
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .wiz-materia-prof {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        color: var(--color-ink-soft);
+        font-size: 13px;
+    }
+    .wiz-materia-detalle {
+        display: grid;
+        gap: 2px 16px;
+        margin: 0;
+        padding: 4px 14px 12px;
+        list-style: none;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    }
+    .wiz-materia-detalle li {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px dashed var(--color-line);
+        font-size: 13px;
+    }
+    .wiz-materia-detalle li span:first-child {
+        color: var(--color-ink);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .wiz-materia-detalle li span:last-child {
+        color: var(--color-ink-soft);
+        text-align: right;
+    }
+    .wiz-materia-detalle li.wiz-inactivo span:last-child {
+        color: var(--color-warn);
+    }
+    .wiz-precios {
+        display: grid;
+        gap: 8px;
+        margin: 10px 0 0;
+        padding: 0;
+        list-style: none;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    }
+    .wiz-precios li {
+        display: grid;
+        gap: 2px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--color-mist);
+    }
+    .wiz-precio-nombre {
+        color: var(--color-ink-soft);
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .wiz-precio-monto {
+        color: var(--color-ink);
+        font: 700 20px / 1.15 var(--font-num);
+    }
+    .wiz-precio-nota {
+        color: var(--color-ink-soft);
+        font-size: 12px;
+    }
+    @media (max-width: 767px) {
+        .wiz-materia > summary {
+            grid-template-columns: minmax(0, 1fr) auto 16px;
+        }
+        .wiz-materia-prof {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .wiz-materia > summary::after {
+            transition: none;
+        }
+    }
+}
+
+@layer components {
+    .abrir-fijos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        margin: 14px 0 0;
+        padding: 0;
+        list-style: none;
+        color: var(--color-ink-soft);
+        font-size: 13px;
+    }
+    .abrir-fijos li::before {
+        content: '✓ ';
+        color: var(--color-ok);
+        font-weight: 700;
+    }
+}

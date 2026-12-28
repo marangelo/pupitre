@@ -75,7 +75,15 @@ final class AperturaAnio
             'secciones' => $secciones->map(fn ($s) => $s + ['llegan' => $llegan[$s['id']] ?? 0])->all(),
             'clases' => (int) $clases->activas,
             'clasesInactivas' => (int) $clases->inactivas,
+            'materias' => $this->clasesPorMateria($origen),
             'tarifas' => DB::table('tarifas')->where('periodo_id', $origen->id)->count(),
+            'precios' => DB::table('tarifas as t')->join('conceptos_cobro as co', 'co.id', '=', 't.concepto_id')
+                ->where('t.periodo_id', $origen->id)
+                ->groupBy('co.id', 'co.nombre', 'co.tipo')
+                ->orderByRaw("FIELD(co.tipo, 'matricula', 'papeleria', 'mensualidad')")
+                ->selectRaw('co.nombre, co.tipo, MIN(t.monto) AS minimo, MAX(t.monto) AS maximo, COUNT(*) AS grados')
+                ->get(),
+            'totalGrados' => DB::table('secciones')->where('periodo_id', $origen->id)->distinct()->count('grado_id'),
             'actividades' => Actividad::where('periodo_id', $origen->id)->withCount('costos')->orderBy('fecha')->orderBy('nombre')->get(['id', 'nombre', 'fecha', 'obligatoria']),
             // Libros y otros cobros (no paseos ni ferias) se repiten cada año: vienen marcados.
             'actividadesFijas' => DB::table('actividades as a')->join('actividad_costos as ac', 'ac.actividad_id', '=', 'a.id')
@@ -173,6 +181,39 @@ final class AperturaAnio
 
             return ['periodo' => $periodo, 'secciones' => count($mapa), 'clases' => $clases, 'guias' => $guias, 'tarifas' => $tarifas, 'actividades' => $actividades, 'alumnos' => $alumnos];
         });
+    }
+
+    /**
+     * Clases vigentes agrupadas por materia (en el orden del boletín): en qué secciones va, quién la da
+     * y si ese docente sigue activo (las de inactivos no se copian).
+     *
+     * @return list<array{materia:string, secciones:list<array{seccion:string, docente:string, activo:bool}>, docentes:list<string>, inactivas:int}>
+     */
+    private function clasesPorMateria(PeriodoLectivo $origen): array
+    {
+        return DB::table('asignaciones as a')
+            ->join('secciones as s', 's.id', '=', 'a.seccion_id')
+            ->join('grados as g', 'g.id', '=', 's.grado_id')
+            ->join('materias as m', 'm.id', '=', 'a.materia_id')
+            ->join('docentes as d', 'd.id', '=', 'a.docente_id')
+            ->where('s.periodo_id', $origen->id)->whereNull('a.fecha_fin')
+            ->orderBy('m.orden_boletin')->orderBy('m.nombre')->orderBy('g.orden')->orderBy('s.nombre')
+            ->get(['m.id as materia_id', 'm.nombre as materia', 'g.nombre as grado', 's.nombre as seccion', 'd.nombres', 'd.apellidos', 'd.activo'])
+            ->groupBy('materia_id')
+            ->map(function ($filas) {
+                $secciones = $filas->map(fn ($f) => [
+                    'seccion' => trim($f->grado.' '.$f->seccion),
+                    'docente' => trim($f->nombres.' '.$f->apellidos),
+                    'activo' => (bool) $f->activo,
+                ]);
+
+                return [
+                    'materia' => $filas->first()->materia,
+                    'secciones' => $secciones->values()->all(),
+                    'docentes' => $secciones->where('activo', true)->pluck('docente')->unique()->values()->all(),
+                    'inactivas' => $secciones->where('activo', false)->count(),
+                ];
+            })->values()->all();
     }
 
     /** Secciones del año con su grado, guía vigente y alumnos activos o finalizados. */

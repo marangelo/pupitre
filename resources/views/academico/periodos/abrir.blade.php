@@ -1,6 +1,6 @@
 {{--
     Abrir año: asistente de 6 pasos en un solo formulario (se cambia de paso sin ir al servidor).
-    1 Año · 2 Guías · 3 Clases y precios · 4 Alumnos · 5 Actividades · 6 Revisar.
+    1 Año · 2 Guías · 3 Clases · 4 Alumnos · 5 Cobros (precios y actividades) · 6 Revisar.
     Si el servidor devuelve errores, el asistente abre en el primer paso con error.
     JS: initAbrirAnio (academico.js).
 --}}
@@ -20,12 +20,13 @@
         $errors->any() => 6,
         default => 1,
     };
-    $pasos = [1 => 'El año', 2 => 'Guías', 3 => 'Clases y precios', 4 => 'Alumnos', 5 => 'Actividades', 6 => 'Revisar'];
+    $pasos = [1 => 'El año', 2 => 'Guías', 3 => 'Clases', 4 => 'Alumnos', 5 => 'Cobros', 6 => 'Revisar'];
 @endphp
 <x-layouts.app :title="'Abrir '.($nuevo ?: 'año nuevo')" :sub="'Un paso a la vez, a partir de '.$origen->nombre" section="periodos">
     <a href="{{ route('periodos.index') }}" class="aca-volver pressable">← Años lectivos</a>
 
-    <form method="POST" action="{{ route('periodos.abrir.guardar') }}" novalidate data-abrir-anio data-paso-inicial="{{ $pasoInicial }}">
+    <form method="POST" action="{{ route('periodos.abrir.guardar') }}" novalidate data-abrir-anio data-paso-inicial="{{ $pasoInicial }}"
+          data-materias="{{ count($p['materias']) }}" data-clases="{{ $p['clases'] }}">
         @csrf
         <input type="hidden" name="origen_id" value="{{ $origen->id }}">
 
@@ -102,17 +103,42 @@
             </div>
         </section>
 
-        {{-- 3. Clases y precios --}}
+        {{-- 3. Clases --}}
         <section class="card card-pad wiz-panel" data-wiz-panel="3" aria-labelledby="w3" hidden>
             <p class="wiz-eyebrow">Paso 3 de 6</p>
-            <h2 id="w3" class="wiz-h2">¿Se repiten las clases y los precios?</h2>
-            <p class="aca-p">Lo normal es que sí. Lo que cambie después se ajusta en su pantalla.</p>
-            <div class="wiz-opciones">
-                <x-campo.casilla name="copiar_clases" :checked="$marcado('copiar_clases', true)" :label="'Copiar las '.$p['clases'].' clases'"
-                    :hint="'Cada profesor con sus mismas materias en cada sección.'.($p['clasesInactivas'] ? ' '.$p['clasesInactivas'].' de profesores inactivos quedan para asignar en Docentes por sección.' : '')" />
-                <x-campo.casilla name="copiar_precios" :checked="$marcado('copiar_precios', $p['tarifas'] > 0)" label="Copiar los precios" :disabled="! $p['tarifas']"
-                    :hint="$p['tarifas'] ? 'Matrícula, papelería y mensualidad con los mismos montos. Se cambian en Cobros del año.' : $origen->nombre.' no tiene precios que copiar.'" />
+            <div class="abrir-cab">
+                <h2 id="w3" class="wiz-h2">¿Se repiten las clases?</h2>
+                <p class="abrir-estado">{{ count($p['materias']) }} materias · {{ $p['clases'] }} clases en {{ count($p['secciones']) }} secciones</p>
             </div>
+            <p class="aca-p">Cada profesor sigue con sus mismas materias en cada sección. Toca una materia para ver quién la da en cada sección.</p>
+            <div class="wiz-opciones">
+                <x-campo.casilla name="copiar_clases" :checked="$marcado('copiar_clases', true)" label="Copiar estas clases"
+                    :hint="$p['clasesInactivas'] ? $p['clasesInactivas'].' clases de profesores que ya no están activos no se copian: se asignan después en Docentes por sección.' : 'Lo que cambie se ajusta después en Docentes por sección.'" />
+            </div>
+            <ul class="wiz-materias" data-wiz-materias>
+                @foreach ($p['materias'] as $m)
+                    <li>
+                        <details class="wiz-materia">
+                            <summary>
+                                <span class="wiz-materia-nombre">{{ $m['materia'] }}</span>
+                                <span class="wiz-materia-secs">{{ count($m['secciones']) }} {{ count($m['secciones']) === 1 ? 'sección' : 'secciones' }}</span>
+                                <span class="wiz-materia-prof">
+                                    {{ collect($m['docentes'])->take(2)->implode(', ') }}@if (count($m['docentes']) > 2) y {{ count($m['docentes']) - 2 }} más @endif
+                                    @if ($m['inactivas'])<span class="tag tag-warn">{{ $m['inactivas'] }} sin profesor activo</span>@endif
+                                </span>
+                            </summary>
+                            <ul class="wiz-materia-detalle">
+                                @foreach ($m['secciones'] as $x)
+                                    <li @class(['wiz-inactivo' => ! $x['activo']])>
+                                        <span>{{ $x['seccion'] }}</span>
+                                        <span>{{ $x['docente'] }}@unless ($x['activo']) · ya no está activo, no se copia @endunless</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </details>
+                    </li>
+                @endforeach
+            </ul>
             <ul class="abrir-fijos">
                 <li>{{ count($p['secciones']) }} secciones con su mismo cupo</li>
                 <li>Nota: {{ collect($p['componentes'])->map(fn ($c) => $c->nombre.' '.rtrim(rtrim((string) $c->porcentaje, '0'), '.'))->implode(' + ') }} · aprueba con {{ rtrim(rtrim((string) $p['nota_minima'], '0'), '.') }}</li>
@@ -136,10 +162,30 @@
             </ul>
         </section>
 
-        {{-- 5. Actividades --}}
+        {{-- 5. Cobros: precios fijos y actividades --}}
         <section class="card card-pad wiz-panel" data-wiz-panel="5" aria-labelledby="w5" hidden>
             <p class="wiz-eyebrow">Paso 5 de 6</p>
-            <h2 id="w5" class="wiz-h2">¿Qué actividades se repiten?</h2>
+            <h2 id="w5" class="wiz-h2">¿Qué se cobra en <span data-abrir-nombre>{{ $nuevo }}</span>?</h2>
+            <p class="aca-p">Se copian los precios y las actividades que marques. Los montos se cambian después en Cobros del año.</p>
+
+            <h3 class="wiz-h3">Para todos los alumnos</h3>
+            @if ($p['precios']->isNotEmpty())
+                <ul class="wiz-precios">
+                    @foreach ($p['precios'] as $pr)
+                        <li>
+                            <span class="wiz-precio-nombre">{{ $pr->nombre }}</span>
+                            <span class="wiz-precio-monto num">{{ dinero($pr->minimo) }}@if ((float) $pr->maximo !== (float) $pr->minimo) a {{ dinero($pr->maximo) }}@endif</span>
+                            <span class="wiz-precio-nota">{{ $pr->tipo === 'mensualidad' ? 'cada mes' : 'una vez al año' }}{{ (int) $pr->grados < $p['totalGrados'] ? ' · en '.$pr->grados.' de '.$p['totalGrados'].' grados' : '' }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            <div class="wiz-opciones">
+                <x-campo.casilla name="copiar_precios" :checked="$marcado('copiar_precios', $p['tarifas'] > 0)" label="Copiar estos precios" :disabled="! $p['tarifas']"
+                    :hint="$p['tarifas'] ? 'Con los mismos montos en cada grado.' : $origen->nombre.' no tiene precios que copiar.'" />
+            </div>
+
+            <h3 class="wiz-h3">Actividades y otros cobros</h3>
             <p class="aca-p">Los libros vienen marcados. Los paseos y ferias cambian cada año: marca solo los que se repiten. Se copian con sus precios y la fecha corrida un año.</p>
             <div class="abrir-acts">
                 @forelse ($p['actividades'] as $a)
@@ -165,7 +211,7 @@
             </div>
             <div class="card abrir-copia">
                 <ul class="abrir-lista">
-                    @foreach ([1 => 'anio', 2 => 'guias', 3 => 'clases', 4 => 'alumnos', 5 => 'actividades'] as $n => $clave)
+                    @foreach ([1 => 'anio', 2 => 'guias', 3 => 'clases', 4 => 'alumnos', 5 => 'cobros'] as $n => $clave)
                         <li class="abrir-item-fijo" data-revisar="{{ $clave }}">
                             <span class="abrir-check" aria-hidden="true" data-revisar-check>✓</span>
                             <span class="abrir-item-texto">
