@@ -181,7 +181,17 @@
             <h2 id="w5" class="wiz-h2">¿Qué se cobra en <span data-abrir-nombre>{{ $nuevo }}</span>?</h2>
             <p class="aca-p">Se copian los precios y las actividades que marques. Los montos se cambian después en Cobros del año.</p>
 
-            <h3 class="wiz-h3">Para todos los alumnos</h3>
+            <div class="wiz-bloque">
+            <div class="wiz-cab-opcion">
+                <div>
+                    <h3 class="wiz-h3">Para todos los alumnos</h3>
+                    <p class="aca-p">Matrícula, papelería y mensualidad, con los mismos montos en cada grado.</p>
+                </div>
+                <div class="wiz-opciones">
+                    <x-campo.casilla name="copiar_precios" :checked="$marcado('copiar_precios', $p['tarifas'] > 0)" label="Copiar estos precios" :disabled="! $p['tarifas']"
+                        :hint="$p['tarifas'] ? 'Se cambian después en Cobros del año.' : $origen->nombre.' no tiene precios que copiar.'" />
+                </div>
+            </div>
             @if ($p['precios']->isNotEmpty())
                 <ul class="wiz-precios">
                     @foreach ($p['precios'] as $pr)
@@ -193,13 +203,16 @@
                     @endforeach
                 </ul>
             @endif
-            <div class="wiz-opciones">
-                <x-campo.casilla name="copiar_precios" :checked="$marcado('copiar_precios', $p['tarifas'] > 0)" label="Copiar estos precios" :disabled="! $p['tarifas']"
-                    :hint="$p['tarifas'] ? 'Con los mismos montos en cada grado.' : $origen->nombre.' no tiene precios que copiar.'" />
             </div>
 
-            <h3 class="wiz-h3">Actividades y otros cobros</h3>
-            <p class="aca-p">Los libros vienen marcados. Los paseos y ferias cambian cada año: marca solo los que se repiten. Se copian con sus precios y la fecha corrida un año.</p>
+            <div class="wiz-bloque">
+            <div class="wiz-cab-opcion">
+                <div>
+                    <h3 class="wiz-h3">Actividades y otros cobros</h3>
+                    <p class="aca-p">Los libros vienen marcados. Los paseos y ferias cambian cada año: marca solo los que se repiten. Se copian con sus precios y la fecha corrida un año.</p>
+                </div>
+                <p class="abrir-estado wiz-acts-estado" data-wiz-acts-estado aria-live="polite"></p>
+            </div>
             <div class="abrir-acts">
                 @forelse ($p['actividades'] as $a)
                     <label class="check">
@@ -212,6 +225,7 @@
                 @empty
                     <p class="field-hint">{{ $origen->nombre }} no tiene actividades.</p>
                 @endforelse
+            </div>
             </div>
         </section>
 

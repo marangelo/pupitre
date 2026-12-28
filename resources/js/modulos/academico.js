@@ -240,6 +240,8 @@ function initAbrirAnio() {
         liGuias.classList.toggle('abrir-item-aviso', r.repetidos > 0);
         if (r.repetidos) liGuias.querySelector('[data-revisar-check]').textContent = '!';
         const acts = [...form.querySelectorAll('[name="actividades[]"]:checked')].map((c) => c.dataset.nombre);
+        const actsEstado = form.querySelector('[data-wiz-acts-estado]');
+        if (actsEstado) actsEstado.textContent = `${acts.length} de ${form.querySelectorAll('[name="actividades[]"]').length} se repiten`;
         const precios = marcado('copiar_precios');
         const cobros = [precios ? 'Matrícula, papelería y mensualidad' : '', ...acts].filter(Boolean);
         fila('cobros', cobros.length ? cobros.join(', ') : 'No se copia ningún cobro',
