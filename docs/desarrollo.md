@@ -52,7 +52,7 @@ docker exec -u kool -w /app/acm cn_acm php artisan db:seed --class=DemoSeeder
 Necesita que ya existan el año 2026, los grados y el plan de materias. Agrega los años 2024 y 2025, con
 12–15 alumnos por sección cada año (pasan de grado, Noveno egresa y entran nuevos), 12 docentes con sus
 asignaciones, 1 cajera, las notas y la asistencia de los 4 cortes, y los cobros: matrícula, papelería y
-libros al inicio del año, mensualidades de enero a diciembre, y paseos, ferias y desfile, todo pagado.
+libros al inicio del año, mensualidades de enero a diciembre, y paseos, ferias y desfile, todo pagado. Deja lista en 2026 la matrícula 2027 anticipada (C$1,575), sin cobrar.
 Todo es inventado (correos `@ejemplo.test`, teléfonos `0000-…`). Al terminar muestra una sola vez la
 clave temporal de las cuentas, que piden cambiarla al entrar. No borra ni cambia lo que ya existe en
 2026, salvo que completa los precios de matrícula, papelería y mensualidad que falten, y no corre dos veces.

@@ -13,6 +13,7 @@ use App\Models\PeriodoLectivo;
 use App\Models\Usuario;
 use App\Servicios\Cobros\CatalogoCobros;
 use App\Servicios\Cobros\GeneradorCargos;
+use App\Servicios\Cobros\MatriculaAnticipada;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ use Illuminate\Support\Str;
  *  - 12–15 alumnos por sección. Cada año pasan al grado siguiente, Noveno egresa y entran nuevos.
  *  - Cobros: matrícula, papelería y libros al inicio del año; mensualidad de enero a diciembre;
  *    paseos, ferias y el desfile de septiembre, que cambian cada año. Todo pagado.
+ *  - Matrícula 2027 anticipada lista en 2026 (precio un 5 % mayor), sin cobrar: caja ya la ofrece.
  *  - Notas de los 4 cortes (2 acumulativos de 35 pts + examen de 30) y asistencia; 2024 y 2025 cerrados.
  *
  * No toca lo que ya existe: usa los grados, materias, escalas y conceptos de la base, y el año 2026,
@@ -39,6 +41,9 @@ use Illuminate\Support\Str;
 class DemoSeeder extends Seeder
 {
     private const MARCA = 'DEMO-D01';
+
+    /** Precio de la matrícula 2027 que se cobra por adelantado en 2026 (un 5 % más que la de 2026). */
+    private const MATRICULA_2027 = 1575;
 
     /** Año => [inicio, fin, mensualidad, papelería, matrícula, libros, actividades [nombre, fecha, tipo, monto, ¿todos?]] */
     private const ANIOS = [
@@ -188,6 +193,13 @@ class DemoSeeder extends Seeder
 
         $this->command->info('Recibos…');
         $this->registrarRecibos($recibos);
+
+        $this->command->info('Matrícula 2027 anticipada…');
+        $anticipada = app(MatriculaAnticipada::class);
+        $ultimo = PeriodoLectivo::where('nombre', '2026')->sole();
+        if (! MatriculaAnticipada::haySiguiente($ultimo) && ! $anticipada->de($ultimo)) {
+            $anticipada->guardar($ultimo, number_format(self::MATRICULA_2027, 2, '.', ''));
+        }
 
         $this->command->newLine();
         $this->command->info('Datos de demostración cargados.');
