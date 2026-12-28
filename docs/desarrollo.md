@@ -49,7 +49,9 @@ Para probar con volumen (nunca en producción; se niega a correr ahí):
 docker exec -u kool -w /app/acm cn_acm php artisan db:seed --class=DemoSeeder
 ```
 
-Necesita que ya existan el año 2026, los grados y el plan de materias. Agrega los años 2024 y 2025, con
+Necesita que ya existan el año 2026, los grados y el plan de materias. En una base recién instalada, correr antes
+`--class=CatalogoDemoSeeder`, que los crea de ejemplo (12 grados, 13 clases y las dos escalas; no son los reales del colegio).
+La carga es una sola transacción: si falla, no deja datos parciales. Agrega los años 2024 y 2025, con
 12–15 alumnos por sección cada año (pasan de grado, Noveno egresa y entran nuevos), 12 docentes con sus
 asignaciones, 1 cajera, las notas y la asistencia de los 4 cortes, y los cobros: matrícula, papelería y
 libros al inicio del año, mensualidades de enero a diciembre, y paseos, ferias y desfile, todo pagado. Deja lista en 2026 la matrícula 2027 anticipada (C$1,575), sin cobrar. Esos recibos no tienen caja (`turno_id` vacío): la caja empieza a usarse desde que se abre la primera.

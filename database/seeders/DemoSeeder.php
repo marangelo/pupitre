@@ -94,14 +94,27 @@ class DemoSeeder extends Seeder
             return;
         }
         if (! PeriodoLectivo::where('nombre', '2026')->exists() || ! DB::table('grados')->exists() || ! DB::table('grado_materias')->exists()) {
-            $this->command->error('Faltan el año 2026, los grados o el plan de materias: cárgalos primero.');
+            $this->command->error('Faltan el año 2026, los grados o el plan de materias: cárgalos primero (o usa CatalogoDemoSeeder).');
 
             return;
         }
 
+        // Todo o nada: si algo falla a la mitad no quedan datos parciales (y se puede volver a correr).
+        $clave = Str::password(12, symbols: false);
+        DB::transaction(fn () => $this->cargar($clave));
+
+        // Tras una carga tan grande MySQL queda con estadísticas viejas y no usa los índices (Estado de cuenta tardaba 47 s).
+        DB::select('ANALYZE TABLE alumnos, alumno_encargados, matriculas, evaluaciones, calificaciones, asistencias_corte, cargos, pagos, pago_detalles');
+
+        $this->command->newLine();
+        $this->command->info('Datos de demostración cargados.');
+        $this->command->warn("Cuentas (clave temporal para todas, se cambia al entrar): docente01@ejemplo.test … docente12@ejemplo.test y caja@ejemplo.test — {$clave}");
+    }
+
+    private function cargar(string $clave): void
+    {
         mt_srand(2026); // siempre los mismos datos
         $this->codigo = (int) DB::table('alumnos')->where('codigo', 'like', 'AL%')->max(DB::raw('CAST(SUBSTRING(codigo, 3) AS UNSIGNED)'));
-        $clave = Str::password(12, symbols: false);
 
         $docentes = $this->personal($clave);
         $grados = DB::table('grados')->orderBy('orden')->get(['id', 'orden', 'nombre']);
@@ -200,10 +213,6 @@ class DemoSeeder extends Seeder
         if (! MatriculaAnticipada::haySiguiente($ultimo) && ! $anticipada->de($ultimo)) {
             $anticipada->guardar($ultimo, number_format(self::MATRICULA_2027, 2, '.', ''));
         }
-
-        $this->command->newLine();
-        $this->command->info('Datos de demostración cargados.');
-        $this->command->warn("Cuentas (clave temporal para todas, se cambia al entrar): docente01@ejemplo.test … docente12@ejemplo.test y caja@ejemplo.test — {$clave}");
     }
 
     /** 12 docentes con cuenta y 1 cajera. @return list<int> ids de docentes (1–9 aula, 10–12 secundaria) */
