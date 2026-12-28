@@ -95,6 +95,23 @@ Por alumno y corte se guarda el porcentaje de asistencia, el de puntualidad y el
 - Un recibo puede cubrir varios cargos, también de hermanos, y puede ser un abono.
 - Recibos y cargos se anulan, no se borran.
 
+### Caja
+
+Confirmado dic. 2026. Lógica en `App\Servicios\Cobros\Caja`; billetes y monedas en `config/caja.php`.
+
+- **Siempre con caja abierta:** sin caja abierta no se registra ningún pago. Cada persona que cobra (rol caja o administrador) tiene su caja, y solo una abierta a la vez. La abre la cajera, o un administrador por ella.
+- **Apertura:** se cuenta el fondo por billetes y monedas, en córdobas y en dólares (`turno_conteos`, momento apertura), y se fija el **tipo de cambio** (C$ por US$1), que vale para toda la caja.
+- **Pagos en dólares:** solo en efectivo. Se escribe cuántos dólares entregó (`monto_recibido`), se convierte con el tipo de cambio de la caja (copiado a `pagos.tipo_cambio`) y debe alcanzar para el total. El recibo y los cargos siempre van en córdobas.
+- **Vuelto:** siempre en córdobas (`pagos.vuelto`). En córdobas, lo entregado es opcional; si se escribe, debe alcanzar.
+- **Salidas de efectivo** (`caja_salidas`): depósito al banco, entrega a dirección, gasto menor, con motivo. No pueden dejar la caja en negativo. Se anulan (no se borran) mientras la caja esté abierta.
+- **Efectivo que debe haber:**
+  - Córdobas = fondo + recibos en efectivo en córdobas − vuelto de los pagos en dólares − salidas en córdobas.
+  - Dólares = fondo + dólares recibidos − salidas en dólares.
+  - No cuentan los recibos ni las salidas anulados. Transferencias, depósitos y tarjetas se informan, pero no entran al efectivo.
+- **Cierre:** lo hace la cajera (o un administrador). Cuenta el efectivo por billetes y monedas (`turno_conteos`, momento cierre). Se guarda lo que debía haber (`esperado_cordobas`, `esperado_dolares`) como **acta del cierre**: es la excepción a «los saldos se calculan», porque anular un recibo después no debe cambiar un cierre ya hecho. La diferencia (faltante o sobrante) se calcula. Una caja cerrada no acepta pagos ni salidas.
+- **Revisión:** un administrador marca el cierre como revisado, con una nota opcional. La cajera ve sus cajas; el administrador ve todas.
+- Los recibos anteriores a la caja (historial y demo) no tienen `turno_id`.
+
 ## Permisos
 
 - **Docente:** su usuario tiene `docente_id` y existe una asignación vigente de esa sección y materia.
@@ -134,6 +151,13 @@ El script de creación no incluye estos `CHECK` (MySQL 5.7 los ignoraba). Aunque
 | `cargos` | `monto > 0` |
 | `cargos` | `descuento >= 0 AND descuento <= monto` |
 | `pago_detalles` | `monto_aplicado > 0` |
+| `pagos` | `vuelto >= 0` |
+| `pagos` | `moneda = 'NIO' OR (tipo_cambio IS NOT NULL AND tipo_cambio > 0 AND monto_recibido IS NOT NULL)` |
+| `turnos_caja` | `tipo_cambio > 0` |
+| `turnos_caja` | `cerrado_en IS NULL OR cerrado_en >= abierto_en` |
+| `turno_conteos` | `cantidad >= 0` |
+| `turno_conteos` | `denominacion > 0` |
+| `caja_salidas` | `monto > 0` |
 
 ### Reglas entre tablas
 

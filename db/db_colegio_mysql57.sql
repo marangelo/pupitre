@@ -1,4 +1,4 @@
--- Base de datos del colegio para MySQL 5.7 y 8.4 (modelo versión 15)
+-- Base de datos del colegio para MySQL 5.7 y 8.4 (modelo versión 16)
 -- Ejecutar sobre una base de datos vacía
 SET NAMES utf8mb4;
 
@@ -403,8 +403,68 @@ CREATE TABLE IF NOT EXISTS `pagos` (
 	`anulado` BOOLEAN NOT NULL DEFAULT false COMMENT 'Un recibo se anula, no se borra',
 	`anulado_por` INTEGER COMMENT 'Usuario que anuló el recibo',
 	`observaciones` TEXT,
+	`turno_id` INTEGER COMMENT 'Caja en la que se recibió. Vacío solo en recibos anteriores a la caja',
+	`moneda` ENUM('NIO', 'USD') NOT NULL DEFAULT 'NIO' COMMENT 'Moneda en que pagó. Dólares solo en efectivo',
+	`monto_recibido` DECIMAL(10,2) COMMENT 'Lo que entregó, en la moneda del pago (efectivo). Vacío = el monto exacto',
+	`tipo_cambio` DECIMAL(10,4) COMMENT 'C$ por US$1, copiado del turno; solo si moneda = USD',
+	`vuelto` DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT 'Vuelto entregado, siempre en córdobas',
 	PRIMARY KEY(`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Recibo. Su total es la suma de pago_detalles';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Recibo. Su total (en C$) es la suma de pago_detalles';
+
+
+CREATE INDEX `idx_pagos_turno`
+ON `pagos` (`turno_id`);
+
+
+CREATE TABLE IF NOT EXISTS `turnos_caja` (
+	`id` INTEGER AUTO_INCREMENT,
+	`usuario_id` INTEGER NOT NULL COMMENT 'Cajera dueña de la caja',
+	`abierto_por` INTEGER NOT NULL COMMENT 'Quien la abrió: la cajera o un administrador',
+	`abierto_en` DATETIME NOT NULL,
+	`tipo_cambio` DECIMAL(10,4) NOT NULL COMMENT 'C$ por US$1 para los pagos en dólares de este turno',
+	`cerrado_por` INTEGER,
+	`cerrado_en` DATETIME COMMENT 'Vacío = la caja está abierta',
+	`esperado_cordobas` DECIMAL(12,2) COMMENT 'Al cerrar: efectivo en C$ que debía haber (se guarda: es el acta del cierre)',
+	`esperado_dolares` DECIMAL(12,2) COMMENT 'Al cerrar: efectivo en US$ que debía haber',
+	`observaciones` TEXT COMMENT 'Nota de la cajera al cerrar',
+	`revisado_por` INTEGER COMMENT 'Administrador que revisó el cierre',
+	`revisado_en` DATETIME,
+	`nota_revision` VARCHAR(255),
+	PRIMARY KEY(`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Apertura y cierre de caja. Regla: una sola caja abierta por usuario; sin caja abierta no se registran pagos. Fondo y contado se calculan de turno_conteos';
+
+
+CREATE INDEX `idx_turnos_caja_usuario`
+ON `turnos_caja` (`usuario_id`);
+CREATE INDEX `idx_turnos_caja_abierto_en`
+ON `turnos_caja` (`abierto_en`);
+
+
+CREATE TABLE IF NOT EXISTS `turno_conteos` (
+	`turno_id` INTEGER NOT NULL,
+	`momento` ENUM('apertura', 'cierre') NOT NULL,
+	`moneda` ENUM('NIO', 'USD') NOT NULL,
+	`denominacion` DECIMAL(10,2) NOT NULL COMMENT 'Valor del billete o moneda: 1000, 500… 0.25',
+	`cantidad` INTEGER NOT NULL,
+	PRIMARY KEY(`turno_id`, `momento`, `moneda`, `denominacion`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Conteo del efectivo por billetes y monedas al abrir (fondo) y al cerrar';
+
+
+CREATE TABLE IF NOT EXISTS `caja_salidas` (
+	`id` INTEGER AUTO_INCREMENT,
+	`turno_id` INTEGER NOT NULL,
+	`moneda` ENUM('NIO', 'USD') NOT NULL DEFAULT 'NIO',
+	`monto` DECIMAL(10,2) NOT NULL,
+	`motivo` VARCHAR(150) NOT NULL COMMENT 'Ej.: depósito al banco, entrega a dirección, gasto menor',
+	`registrado_por` INTEGER NOT NULL,
+	`registrado_en` DATETIME NOT NULL,
+	`anulado` BOOLEAN NOT NULL DEFAULT false COMMENT 'Se anula, no se borra',
+	PRIMARY KEY(`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Efectivo que sale de la caja durante el turno. Se resta de lo esperado al cerrar';
+
+
+CREATE INDEX `idx_caja_salidas_turno`
+ON `caja_salidas` (`turno_id`);
 
 
 CREATE TABLE IF NOT EXISTS `pago_detalles` (
@@ -566,4 +626,28 @@ ADD FOREIGN KEY(`encargado_id`) REFERENCES `encargados`(`id`)
 ON UPDATE NO ACTION ON DELETE NO ACTION;
 ALTER TABLE `usuario_roles`
 ADD FOREIGN KEY(`usuario_id`) REFERENCES `usuarios`(`id`)
+ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE `pagos`
+ADD FOREIGN KEY(`turno_id`) REFERENCES `turnos_caja`(`id`)
+ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE `turnos_caja`
+ADD FOREIGN KEY(`usuario_id`) REFERENCES `usuarios`(`id`)
+ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE `turnos_caja`
+ADD FOREIGN KEY(`abierto_por`) REFERENCES `usuarios`(`id`)
+ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE `turnos_caja`
+ADD FOREIGN KEY(`cerrado_por`) REFERENCES `usuarios`(`id`)
+ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE `turnos_caja`
+ADD FOREIGN KEY(`revisado_por`) REFERENCES `usuarios`(`id`)
+ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE `turno_conteos`
+ADD FOREIGN KEY(`turno_id`) REFERENCES `turnos_caja`(`id`)
+ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE `caja_salidas`
+ADD FOREIGN KEY(`turno_id`) REFERENCES `turnos_caja`(`id`)
+ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE `caja_salidas`
+ADD FOREIGN KEY(`registrado_por`) REFERENCES `usuarios`(`id`)
 ON UPDATE NO ACTION ON DELETE NO ACTION;

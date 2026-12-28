@@ -3,9 +3,11 @@
 namespace App\Servicios\Cobros;
 
 use App\Enums\MetodoPago;
+use App\Enums\Moneda;
 use App\Models\Cargo;
 use App\Models\Pago;
 use App\Models\PagoDetalle;
+use App\Models\TurnoCaja;
 use App\Models\Usuario;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -17,15 +19,18 @@ use Illuminate\Validation\ValidationException;
  * pago_detalles reparte el recibo). Un recibo puede cubrir varios cargos, también de hermanos,
  * y puede ser un abono.
  *
+ * Se cobra siempre con caja abierta (Caja): el recibo queda en el turno de quien lo registra. En dólares
+ * (solo efectivo) se recibe monto_recibido en US$ al tipo de cambio del turno y el vuelto se da en C$.
+ *
  * Al registrar, los cargos se bloquean (SELECT … FOR UPDATE) antes de leer su saldo: si dos
  * cajeros cobran el mismo cargo a la vez, el segundo espera y ve el saldo ya rebajado.
  */
 final class RegistroPagos
 {
-    public function __construct(private readonly Saldos $saldos) {}
+    public function __construct(private readonly Saldos $saldos, private readonly Caja $caja) {}
 
     /**
-     * @param  array{encargado_id:?int, fecha_pago:string, metodo:string, referencia:?string, monto:string|float, observaciones:?string, aplicar:array<int|string, string|float|null>}  $datos
+     * @param  array{encargado_id:?int, fecha_pago:string, metodo:string, referencia:?string, monto:string|float, observaciones:?string, aplicar:array<int|string, string|float|null>, moneda?:?string, recibido?:string|float|null}  $datos
      *
      * @throws ValidationException si lo aplicado supera un saldo o no suma el monto del recibo
      */
@@ -40,6 +45,9 @@ final class RegistroPagos
         }
 
         $monto = self::centavos($datos['monto']);
+        if (! $this->caja->abiertaDe($cajero)) {
+            throw ValidationException::withMessages(['caja' => 'Abre tu caja para registrar pagos.']);
+        }
         if (! $aplicar) {
             throw ValidationException::withMessages(['aplicar' => 'Aplica el pago al menos a un cargo.']);
         }
@@ -59,6 +67,44 @@ final class RegistroPagos
                 }
             }
         }
+    }
+
+    /**
+     * Moneda, lo recibido, el tipo de cambio y el vuelto (C$). $total en centavos de C$.
+     *
+     * @return array{0: Moneda, 1: ?string, 2: ?string, 3: string}
+     */
+    private function efectivo(MetodoPago $metodo, array $datos, int $total, TurnoCaja $turno): array
+    {
+        $moneda = Moneda::tryFrom((string) ($datos['moneda'] ?? 'NIO')) ?? Moneda::Cordobas;
+        $recibido = isset($datos['recibido']) && $datos['recibido'] !== '' ? self::centavos($datos['recibido']) : null;
+        $fmt = fn (int $c) => number_format($c / 100, 2, '.', '');
+
+        if ($metodo !== MetodoPago::Efectivo) {
+            if ($moneda === Moneda::Dolares) {
+                throw ValidationException::withMessages(['moneda' => 'Los dólares solo se reciben en efectivo.']);
+            }
+
+            return [Moneda::Cordobas, null, null, '0.00'];
+        }
+
+        if ($moneda === Moneda::Dolares) {
+            if (! $recibido) {
+                throw ValidationException::withMessages(['recibido' => 'Escribe cuántos dólares entregó.']);
+            }
+            $equivalente = (int) round($recibido * (float) $turno->tipo_cambio);
+            if ($equivalente < $total) {
+                throw ValidationException::withMessages(['recibido' => Moneda::Dolares->formato($recibido / 100).' equivalen a '.dinero($equivalente / 100).': no alcanzan para '.dinero($total / 100).'.']);
+            }
+
+            return [Moneda::Dolares, $fmt($recibido), (string) $turno->tipo_cambio, $fmt($equivalente - $total)];
+        }
+
+        if ($recibido !== null && $recibido < $total) {
+            throw ValidationException::withMessages(['recibido' => 'Entregó '.dinero($recibido / 100).': no alcanza para '.dinero($total / 100).'.']);
+        }
+
+        return [Moneda::Cordobas, $recibido !== null ? $fmt($recibido) : null, null, $fmt($recibido !== null ? $recibido - $total : 0)];
     }
 
     /** Anula un recibo (no se borra). Los cargos recuperan su saldo solos: el saldo se calcula. */
@@ -132,7 +178,14 @@ final class RegistroPagos
             throw ValidationException::withMessages($errores);
         }
 
+        // La caja debe seguir abierta (se bloquea: el cierre espera a que termine este recibo).
+        $turno = TurnoCaja::query()->abiertos()->where('usuario_id', $cajero->id)->lockForUpdate()->first();
+        if (! $turno) {
+            throw ValidationException::withMessages(['caja' => 'Abre tu caja para registrar pagos.']);
+        }
+
         $metodo = MetodoPago::from($datos['metodo']);
+        [$moneda, $recibido, $tipoCambio, $vuelto] = $this->efectivo($metodo, $datos, array_sum($aplicar), $turno);
         $pago = Pago::create([
             'numero_recibo' => $this->siguienteNumero(),
             'encargado_id' => $datos['encargado_id'] ?? null,
@@ -141,6 +194,11 @@ final class RegistroPagos
             'referencia' => $metodo === MetodoPago::Efectivo ? null : ($datos['referencia'] ?? null),
             'registrado_por' => $cajero->id,
             'observaciones' => $datos['observaciones'] ?? null,
+            'turno_id' => $turno->id,
+            'moneda' => $moneda,
+            'monto_recibido' => $recibido,
+            'tipo_cambio' => $tipoCambio,
+            'vuelto' => $vuelto,
         ]);
 
         foreach ($aplicar as $cargoId => $centavos) {

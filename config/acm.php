@@ -79,6 +79,8 @@ return [
         [
             'grupo' => 'Cobros',
             'items' => [
+                ['clave' => 'caja', 'ruta' => 'caja.index', 'texto' => 'Caja', 'roles' => ['administrador', 'caja'],
+                    'icono' => '<rect x="3" y="8" width="18" height="12" rx="2"></rect><path d="M7 8V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3"></path><path d="M3 13h18"></path><circle cx="12" cy="16.5" r="1"></circle>'],
                 ['clave' => 'cuentas', 'ruta' => 'cuentas.index', 'texto' => 'Estado de cuenta', 'corto' => 'Cuentas', 'roles' => ['administrador', 'caja'], 'movil' => true,
                     'icono' => '<rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path>'],
                 ['clave' => 'pagos', 'ruta' => 'pagos.index', 'texto' => 'Pagos y recibos', 'corto' => 'Pagos', 'roles' => ['administrador', 'caja'], 'movil' => true,

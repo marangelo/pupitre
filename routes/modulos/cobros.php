@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Cobros\ActividadController;
+use App\Http\Controllers\Cobros\CajaController;
 use App\Http\Controllers\Cobros\CatalogoController;
 use App\Http\Controllers\Cobros\ConceptoController;
 use App\Http\Controllers\Cobros\CuentaController;
@@ -11,7 +12,8 @@ use Illuminate\Support\Facades\Route;
 /*
  * Módulo Cobros. Cargos = lo que se debe; pagos = lo que se recibe (regla 6).
  * Cobros del año (conceptos, tarifas y actividades en una pantalla), descuentos, anulaciones: administrador.
- * Estado de cuenta, registrar pagos y agregar al alumno un cobro definido: administrador y caja.
+ * Estado de cuenta, caja (abrir, salidas, cerrar), registrar pagos y agregar al alumno un cobro definido:
+ * administrador y caja. Revisar cierres de caja: administrador.
  */
 
 Route::prefix('cobros')->group(function () {
@@ -22,6 +24,16 @@ Route::prefix('cobros')->group(function () {
         Route::get('/cuentas/alumno/{alumno}', [CuentaController::class, 'alumno'])->name('cuentas.alumno');
         Route::get('/cuentas/familia/{encargado}', [CuentaController::class, 'encargado'])->name('cuentas.encargado');
         Route::post('/cuentas/matricula/{matricula}/generar', [CuentaController::class, 'generar'])->name('cuentas.generar');
+
+        // Caja: apertura, salidas y cierre (cada quien la suya; el administrador, todas).
+        Route::get('/caja', [CajaController::class, 'index'])->name('caja.index');
+        Route::get('/caja/historial', [CajaController::class, 'historial'])->name('caja.historial');
+        Route::post('/caja/abrir', [CajaController::class, 'abrir'])->name('caja.abrir');
+        Route::get('/caja/{turno}', [CajaController::class, 'show'])->name('caja.show');
+        Route::get('/caja/{turno}/cierre', [CajaController::class, 'cierre'])->name('caja.cierre');
+        Route::post('/caja/{turno}/cerrar', [CajaController::class, 'cerrar'])->name('caja.cerrar');
+        Route::post('/caja/{turno}/salidas', [CajaController::class, 'salida'])->name('caja.salida');
+        Route::post('/caja/salidas/{salida}/anular', [CajaController::class, 'anularSalida'])->name('caja.salida.anular');
 
         Route::get('/pagos', [PagoController::class, 'index'])->name('pagos.index');
         Route::get('/pagos/buscar', [PagoController::class, 'buscar'])->name('pagos.buscar');
@@ -38,6 +50,7 @@ Route::prefix('cobros')->group(function () {
         Route::post('/cuentas/cargo/{cargo}/anular', [CuentaController::class, 'anular'])->name('cuentas.anular');
 
         Route::post('/pagos/{pago}/anular', [PagoController::class, 'anular'])->name('pagos.anular');
+        Route::post('/caja/{turno}/revisar', [CajaController::class, 'revisar'])->name('caja.revisar');
 
         Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalogo.index');
         Route::post('/catalogo', [CatalogoController::class, 'store'])->name('catalogo.store');

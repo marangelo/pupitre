@@ -1,6 +1,7 @@
 // Base de datos: colegio pequeño
-// Versión 15: estructura académica, matrícula, pagos, notas y usuarios
+// Versión 16: estructura académica, matrícula, pagos, caja, notas y usuarios
 // v15: usuarios.debe_cambiar_contrasena y usuarios.ultimo_acceso
+// v16: caja (turnos_caja, turno_conteos, caja_salidas) y pagos en dólares (pagos.turno_id, moneda, monto_recibido, tipo_cambio, vuelto)
 
 Project colegio {
   database_type: 'MySQL'
@@ -41,6 +42,16 @@ Enum metodo_pago {
   transferencia
   deposito
   tarjeta
+}
+
+Enum moneda {
+  NIO [note: 'Córdobas']
+  USD [note: 'Dólares']
+}
+
+Enum momento_conteo {
+  apertura
+  cierre
 }
 
 Enum rol_usuario {
@@ -508,8 +519,90 @@ Table pagos {
   anulado boolean [not null, default: false, note: 'Un recibo se anula, no se borra']
   anulado_por integer [note: 'Usuario que anuló el recibo']
   observaciones text
+  turno_id integer [note: 'Caja en la que se recibió. Vacío solo en recibos anteriores a la caja']
+  moneda moneda [not null, default: 'NIO', note: 'Moneda en que pagó. Dólares solo en efectivo']
+  monto_recibido decimal(10,2) [note: 'Lo que entregó, en la moneda del pago (efectivo). Vacío = el monto exacto']
+  tipo_cambio decimal(10,4) [note: 'C$ por US$1, copiado del turno; solo si moneda = USD']
+  vuelto decimal(10,2) [not null, default: 0, note: 'Vuelto entregado, siempre en córdobas']
 
-  Note: 'Recibo. Su total es la suma de pago_detalles'
+  indexes {
+    turno_id
+  }
+
+  checks {
+    `vuelto >= 0` [name: 'chk_pago_vuelto']
+    `moneda = 'NIO' OR (tipo_cambio IS NOT NULL AND tipo_cambio > 0 AND monto_recibido IS NOT NULL)` [name: 'chk_pago_dolares']
+  }
+
+  Note: 'Recibo. Su total (en C$) es la suma de pago_detalles'
+}
+
+Table turnos_caja {
+  id integer [pk, increment]
+  usuario_id integer [not null, note: 'Cajera dueña de la caja']
+  abierto_por integer [not null, note: 'Quien la abrió: la cajera o un administrador']
+  abierto_en datetime [not null]
+  tipo_cambio decimal(10,4) [not null, note: 'C$ por US$1 para los pagos en dólares de este turno']
+  cerrado_por integer
+  cerrado_en datetime [note: 'Vacío = la caja está abierta']
+  esperado_cordobas decimal(12,2) [note: 'Al cerrar: efectivo en C$ que debía haber (se guarda: es el acta del cierre)']
+  esperado_dolares decimal(12,2) [note: 'Al cerrar: efectivo en US$ que debía haber']
+  observaciones text [note: 'Nota de la cajera al cerrar']
+  revisado_por integer [note: 'Administrador que revisó el cierre']
+  revisado_en datetime
+  nota_revision varchar(255)
+
+  indexes {
+    usuario_id
+    abierto_en
+  }
+
+  checks {
+    `tipo_cambio > 0` [name: 'chk_turno_tipo_cambio']
+    `cerrado_en IS NULL OR cerrado_en >= abierto_en` [name: 'chk_turno_cierre']
+  }
+
+  Note: 'Apertura y cierre de caja. Regla: una sola caja abierta por usuario; sin caja abierta no se registran pagos. Fondo y contado se calculan de turno_conteos'
+}
+
+Table turno_conteos {
+  turno_id integer [not null]
+  momento momento_conteo [not null]
+  moneda moneda [not null]
+  denominacion decimal(10,2) [not null, note: 'Valor del billete o moneda: 1000, 500… 0.25']
+  cantidad integer [not null]
+
+  indexes {
+    (turno_id, momento, moneda, denominacion) [pk]
+  }
+
+  checks {
+    `cantidad >= 0` [name: 'chk_conteo_cantidad']
+    `denominacion > 0` [name: 'chk_conteo_denominacion']
+  }
+
+  Note: 'Conteo del efectivo por billetes y monedas al abrir (fondo) y al cerrar'
+}
+
+Table caja_salidas {
+  id integer [pk, increment]
+  turno_id integer [not null]
+  moneda moneda [not null, default: 'NIO']
+  monto decimal(10,2) [not null]
+  motivo varchar(150) [not null, note: 'Ej.: depósito al banco, entrega a dirección, gasto menor']
+  registrado_por integer [not null]
+  registrado_en datetime [not null]
+  anulado boolean [not null, default: false, note: 'Se anula, no se borra']
+
+  indexes {
+    turno_id
+  }
+
+  checks {
+    `monto > 0` [name: 'chk_salida_monto']
+  }
+
+  Note: 'Efectivo que sale de la caja durante el turno. Se resta de lo esperado al cerrar'
 }
 
 Table pago_detalles {
@@ -597,6 +690,15 @@ Ref: usuarios.docente_id > docentes.id
 Ref: usuarios.encargado_id > encargados.id
 Ref: usuario_roles.usuario_id > usuarios.id
 
+Ref: pagos.turno_id > turnos_caja.id
+Ref: turnos_caja.usuario_id > usuarios.id
+Ref: turnos_caja.abierto_por > usuarios.id
+Ref: turnos_caja.cerrado_por > usuarios.id
+Ref: turnos_caja.revisado_por > usuarios.id
+Ref: turno_conteos.turno_id > turnos_caja.id
+Ref: caja_salidas.turno_id > turnos_caja.id
+Ref: caja_salidas.registrado_por > usuarios.id
+
 // ---------- Grupos visuales del diagrama ----------
 
 TableGroup academico {
@@ -628,6 +730,9 @@ TableGroup finanzas {
   cargos
   pagos
   pago_detalles
+  turnos_caja
+  turno_conteos
+  caja_salidas
 }
 
 TableGroup notas {

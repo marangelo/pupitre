@@ -144,8 +144,72 @@ function initPago() {
     });
     metodo?.addEventListener('change', () => {
         if (referencia) referencia.hidden = metodo.value === 'efectivo';
+        if (efectivo) efectivo.hidden = metodo.value !== 'efectivo';
+        vuelto();
+    });
+
+    // Efectivo: córdobas o dólares (al tipo de cambio de la caja); el vuelto siempre en córdobas.
+    const efectivo = $('[data-cobros-efectivo]', form);
+    const recibido = $('[data-cobros-recibido]', form);
+    const vueltoEl = $('[data-cobros-vuelto]', form);
+    const equivaleEl = $('[data-cobros-equivale]', form);
+    const tc = Number(form.dataset.tipoCambio || 0);
+    const etiquetaRecibido = recibido ? $(`label[for="${recibido.id}"]`, form) : null;
+    function vuelto() {
+        if (!efectivo || !recibido) return;
+        const dolares = $('[data-cobros-moneda]:checked', form)?.value === 'USD';
+        if (etiquetaRecibido) etiquetaRecibido.textContent = dolares ? 'Entregó (US$)' : 'Entregó (C$)';
+        const total = centavos(monto?.value);
+        const dado = centavos(recibido.value);
+        const equivale = dolares ? Math.round(dado * tc) : dado;
+        equivaleEl.textContent = dolares && dado ? `US$${aTexto(dado)} = ${money(equivale / 100)}` : '';
+        const falta = dado > 0 && equivale < total;
+        vueltoEl.textContent = falta ? `Faltan ${money((total - equivale) / 100)}` : money(dado > 0 ? (equivale - total) / 100 : 0);
+        vueltoEl.classList.toggle('text-danger', falta);
+    }
+    form.addEventListener('input', (e) => {
+        if (e.target.matches('[data-cobros-recibido], [data-cobros-monto]')) vuelto();
+    });
+    form.addEventListener('change', (e) => {
+        if (e.target.matches('[data-cobros-moneda]')) vuelto();
     });
     resumen();
+    vuelto();
+}
+
+/* Caja: conteo por billetes y monedas con subtotales, total y diferencia contra lo esperado. */
+function initConteo() {
+    $$('[data-caja-conteo]').forEach((root) => {
+        const totales = {};
+        const pintar = () => {
+            $$('fieldset[data-moneda]', root).forEach((col) => {
+                const simbolo = col.dataset.simbolo;
+                const fmt = (c) => simbolo + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                let total = 0;
+                $$('input[data-den]', col).forEach((i) => {
+                    const n = Math.max(0, Math.floor(Number(i.value.replace(/[,\s]/g, '')) || 0));
+                    const sub = Math.round(n * Number(i.dataset.den) * 100);
+                    total += sub;
+                    i.closest('.caja-conteo-fila').querySelector('[data-sub]').textContent = n ? fmt(sub) : '—';
+                });
+                $('[data-total]', col).textContent = fmt(total);
+                totales[col.dataset.moneda] = total;
+                const r = $(`[data-resumen="${col.dataset.moneda}"]`, root);
+                if (r) r.textContent = fmt(total);
+                const dif = $('[data-dif]', col);
+                if (dif && col.dataset.esperado !== undefined) {
+                    const d = total - centavos(col.dataset.esperado);
+                    dif.textContent = d === 0 ? 'Cuadra' : d < 0 ? `Faltan ${fmt(-d)}` : `Sobran ${fmt(d)}`;
+                    dif.classList.toggle('is-ok', d === 0);
+                    dif.classList.toggle('is-mal', d !== 0);
+                }
+            });
+            const equiv = $('[data-resumen-equiv]', root);
+            if (equiv) equiv.textContent = money(((totales.NIO || 0) + Math.round((totales.USD || 0) * Number(root.dataset.tc || 0))) / 100);
+        };
+        root.addEventListener('input', pintar);
+        pintar();
+    });
 }
 
 initAutoenvio();
@@ -245,3 +309,4 @@ initParticipantes();
 initDialogos();
 initImprimir();
 initPago();
+initConteo();

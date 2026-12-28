@@ -8,8 +8,8 @@ Sistema de control escolar para un colegio pequeño: matrícula, docentes, notas
 
 ## Estado actual
 
-- Base de datos diseñada (DBML versión 15) e instalada en **MySQL 8.4** (Docker, base `db_acm`): 29 tablas, 49 relaciones, sin datos.
-- Aplicación: **Laravel 13 + Tailwind 4** con la marca del colegio (escudo, carmesí, azul, marino, oro). Landing pública en `/` y panel en `/panel`. Módulos hechos: Académico, Personas, Matrícula y docentes por sección, Notas (asistencia, cortes, boletines), Cobros y Portal de familias. Cómo levantarla: `docs/desarrollo.md`.
+- Base de datos diseñada (DBML versión 16) e instalada en **MySQL 8.4** (Docker, base `db_acm`): 32 tablas, 57 relaciones, sin datos.
+- Aplicación: **Laravel 13 + Tailwind 4** con la marca del colegio (escudo, carmesí, azul, marino, oro). Landing pública en `/` y panel en `/panel`. Módulos hechos: Académico, Personas, Matrícula y docentes por sección, Notas (asistencia, cortes, boletines), Cobros (con caja: apertura, cierre, córdobas y dólares) y Portal de familias. Cómo levantarla: `docs/desarrollo.md`.
 - Lo que el colegio no ha decidido está implementado con la opción recomendada en `config/<modulo>.php` y marcado "Por confirmar" en pantalla (`<x-supuesto>`). Lista en `docs/pendientes.md`.
 - **Hosting no decidido**: preguntar, no asumirlo.
 - Siguiente paso: cargar los datos reales del colegio desde las pantallas (año, grados, materias, secciones, tarifas). Falta información (ver `docs/pendientes.md`).
@@ -37,7 +37,7 @@ Sistema de control escolar para un colegio pequeño: matrícula, docentes, notas
 
 ## Base de datos: cuidado con esto
 
-- El servidor es **MySQL 8.4**, pero el script sigue siendo el compatible con 5.7: **no trae los `CHECK`**. Las 19 validaciones del DBML debe aplicarlas la aplicación (lista en `docs/reglas-de-negocio.md`).
+- El servidor es **MySQL 8.4**, pero el script sigue siendo el compatible con 5.7: **no trae los `CHECK`**. Las 26 validaciones del DBML debe aplicarlas la aplicación (lista en `docs/reglas-de-negocio.md`).
 - MySQL 8.4 ya permite `WITH` y funciones de ventana (`ROW_NUMBER`, `RANK`). Las consultas de `docs/modelo-de-datos.md` no las usan y corren en ambas versiones.
 - **`fecha_matricula`, `fecha_emision` y `fecha_pago` no tienen valor automático.** Enviarlas siempre.
 - Un índice único permite repetidos cuando alguna columna es `NULL`.

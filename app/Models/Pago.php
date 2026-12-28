@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MetodoPago;
+use App\Enums\Moneda;
 use Database\Factories\PagoFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * Recibo (tabla pagos): lo que se recibe. Su total es la suma de pago_detalles.
+ * Recibo (tabla pagos): lo que se recibe. Su total (en C$) es la suma de pago_detalles.
+ * Se recibe en una caja abierta (turno_id). En dólares: monto_recibido en US$, tipo_cambio del turno
+ * y vuelto en córdobas.
  * Se anula, no se borra. fecha_pago no tiene valor automático en la base: enviarla siempre.
  *
  * @property int $id
@@ -27,6 +30,11 @@ use Illuminate\Support\Carbon;
  * @property bool $anulado
  * @property int|null $anulado_por
  * @property string|null $observaciones
+ * @property int|null $turno_id
+ * @property Moneda $moneda
+ * @property string|null $monto_recibido
+ * @property string|null $tipo_cambio
+ * @property string $vuelto
  */
 class Pago extends Model
 {
@@ -40,15 +48,17 @@ class Pago extends Model
     protected $fillable = [
         'numero_recibo', 'encargado_id', 'fecha_pago', 'metodo', 'referencia',
         'registrado_por', 'anulado', 'anulado_por', 'observaciones',
+        'turno_id', 'moneda', 'monto_recibido', 'tipo_cambio', 'vuelto',
     ];
 
-    protected $attributes = ['anulado' => false];
+    protected $attributes = ['anulado' => false, 'moneda' => 'NIO', 'vuelto' => 0];
 
     protected function casts(): array
     {
         return [
             'fecha_pago' => 'date',
             'metodo' => MetodoPago::class,
+            'moneda' => Moneda::class,
             'anulado' => 'boolean',
         ];
     }
@@ -69,6 +79,12 @@ class Pago extends Model
     public function anulador(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'anulado_por');
+    }
+
+    /** Caja en la que se recibió. @return BelongsTo<TurnoCaja, $this> */
+    public function turno(): BelongsTo
+    {
+        return $this->belongsTo(TurnoCaja::class, 'turno_id');
     }
 
     /** @return HasMany<PagoDetalle, $this> */

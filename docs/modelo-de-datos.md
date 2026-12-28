@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Versión 15: 29 tablas y 49 relaciones. El detalle de cada campo está en [`db/colegio.dbml`](../db/colegio.dbml).
+Versión 16: 32 tablas y 57 relaciones. El detalle de cada campo está en [`db/colegio.dbml`](../db/colegio.dbml).
 
 ![Entidades y relaciones](diagrama_colegio.png)
 
@@ -35,6 +35,9 @@ Versión 15: 29 tablas y 49 relaciones. El detalle de cada campo está en [`db/c
 | | `cargos` | Lo que debe cada alumno |
 | | `pagos` | Recibos |
 | | `pago_detalles` | Cuánto de cada recibo va a cada cargo |
+| | `turnos_caja` | Apertura y cierre de caja: quién, tipo de cambio, lo esperado al cerrar y la revisión |
+| | `turno_conteos` | Billetes y monedas contados al abrir y al cerrar |
+| | `caja_salidas` | Efectivo que sale de la caja: depósitos, entregas, gastos |
 | Accesos | `usuarios`, `usuario_roles` | Cuentas, roles, clave temporal y último acceso. La app inicia sesión con esta tabla |
 
 ## Decisiones de diseño
@@ -49,14 +52,17 @@ Versión 15: 29 tablas y 49 relaciones. El detalle de cada campo está en [`db/c
 | Escalas en tablas | Desempeño usa AF donde las demás clases usan AE |
 | Roles en tabla aparte | Una persona puede ser docente, administrador y padre |
 | Foto como ruta | La base se mantiene liviana |
+| El cierre de caja guarda lo esperado | Es el acta del cierre: anular un recibo después no cambia un cierre ya hecho. Fondo y contado sí se calculan del conteo |
+| Recibo en córdobas, aunque paguen en dólares | Los cargos y saldos no cambian de moneda. Se guardan los dólares entregados, el tipo de cambio y el vuelto (en córdobas) |
 
 ## Cambios por versión
 
 | Versión | Cambio |
 |---|---|
+| 16 | Caja: `turnos_caja`, `turno_conteos`, `caja_salidas` y en `pagos`: `turno_id`, `moneda`, `monto_recibido`, `tipo_cambio`, `vuelto`. Migración: `database/migrations/2026_12_28_100000_agregar_caja.php` |
 | 15 | `usuarios.debe_cambiar_contrasena` (la clave la puso el administrador) y `usuarios.ultimo_acceso`. Migración: `database/migrations/2026_12_25_150000_agregar_acceso_a_usuarios.php` |
 
-El diagrama (`diagrama_colegio.png`) sigue rotulado como versión 14: la v15 no cambió tablas ni relaciones.
+El diagrama (`diagrama_colegio.png`) sigue rotulado como versión 14: no muestra las tablas de caja de la v16 (`turnos_caja`, `turno_conteos`, `caja_salidas`). Regenerarlo desde el DBML.
 
 ## Del DBML a MySQL 5.7
 
