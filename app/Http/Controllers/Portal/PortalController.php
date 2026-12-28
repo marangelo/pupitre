@@ -30,6 +30,7 @@ class PortalController extends Controller
             'hijos' => $hijos,
             'elegido' => $elegido,
             'resumenes' => $hijos->isEmpty() ? [] : $this->familia->resumenes($hijos, $verCobros),
+            'historial' => $hijos->isEmpty() ? [] : $this->familia->historial($hijos, $verCobros),
             'verCobros' => $verCobros,
         ]);
     }

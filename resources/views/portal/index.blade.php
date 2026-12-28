@@ -111,6 +111,75 @@
                             </a>
                         @endif
                     </div>
+
+                    {{-- Todos los años del hijo en el colegio --}}
+                    <section class="card portal-historial" aria-labelledby="historial-{{ $h->id }}">
+                        <header class="portal-historial-cab">
+                            <h3 id="historial-{{ $h->id }}" class="portal-historial-titulo">Su paso por la Academia</h3>
+                            <span class="portal-historial-cuenta">{{ count($historial[$h->id]) }} {{ count($historial[$h->id]) === 1 ? 'año' : 'años' }}</span>
+                        </header>
+                        <ol class="portal-anios-lista">
+                            @foreach ($historial[$h->id] as $a)
+                                @php $am = $a['matricula']; @endphp
+                                <li class="portal-anio">
+                                    <span class="portal-anio-num num">{{ $am->periodo }}</span>
+                                    <span class="portal-anio-grado">
+                                        <strong>{{ trim($am->grado.' '.$am->seccion) }}</strong>
+                                        @if ($am->estado !== 'activa' && $am->estado !== 'finalizada')
+                                            <span class="tag tag-neutral">{{ \App\Enums\EstadoMatricula::from($am->estado)->etiqueta() }}</span>
+                                        @endif
+                                    </span>
+
+                                    <span class="portal-anio-dato">
+                                        <span class="portal-anio-etq">{{ $a['final'] ? 'Promedio final' : 'Promedio a la fecha' }}</span>
+                                        @if ($a['promedio'] !== null)
+                                            <span @class(['portal-anio-valor num', 'portal-bajo' => $a['promedio'] < $a['notaMinima']])>{{ $a['promedio'] }}</span>
+                                            @if ($a['final'])
+                                                @if ($a['reprobadas'] > 0)
+                                                    <span class="tag tag-warn">{{ $a['reprobadas'] }} {{ $a['reprobadas'] === 1 ? 'materia' : 'materias' }} bajo {{ cantidad($a['notaMinima']) }}</span>
+                                                @else
+                                                    <span class="tag tag-ok">Todas aprobadas</span>
+                                                @endif
+                                            @else
+                                                <span class="portal-anio-sub">{{ $a['cortes'] }} de 4 cortes</span>
+                                            @endif
+                                        @else
+                                            <span class="portal-anio-valor portal-tile-valor-vacio">—</span>
+                                        @endif
+                                    </span>
+
+                                    <span class="portal-anio-dato">
+                                        <span class="portal-anio-etq">Asistencia</span>
+                                        @if ($a['asistencia'] !== null)
+                                            <span class="portal-anio-valor num">{{ cantidad($a['asistencia']) }}<small>%</small></span>
+                                            <span class="portal-anio-sub">{{ $a['inasistencias'] }} {{ $a['inasistencias'] === 1 ? 'inasistencia' : 'inasistencias' }}</span>
+                                        @else
+                                            <span class="portal-anio-valor portal-tile-valor-vacio">—</span>
+                                        @endif
+                                    </span>
+
+                                    @if ($verCobros)
+                                        <span class="portal-anio-dato">
+                                            <span class="portal-anio-etq">Saldo del año</span>
+                                            <span class="portal-anio-valor num">{{ dinero($a['saldo']) }}</span>
+                                            @if ($a['vencido'] > 0)
+                                                <span class="tag tag-bad">{{ dinero($a['vencido']) }} vencido</span>
+                                            @elseif ($a['saldo'] <= 0)
+                                                <span class="tag tag-ok">Pagado</span>
+                                            @endif
+                                        </span>
+                                    @endif
+
+                                    <span class="portal-anio-acciones">
+                                        <a href="{{ route('portal.boletin', $am->id) }}" class="btn btn-line btn-sm pressable">Boletín</a>
+                                        @if ($verCobros)
+                                            <a href="{{ route('portal.cuenta', $am->id) }}" class="btn btn-line btn-sm pressable">Cuenta</a>
+                                        @endif
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </section>
                 @endif
             </section>
         @endforeach

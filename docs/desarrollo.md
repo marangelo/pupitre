@@ -138,7 +138,7 @@ cuando su ruta existe (`App\Support\Menu`), así que basta con crear la ruta con
 | `Servicios\Cobros\GeneradorCargos` | Genera cargos sin duplicar, copiando el precio (`paraMatricula`, `paraSeccion`, `paraActividad`) |
 | `Servicios\Cobros\RegistroPagos` | Registrar y anular recibos, con bloqueo de los cargos |
 | `Servicios\Matricula\Relevo`, `Reinscripcion`, `Cupos` | Relevos sin sobrescribir, continuidad en lote, cupo con bloqueo |
-| `Servicios\Portal\Familia` | Hijos con acceso en línea de un encargado (lo ajeno da 404) |
+| `Servicios\Portal\Familia` | Hijos con acceso en línea de un encargado (lo ajeno da 404), resumen del año e historial de todos sus años |
 
 "Ocupa cupo" = toda matrícula salvo las retiradas.
 

@@ -181,6 +181,79 @@ final class Familia
     }
 
     /**
+     * Su paso por la Academia: un renglón por año de cada hijo (del más reciente al más antiguo), con
+     * lo que la familia puede ver de ese año. Pocas consultas agregadas para todos los hijos y años.
+     *
+     * Cada renglón: matricula (de hijos()), promedio (int|null), final (bool: los 4 cortes ya visibles),
+     * cortes (cuántos visibles), materias, reprobadas (cuántas con final bajo la mínima), notaMinima,
+     * asistencia (promedio % de los cortes visibles|null), inasistencias, saldo, vencido.
+     *
+     * Promedio: el de las notas de cada materia, sin redondear, redondeado solo al final (regla 5).
+     * Con el año completo usa la nota final de cada materia; si no, lo que va del año ("a la fecha").
+     *
+     * @return array<int, list<array<string, mixed>>> alumno_id => renglones
+     */
+    public function historial(Collection $hijos, bool $conCobros): array
+    {
+        $matriculas = $hijos->flatMap(fn ($h) => $h->matriculas);
+        $matIds = $matriculas->pluck('id')->all();
+        $periodoIds = $matriculas->pluck('periodo_id')->unique()->values()->all();
+        if (! $matIds) {
+            return $hijos->mapWithKeys(fn ($h) => [$h->id => []])->all();
+        }
+
+        $soloCerrados = (bool) config('notas.padres_ven_al_cerrar', true);
+        $cortes = DB::table('cortes')
+            ->join('semestres', 'semestres.id', '=', 'cortes.semestre_id')
+            ->whereIn('semestres.periodo_id', $periodoIds)
+            ->when($soloCerrados, fn ($q) => $q->where('cortes.cerrado', 1), fn ($q) => $q->where('cortes.fecha_inicio', '<=', now()->toDateString()))
+            ->get(['cortes.id', 'cortes.numero', 'semestres.periodo_id']);
+        $corteIds = $cortes->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $cortesPorPeriodo = $cortes->groupBy('periodo_id')->map->count();
+        $minimas = DB::table('periodos_lectivos')->whereIn('id', $periodoIds)->pluck('nota_minima', 'id');
+
+        $notas = $corteIds ? $this->calculadora->notasDeCorte($matIds, corteIds: $corteIds)->groupBy('matricula_id') : collect();
+        $asistencias = $corteIds ? DB::table('asistencias_corte')
+            ->whereIn('matricula_id', $matIds)->whereIn('corte_id', $corteIds)
+            ->groupBy('matricula_id')
+            ->selectRaw('matricula_id, AVG(porcentaje_asistencia) AS porcentaje, SUM(inasistencias) AS inasistencias')
+            ->get()->keyBy('matricula_id') : collect();
+        $totales = $conCobros ? $this->saldos->totalesPorMatricula($matIds) : collect();
+
+        $r = [];
+        foreach ($hijos as $h) {
+            $r[$h->id] = $h->matriculas->map(function ($m) use ($notas, $asistencias, $totales, $cortesPorPeriodo, $minimas) {
+                $minima = (float) ($minimas[$m->periodo_id] ?? 60);
+                $completo = (int) ($cortesPorPeriodo[$m->periodo_id] ?? 0) === 4;
+
+                // Nota de cada materia: promedio de sus cortes sin redondear.
+                $porMateria = ($notas->get($m->id) ?? collect())->groupBy('materia_id')
+                    ->map(fn ($g) => ['nota' => $g->avg(fn ($n) => (float) $n->nota), 'cortes' => $g->count()]);
+                $finales = $completo ? $porMateria->filter(fn ($x) => $x['cortes'] === 4) : collect();
+                $base = $finales->isNotEmpty() ? $finales : $porMateria;
+                $asis = $asistencias->get($m->id);
+                $t = $totales->get($m->id);
+
+                return [
+                    'matricula' => $m,
+                    'promedio' => $base->isNotEmpty() ? CalculadoraNotas::redondear($base->avg('nota')) : null,
+                    'final' => $finales->isNotEmpty(),
+                    'cortes' => (int) ($cortesPorPeriodo[$m->periodo_id] ?? 0),
+                    'materias' => $base->count(),
+                    'reprobadas' => $finales->filter(fn ($x) => CalculadoraNotas::redondear($x['nota']) < $minima)->count(),
+                    'notaMinima' => $minima,
+                    'asistencia' => $asis ? round((float) $asis->porcentaje, 1) : null,
+                    'inasistencias' => $asis ? (int) $asis->inasistencias : 0,
+                    'saldo' => $t ? max(0, (float) $t->saldo) : 0.0,
+                    'vencido' => $t ? max(0, (float) $t->vencido) : 0.0,
+                ];
+            })->values()->all();
+        }
+
+        return $r;
+    }
+
+    /**
      * Niveles de la escala de cada materia del boletín, para poner nivel también a la nota "a la fecha".
      *
      * @param  list<int>  $materiaIds
