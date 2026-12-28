@@ -156,12 +156,16 @@
 
         {{-- 4. Alumnos --}}
         <section class="card card-pad wiz-panel" data-wiz-panel="4" aria-labelledby="w4" hidden>
-            <p class="wiz-eyebrow">Paso 4 de 6</p>
-            <h2 id="w4" class="wiz-h2">Los alumnos pasan al grado siguiente</h2>
-            <p class="aca-p">En el colegio nadie reprueba: todos pasan. Si alguno no regresa, después se retira su matrícula y libera el cupo.</p>
-            <div class="wiz-opciones">
+            <div class="wiz-cab-opcion">
+                <div>
+                    <p class="wiz-eyebrow">Paso 4 de 6</p>
+                    <h2 id="w4" class="wiz-h2">Los alumnos pasan al grado siguiente</h2>
+                    <p class="aca-p">En el colegio nadie reprueba: todos pasan. Si alguno no regresa, después se retira su matrícula y libera el cupo.</p>
+                </div>
+                <div class="wiz-opciones">
                 <x-campo.casilla name="reinscribir" :checked="$marcado('reinscribir', true)" :label="'Pasar a los '.$p['pasan'].' alumnos'"
                     :hint="$ultimo && $p['egresan'] ? $p['egresan'].' de '.$ultimo['nombre'].' egresan y no se reinscriben.' : null" />
+                </div>
             </div>
             <ul class="wiz-llegan">
                 @foreach ($secciones as $s)

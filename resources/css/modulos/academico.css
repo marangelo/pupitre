@@ -1091,3 +1091,21 @@
         cursor: not-allowed;
     }
 }
+
+/* Paso Alumnos: el texto a la izquierda y la casilla a la derecha. */
+@layer components {
+    .wiz-cab-opcion {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+        align-items: center;
+        gap: 12px 32px;
+    }
+    .wiz-cab-opcion .wiz-opciones {
+        margin-top: 0;
+    }
+    @media (max-width: 767px) {
+        .wiz-cab-opcion {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}
