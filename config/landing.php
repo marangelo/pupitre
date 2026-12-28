@@ -18,13 +18,21 @@ return [
 
     // Portada
     'eslogan' => 'Una educación integral con valores y excelencia.',
-    // Invitación general, sin año: el colegio recibe alumnos en cualquier momento (confirmado dic. 2026),
-    // así que no hay que cambiarla cada ciclo. En 'ciclo' la última palabra se resalta en oro.
+    // Campaña de inscripciones (App\Servicios\Landing\Campana, se calcula con la fecha de cada visita):
+    //   del 1 de noviembre (desde) al 31 de enero: «Ciclo escolar 2027» (:anio = el ciclo que empieza);
+    //   desde el 1 de febrero (hasta) hasta octubre: el mensaje general, porque el colegio recibe alumnos
+    //   en cualquier momento (confirmado dic. 2026). En 'ciclo' la última palabra se resalta en oro.
     'campana' => [
         'activa' => env('LANDING_CAMPANA_ACTIVA', true),
+        'desde' => '11-01', // mes-día
+        'hasta' => '02-01', // mes-día (ese día ya es el mensaje general)
         'etiqueta' => '¡Inscripciones abiertas!',
-        'ciclo' => 'Todo el año',
-        'llamado' => 'Preescolar, Primaria y Secundaria. ¡Asegura el lugar de tus hijos!',
+        'ciclo' => 'Ciclo escolar :anio',
+        'llamado' => '¡Asegura el lugar de tus hijos hoy!',
+        'general' => [
+            'ciclo' => 'Todo el año',
+            'llamado' => 'Preescolar, Primaria y Secundaria. ¡Asegura el lugar de tus hijos!',
+        ],
     ],
 
     // Nuestra identidad

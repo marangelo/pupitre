@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Usuario;
+use App\Servicios\Landing\Campana;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class LandingTest extends TestCase
@@ -46,5 +48,27 @@ class LandingTest extends TestCase
             ->assertOk()
             ->assertSee('Academia Cristiana Maranatha')
             ->assertSee('href="'.route('inicio').'"', false);
+    }
+
+    public function test_la_campana_cambia_sola_con_la_fecha(): void
+    {
+        $ciclo = fn (string $f) => app(Campana::class)->actual(Carbon::parse($f))['ciclo'];
+
+        $this->assertSame('Todo el año', $ciclo('2026-10-31'));
+        $this->assertSame('Ciclo escolar 2027', $ciclo('2026-11-01'));
+        $this->assertSame('Ciclo escolar 2027', $ciclo('2027-01-31'));
+        $this->assertSame('Todo el año', $ciclo('2027-02-01'));
+        $this->assertSame('Ciclo escolar 2028', $ciclo('2027-12-15'));
+    }
+
+    public function test_la_landing_muestra_la_campana_del_dia(): void
+    {
+        Carbon::setTestNow('2027-03-10');
+        $this->get('/')->assertOk()->assertSee('Todo el')->assertDontSee('Ciclo escolar');
+
+        Carbon::setTestNow('2027-11-20');
+        $this->get('/')->assertOk()->assertSee('Ciclo escolar')->assertSee('2028');
+
+        Carbon::setTestNow();
     }
 }
