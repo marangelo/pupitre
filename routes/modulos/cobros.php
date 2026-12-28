@@ -43,6 +43,7 @@ Route::prefix('cobros')->group(function () {
         Route::post('/catalogo', [CatalogoController::class, 'store'])->name('catalogo.store');
         Route::put('/catalogo/concepto/{concepto}', [CatalogoController::class, 'updateConcepto'])->name('catalogo.concepto.update');
         Route::put('/catalogo/actividad/{actividad}', [CatalogoController::class, 'updateActividad'])->name('catalogo.actividad.update');
+        Route::post('/catalogo/anticipada', [CatalogoController::class, 'guardarAnticipada'])->name('catalogo.anticipada');
 
         // Pantallas anteriores: ahora todo está en Cobros del año.
         Route::get('/tarifas', fn (\Illuminate\Http\Request $r) => redirect()->route('catalogo.index', $r->only('periodo')))->name('tarifas.index');

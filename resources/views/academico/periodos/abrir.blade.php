@@ -167,6 +167,12 @@
                     :hint="$ultimo && $p['egresan'] ? $p['egresan'].' de '.$ultimo['nombre'].' egresan y no se reinscriben.' : null" />
                 </div>
             </div>
+            @if ($p['anticipadas']['cargos'])
+                <p class="wiz-aviso-ok">
+                    <strong>{{ $p['anticipadas']['cargos'] }} {{ $p['anticipadas']['cargos'] === 1 ? 'alumno ya tiene' : 'alumnos ya tienen' }} su matrícula de <span data-abrir-nombre>{{ $nuevo }}</span> cobrada por adelantado</strong>
+                    ({{ $p['anticipadas']['pagadas'] }} {{ $p['anticipadas']['pagadas'] === 1 ? 'pagada' : 'pagadas' }}). A ellos no se les vuelve a cobrar; lo que deban queda en su cuenta de {{ $origen->nombre }}.
+                </p>
+            @endif
             <ul class="wiz-llegan">
                 @foreach ($secciones as $s)
                     @continue($s['orden'] === $primerGrado)

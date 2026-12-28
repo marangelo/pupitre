@@ -21,6 +21,10 @@ return [
     // Actividades: vencen el día de la actividad; si no tiene fecha, estos días después de emitir.
     'dias_vencimiento_actividad' => 15,
 
+    // Matrícula anticipada (confirmado dic. 2026): a fin de año el alumno que se queda paga la matrícula del
+    // año siguiente sin abrir ese año. Se cobra con este concepto; al matricularlo, no se le cobra otra vez.
+    'concepto_anticipada' => 'Matrícula anticipada',
+
     // ¿Se cobra mora por atraso? Pendiente: no se calcula mora.
     'mora_activa' => false,
 

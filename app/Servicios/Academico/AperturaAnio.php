@@ -5,6 +5,7 @@ namespace App\Servicios\Academico;
 use App\Models\Actividad;
 use App\Models\PeriodoLectivo;
 use App\Models\Seccion;
+use App\Servicios\Cobros\MatriculaAnticipada;
 use App\Servicios\Matricula\Reinscripcion;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,8 @@ use Illuminate\Support\Facades\DB;
  * secciones con su cupo, las clases (docente de cada materia en cada sección) y, si se elige, los
  * precios y algunas actividades. Lo único que se decide en pantalla es el guía de cada sección.
  * Los alumnos pasan todos al grado siguiente (en el colegio nadie reprueba: confirmado dic. 2026);
- * los del último grado egresan.
+ * los del último grado egresan. Quien pagó la matrícula por adelantado (MatriculaAnticipada) no la vuelve
+ * a deber; ese cobro no se copia al año nuevo.
  *
  * Todo en una transacción: si algo falla (p. ej. no caben los alumnos en una sección), no se crea nada.
  * Los registros del año nuevo son filas nuevas: no se toca nada del año de origen (regla 3).
@@ -26,6 +28,7 @@ final class AperturaAnio
     public function __construct(
         private readonly EstructuraAnio $estructura,
         private readonly Reinscripcion $reinscripcion,
+        private readonly MatriculaAnticipada $anticipada,
     ) {}
 
     /** Año del que se parte: el más reciente que tenga calendario. */
@@ -60,6 +63,7 @@ final class AperturaAnio
             ]])->all();
 
         $secciones = $this->secciones($origen);
+        $sinAnticipada = $this->anticipada->actividadIds() ?: [0];
         $llegan = $this->llegadas($origen, $secciones);
 
         $clases = DB::table('asignaciones as a')->join('secciones as s', 's.id', '=', 'a.seccion_id')
@@ -84,12 +88,13 @@ final class AperturaAnio
                 ->selectRaw('co.nombre, co.tipo, MIN(t.monto) AS minimo, MAX(t.monto) AS maximo, COUNT(*) AS grados')
                 ->get(),
             'totalGrados' => DB::table('secciones')->where('periodo_id', $origen->id)->distinct()->count('grado_id'),
-            'actividades' => Actividad::where('periodo_id', $origen->id)->withCount('costos')->orderBy('fecha')->orderBy('nombre')->get(['id', 'nombre', 'fecha', 'obligatoria']),
+            'actividades' => Actividad::where('periodo_id', $origen->id)->whereNotIn('id', $sinAnticipada)->withCount('costos')->orderBy('fecha')->orderBy('nombre')->get(['id', 'nombre', 'fecha', 'obligatoria']),
             // Libros y otros cobros (no paseos ni ferias) se repiten cada año: vienen marcados.
             'actividadesFijas' => DB::table('actividades as a')->join('actividad_costos as ac', 'ac.actividad_id', '=', 'a.id')
-                ->join('conceptos_cobro as co', 'co.id', '=', 'ac.concepto_id')->where('a.periodo_id', $origen->id)
+                ->join('conceptos_cobro as co', 'co.id', '=', 'ac.concepto_id')->where('a.periodo_id', $origen->id)->whereNotIn('a.id', $sinAnticipada)
                 ->groupBy('a.id')->havingRaw("SUM(co.tipo <> 'otro') = 0")->pluck('a.id')->map(fn ($id) => (int) $id)->all(),
             'pasan' => array_sum($llegan),
+            'anticipadas' => $this->anticipada->resumen($origen),
             'egresan' => $secciones->where('orden', $secciones->max('orden'))->sum('alumnos'),
             'docentes' => DB::table('docentes')->where('activo', 1)->orderBy('nombres')->orderBy('apellidos')
                 ->get(['id', 'nombres', 'apellidos'])->mapWithKeys(fn ($d) => [$d->id => trim($d->nombres.' '.$d->apellidos)])->all(),
@@ -156,7 +161,7 @@ final class AperturaAnio
 
             // Actividades elegidas, con la fecha corrida un año y sus mismos precios.
             $actividades = 0;
-            foreach (Actividad::where('periodo_id', $origen->id)->whereIn('id', $d['actividades'] ?? [])->with('costos')->get() as $a) {
+            foreach (Actividad::where('periodo_id', $origen->id)->whereIn('id', $d['actividades'] ?? [])->whereNotIn('id', $this->anticipada->actividadIds() ?: [0])->with('costos')->get() as $a) {
                 $nueva = Actividad::create(['periodo_id' => $periodo->id, 'nombre' => $a->nombre, 'fecha' => $a->fecha ? self::correr($a->fecha)->toDateString() : null, 'obligatoria' => $a->obligatoria]);
                 foreach ($a->costos as $c) {
                     DB::table('actividad_costos')->insert([

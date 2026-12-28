@@ -25,6 +25,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class CatalogoCobros
 {
+    public function __construct(private readonly MatriculaAnticipada $anticipada) {}
+
     public const FIJOS = [TipoConcepto::Matricula, TipoConcepto::Papeleria, TipoConcepto::Mensualidad];
 
     public static function esFijo(TipoConcepto $tipo): bool
@@ -79,7 +81,9 @@ final class CatalogoCobros
         })->values();
 
         // Actividades y otros cobros del año, con sus precios.
+        // La matrícula anticipada tiene su propia fila (en "Para todos los alumnos").
         $actividades = Actividad::query()->where('periodo_id', $periodo->id)
+            ->whereNotIn('id', $this->anticipada->actividadIds() ?: [0])
             ->with(['costos' => fn ($q) => $q->with('concepto:id,nombre,tipo')])
             ->withCount(['cargos', 'cargos as vigentes_count' => fn ($q) => $q->where('anulado', false)])
             ->orderByRaw('fecha IS NULL, fecha')->orderBy('nombre')

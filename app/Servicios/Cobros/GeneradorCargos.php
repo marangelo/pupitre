@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Genera los cargos (la base no los genera). docs/reglas-de-negocio.md, Cobros y pagos.
  *
- *  - Matrícula y papelería: un cargo por matrícula, una sola vez.
+ *  - Matrícula y papelería: un cargo por matrícula, una sola vez. La matrícula no se genera si el alumno
+ *    ya la pagó por adelantado el año anterior (MatriculaAnticipada).
  *  - Mensualidad: un cargo por mes, con mes = primer día del mes. Meses: config('cobros.meses')
  *    (pueden pasar del fin de clases, p. ej. diciembre) o, si es null, los del año lectivo. Supuesto: se generan todas al matricular (config cobros.mensualidades_al_matricular).
  *  - Actividades: solo a los participantes elegidos, con el precio más específico
@@ -31,6 +32,8 @@ use Illuminate\Support\Facades\DB;
 final class GeneradorCargos
 {
     private const TIPOS_DE_TARIFA = [TipoConcepto::Matricula, TipoConcepto::Papeleria, TipoConcepto::Mensualidad];
+
+    public function __construct(private readonly MatriculaAnticipada $anticipada) {}
 
     /** Matrícula, papelería y mensualidades de una matrícula. */
     public function paraMatricula(Matricula $matricula, ?Carbon $hoy = null): ResultadoGeneracion
@@ -66,8 +69,14 @@ final class GeneradorCargos
 
             $grado = $m->seccion->grado->nombre;
             $anio = $m->periodo->nombre;
+            $cubierta = in_array($m->id, $this->anticipada->cubiertas([$m->id]), true);
 
             foreach (self::TIPOS_DE_TARIFA as $tipo) {
+                if ($tipo === TipoConcepto::Matricula && $cubierta) {
+                    $r->existentes++; // ya la pagó por adelantado en el año anterior
+
+                    continue;
+                }
                 $deTipo = $tarifas->where('tipo', $tipo->value);
                 if ($deTipo->isEmpty()) {
                     $r->avisar("Falta la tarifa de {$tipo->etiqueta()} para {$grado} en {$anio}.");

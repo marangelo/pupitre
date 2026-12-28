@@ -102,6 +102,30 @@
                     @endforeach
                 </ul>
             @endif
+            {{-- Matrícula del año siguiente, cobrada por adelantado (MatriculaAnticipada) --}}
+            @if ($anticipada && (! $anticipada['abierto'] || $anticipada['actividad']))
+                <div class="cobro-anticipada">
+                    <div class="cobro-info">
+                        <strong class="cobro-nombre">Matrícula {{ $anticipada['siguiente'] }} <span class="tag tag-info">Anticipada</span></strong>
+                        <span class="td-sub">Desde fin de año, a quien se queda. Al abrir {{ $anticipada['siguiente'] }} no se le cobra otra vez.</span>
+                    </div>
+                    <div class="cobro-precio">
+                        @if ($anticipada['monto'] !== null)
+                            <strong>{{ dinero($anticipada['monto']) }} para todos</strong>
+                            <span class="td-sub">{{ number_format($anticipada['cargos']) }} {{ $anticipada['cargos'] === 1 ? 'cargo' : 'cargos' }} · {{ number_format($anticipada['pagadas']) }} {{ $anticipada['pagadas'] === 1 ? 'pagada' : 'pagadas' }}</span>
+                        @else
+                            <span class="tag tag-neutral">Sin precio: caja aún no la ofrece</span>
+                        @endif
+                    </div>
+                    <div class="cobro-acciones">
+                        @unless ($anticipada['abierto'])
+                            <button type="button" class="btn btn-line btn-sm pressable" data-modal-abrir="anticipada-form">{{ $anticipada['monto'] !== null ? 'Editar' : 'Poner precio' }}</button>
+                        @else
+                            <span class="td-sub">{{ $anticipada['siguiente'] }} ya está abierto</span>
+                        @endunless
+                    </div>
+                </div>
+            @endif
         </section>
 
         {{-- 2. Actividades y otros cobros --}}
@@ -195,6 +219,32 @@
                     @error('destino_id')<span class="field-error">{{ $message }}</span>@enderror
                 </div>
             </details>
+        @endif
+
+        @if ($anticipada && ! $anticipada['abierto'])
+            {{-- Precio de la matrícula anticipada --}}
+            <x-modal id="anticipada-form" :titulo="'Matrícula '.$anticipada['siguiente'].' anticipada'" :sub="'Se cobra en '.$periodo->nombre" :abrir="$errors->anticipada->any()">
+                <form method="POST" action="{{ route('catalogo.anticipada') }}" class="precio-form" novalidate>
+                    @csrf
+                    <input type="hidden" name="periodo_id" value="{{ $periodo->id }}">
+                    <p class="field-hint">Ponle el precio que tendrá la matrícula en {{ $anticipada['siguiente'] }}. Caja se la ofrecerá a los alumnos de {{ $periodo->nombre }}, menos al último grado, que egresa.</p>
+                    @php($errA = $errors->anticipada->first('monto_anticipada'))
+                    <div class="field">
+                        <label class="field-label" for="f-anticipada">Precio para todos <span class="text-danger" aria-hidden="true">*</span></label>
+                        <div @class(['precio-monto', 'is-error' => $errA])>
+                            <span aria-hidden="true">C$</span>
+                            <input id="f-anticipada" name="monto_anticipada" value="{{ old('monto_anticipada', $anticipada['monto'] !== null ? cantidad($anticipada['monto']) : '') }}" inputmode="decimal" autocomplete="off" placeholder="0.00"
+                                   @if ($errA) aria-invalid="true" aria-describedby="f-anticipada-error" @endif>
+                        </div>
+                        @if ($errA)<span class="field-error" id="f-anticipada-error">{{ $errA }}</span>@endif
+                        @if ($anticipada['cargos'])<span class="field-hint">Los {{ $anticipada['cargos'] }} cargos ya generados conservan su precio.</span>@endif
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" class="btn btn-line pressable" data-modal-cerrar>Cancelar</button>
+                        <button type="submit" class="btn btn-solid pressable">Guardar</button>
+                    </div>
+                </form>
+            </x-modal>
         @endif
 
         {{-- Ventana única: nuevo cobro / editar cobro --}}

@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
  * Lo que caja puede agregarle a un alumno al cobrar: los cobros definidos en "Cobros del año" que
  * aún no tiene como cargo. No crea nada (lo crea GeneradorCargos al tocar "Agregar").
  *
- *  - Fijos: matrícula, papelería y mensualidades que faltan (misma regla que GeneradorCargos).
+ *  - Fijos: matrícula, papelería y mensualidades que faltan (misma regla que GeneradorCargos; la matrícula
+ *    no se ofrece si ya se pagó por adelantado el año anterior).
  *  - Actividades y otros: los que tienen un precio para el alumno (sección > grado > general, y sexo)
  *    y que aún no se le cargaron.
  *
@@ -23,6 +24,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class CobrosPorAgregar
 {
+    public function __construct(private readonly MatriculaAnticipada $anticipada) {}
+
     /**
      * @param  list<int>  $matriculaIds
      * @return list<array{matricula_id:int, alumno:string, seccion:string, periodo:string, fijos:?array{lineas:list<array{nombre:string, cantidad:int, monto:float}>, total:float}, actividades:list<array{id:int, nombre:string, total:float}>}>
@@ -64,6 +67,7 @@ final class CobrosPorAgregar
             ->get(['id', 'periodo_id', 'nombre', 'fecha']);
 
         $alMatricular = (bool) config('cobros.mensualidades_al_matricular', true);
+        $cubiertas = array_flip($this->anticipada->cubiertas($matriculas->modelKeys()));
         $resultado = [];
 
         foreach ($matriculas as $m) {
@@ -72,6 +76,9 @@ final class CobrosPorAgregar
             // Fijos que faltan.
             $lineas = [];
             foreach ($tarifas->get($m->periodo_id.'-'.$m->seccion->grado_id, collect()) as $t) {
+                if ($t->tipo === TipoConcepto::Matricula->value && isset($cubiertas[$m->id])) {
+                    continue;
+                }
                 if ($t->tipo === TipoConcepto::Mensualidad->value) {
                     $hechos = $ya->where('concepto_id', $t->concepto_id)->pluck('mes')->filter()->map(fn ($mes) => substr((string) $mes, 0, 7))->flip();
                     $faltan = 0;

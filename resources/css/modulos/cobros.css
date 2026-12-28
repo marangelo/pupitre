@@ -807,3 +807,31 @@
         font-weight: 700;
     }
 }
+
+/* Matrícula anticipada: una fila más de "Para todos los alumnos", con fondo suave para distinguirla. */
+@layer components {
+    .cobro-anticipada {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px 16px;
+        align-items: center;
+        padding: 14px 16px;
+        border-top: 1px dashed var(--color-line);
+        background: var(--color-mist);
+        border-radius: 0 0 var(--radius-card, 14px) var(--radius-card, 14px);
+    }
+    .cobro-anticipada .cobro-precio .tag {
+        justify-self: start;
+    }
+    .cobro-anticipada .cobro-nombre {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+    @media (min-width: 768px) {
+        .cobro-anticipada {
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+        }
+    }
+}

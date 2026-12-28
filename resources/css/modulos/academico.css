@@ -1135,3 +1135,14 @@
         }
     }
 }
+
+@layer components {
+    .wiz-aviso-ok {
+        margin-top: 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--color-ok-soft);
+        color: var(--color-ok-ink);
+        font-size: 14px;
+    }
+}
