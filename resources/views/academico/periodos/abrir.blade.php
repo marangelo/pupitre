@@ -1,34 +1,87 @@
 {{--
-    Abrir año. Lo único que se decide es el guía de cada sección (arriba, en tarjetas); todo lo demás
-    se copia igual y se muestra como una lista corta, con "Cambiar" para quien lo necesite.
-    Al pie, siempre visible, lo que se va a crear. JS: initAbrirAnio (academico.js).
+    Abrir año: asistente de 6 pasos en un solo formulario (se cambia de paso sin ir al servidor).
+    1 Año · 2 Guías · 3 Clases y precios · 4 Alumnos · 5 Actividades · 6 Revisar.
+    Si el servidor devuelve errores, el asistente abre en el primer paso con error.
+    JS: initAbrirAnio (academico.js).
 --}}
 @php
     $nuevo = old('nombre', $p['nombre']);
     $corto = fn ($f) => \Illuminate\Support\Carbon::parse($f)->locale('es')->isoFormat('D MMM YYYY');
     $guiasElegidos = old('guias', collect($p['secciones'])->mapWithKeys(fn ($s) => [$s['id'] => $s['guia_id']])->all());
-    $primerGrado = collect($p['secciones'])->min('orden');
-    $fijas = old('actividades', $p['actividadesFijas']);
-    $errFechas = collect($errors->keys())->contains(fn ($k) => str_starts_with($k, 'cortes') || str_starts_with($k, 'semestres') || $k === 'nombre');
-    $c1 = $p['cortes'][1]['fecha_inicio'] ?? null;
-    $c4 = $p['cortes'][4]['fecha_fin'] ?? null;
+    $secciones = collect($p['secciones']);
+    $primerGrado = $secciones->min('orden');
+    $ultimo = $secciones->sortByDesc('orden')->first();
+    $fijas = array_map('intval', old('actividades', $p['actividadesFijas']));
+    $marcado = fn (string $campo, bool $defecto) => (bool) old($campo, $defecto);
+    $llave = fn (string $k) => collect($errors->keys())->contains(fn ($e) => str_starts_with($e, $k));
+    $pasoInicial = match (true) {
+        $llave('nombre') || $llave('cortes') || $llave('semestres') => 1,
+        $llave('guias') => 2,
+        $errors->any() => 6,
+        default => 1,
+    };
+    $pasos = [1 => 'El año', 2 => 'Guías', 3 => 'Clases y precios', 4 => 'Alumnos', 5 => 'Actividades', 6 => 'Revisar'];
 @endphp
-<x-layouts.app :title="'Abrir '.($nuevo ?: 'año nuevo')" :sub="'Copia de '.$origen->nombre.'. Solo falta elegir los guías.'" section="periodos">
+<x-layouts.app :title="'Abrir '.($nuevo ?: 'año nuevo')" :sub="'Un paso a la vez, a partir de '.$origen->nombre" section="periodos">
     <a href="{{ route('periodos.index') }}" class="aca-volver pressable">← Años lectivos</a>
 
-    <form method="POST" action="{{ route('periodos.abrir.guardar') }}" novalidate data-abrir-anio
-          data-swal-confirm="¿Abrir {{ $nuevo }}?" data-swal-texto="Se crea el año con todo lo de la lista. Después puedes ajustar cualquier cosa." data-swal-boton="Sí, abrir">
+    <form method="POST" action="{{ route('periodos.abrir.guardar') }}" novalidate data-abrir-anio data-paso-inicial="{{ $pasoInicial }}">
         @csrf
         <input type="hidden" name="origen_id" value="{{ $origen->id }}">
 
-        {{-- ---------- 1. Lo que hay que decidir: los guías ---------- --}}
-        <section aria-labelledby="t-guias">
-            <div class="abrir-cab">
-                <h2 id="t-guias" class="abrir-h2">Guías de {{ $nuevo }}</h2>
-                <p class="abrir-estado" data-abrir-resumen aria-live="polite"></p>
-            </div>
-            <p class="aca-p">Cada sección trae el guía que tuvo en {{ $origen->nombre }}. Cambia los que no siguen.</p>
+        {{-- ---------- Pasos ---------- --}}
+        <nav class="wiz-pasos" aria-label="Pasos para abrir el año">
+            <ol>
+                @foreach ($pasos as $n => $titulo)
+                    <li>
+                        <button type="button" class="wiz-paso pressable" data-wiz-ir="{{ $n }}">
+                            <span class="wiz-paso-num" aria-hidden="true"><span>{{ $n }}</span></span>
+                            <span class="wiz-paso-txt">{{ $titulo }}</span>
+                        </button>
+                    </li>
+                @endforeach
+            </ol>
+            <div class="wiz-barra" aria-hidden="true"><span data-wiz-barra></span></div>
+        </nav>
 
+        {{-- 1. El año --}}
+        <section class="card card-pad wiz-panel" data-wiz-panel="1" aria-labelledby="w1">
+            <p class="wiz-eyebrow">Paso 1 de 6</p>
+            <h2 id="w1" class="wiz-h2">¿Cómo se llama el año y cuándo es?</h2>
+            <p class="aca-p">Ya vienen las fechas de {{ $origen->nombre }} corridas un año, en el mismo día de la semana. Normalmente solo hay que revisarlas.</p>
+            <div class="abrir-fechas">
+                <x-campo.texto name="nombre" label="Nombre del año" :value="$p['nombre']" maxlength="50" required inputmode="numeric" />
+                @foreach ([1, 2, 3, 4] as $n)
+                    <fieldset class="abrir-corte">
+                        <legend>Corte {{ $n }} <span>· Semestre {{ $n <= 2 ? 'I' : 'II' }}</span></legend>
+                        <x-campo.fecha name="cortes[{{ $n }}][fecha_inicio]" label="Desde" :value="$p['cortes'][$n]['fecha_inicio'] ?? null" required />
+                        <x-campo.fecha name="cortes[{{ $n }}][fecha_fin]" label="Hasta" :value="$p['cortes'][$n]['fecha_fin'] ?? null" required />
+                    </fieldset>
+                @endforeach
+            </div>
+            @foreach (['semestres.1.fecha_inicio', 'semestres.2.fecha_inicio'] as $campo)
+                @error($campo)<p class="field-error mt-2">{{ $message }}</p>@enderror
+            @endforeach
+            @if ($anios->count() > 1)
+                <p class="abrir-otro">¿Prefieres copiar de otro año?
+                    @foreach ($anios as $id => $nombre)
+                        @continue($id === $origen->id)
+                        <a href="{{ route('periodos.abrir', ['desde' => $id]) }}" class="aca-link underline">{{ $nombre }}</a>
+                    @endforeach
+                </p>
+            @endif
+        </section>
+
+        {{-- 2. Guías --}}
+        <section class="wiz-panel" data-wiz-panel="2" aria-labelledby="w2" hidden>
+            <div class="card card-pad wiz-intro">
+                <p class="wiz-eyebrow">Paso 2 de 6</p>
+                <div class="abrir-cab">
+                    <h2 id="w2" class="wiz-h2">¿Quién es el guía de cada sección?</h2>
+                    <p class="abrir-estado" data-abrir-resumen aria-live="polite"></p>
+                </div>
+                <p class="aca-p">Cada sección trae el guía que tuvo en {{ $origen->nombre }}. Cambia los que no siguen.</p>
+            </div>
             <div class="abrir-secciones">
                 @foreach ($p['secciones'] as $s)
                     <div class="abrir-sec" data-abrir-fila data-original="{{ $s['guia_id'] }}" data-antes="{{ $s['guia'] }}">
@@ -42,127 +95,99 @@
                                 <option value="{{ $id }}" @selected((string) ($guiasElegidos[$s['id']] ?? '') === (string) $id)>{{ $nombre }}</option>
                             @endforeach
                         </select>
-                        <p class="abrir-sec-nota" data-abrir-nota>
-                            @if ($s['guia'] && ! $s['guia_id'])
-                                {{ $s['guia'] }} ya no está activo
-                            @endif
-                        </p>
+                        <p class="abrir-sec-nota" data-abrir-nota>@if ($s['guia'] && ! $s['guia_id']){{ $s['guia'] }} ya no está activo @endif</p>
                         @error('guias.'.$s['id'])<span class="field-error">{{ $message }}</span>@enderror
                     </div>
                 @endforeach
             </div>
         </section>
 
-        {{-- ---------- 2. Lo demás se copia igual ---------- --}}
-        <section class="card abrir-copia" aria-labelledby="t-copia">
-            <h2 id="t-copia" class="abrir-h2 abrir-copia-titulo">Lo demás se copia igual que {{ $origen->nombre }}</h2>
-
-            <ul class="abrir-lista">
-                {{-- Año y fechas --}}
-                <li>
-                    <details class="abrir-item" @if ($errFechas) open @endif>
-                        <summary>
-                            <span class="abrir-check" aria-hidden="true">✓</span>
-                            <span class="abrir-item-texto">
-                                <strong>Año {{ $nuevo }}</strong>
-                                <span>{{ $c1 ? $corto($c1) : '' }} al {{ $c4 ? $corto($c4) : '' }} · 2 semestres y 4 cortes, mismos días de la semana</span>
-                            </span>
-                            <span class="abrir-cambiar">Cambiar</span>
-                        </summary>
-                        <div class="abrir-item-cuerpo">
-                            <div class="abrir-fechas">
-                                <x-campo.texto name="nombre" label="Nombre del año" :value="$p['nombre']" maxlength="50" required inputmode="numeric" />
-                                @foreach ([1, 2, 3, 4] as $n)
-                                    <fieldset class="abrir-corte">
-                                        <legend>Corte {{ $n }}</legend>
-                                        <x-campo.fecha name="cortes[{{ $n }}][fecha_inicio]" label="Desde" :value="$p['cortes'][$n]['fecha_inicio'] ?? null" required />
-                                        <x-campo.fecha name="cortes[{{ $n }}][fecha_fin]" label="Hasta" :value="$p['cortes'][$n]['fecha_fin'] ?? null" required />
-                                    </fieldset>
-                                @endforeach
-                            </div>
-                            @foreach (['semestres.1.fecha_inicio', 'semestres.2.fecha_inicio'] as $campo)
-                                @error($campo)<p class="field-error mt-2">{{ $message }}</p>@enderror
-                            @endforeach
-                            @if ($anios->count() > 1)
-                                <p class="abrir-otro">Copiar de otro año:
-                                    @foreach ($anios as $id => $nombre)
-                                        @continue($id === $origen->id)
-                                        <a href="{{ route('periodos.abrir', ['desde' => $id]) }}" class="aca-link underline">{{ $nombre }}</a>
-                                    @endforeach
-                                </p>
-                            @endif
-                        </div>
-                    </details>
-                </li>
-
-                {{-- Secciones, nota y componentes: no se eligen --}}
-                <li class="abrir-item abrir-item-fijo">
-                    <span class="abrir-check" aria-hidden="true">✓</span>
-                    <span class="abrir-item-texto">
-                        <strong>{{ count($p['secciones']) }} secciones</strong>
-                        <span>Mismo cupo · nota {{ collect($p['componentes'])->map(fn ($c) => $c->nombre.' '.rtrim(rtrim((string) $c->porcentaje, '0'), '.'))->implode(' + ') }} · aprueba con {{ rtrim(rtrim((string) $p['nota_minima'], '0'), '.') }}</span>
-                    </span>
-                </li>
-
-                @php
-                    $opciones = [
-                        ['copiar_clases', true, $p['clases'].' clases', 'Cada profesor con sus mismas materias'.($p['clasesInactivas'] ? '. '.$p['clasesInactivas'].' de profesores inactivos quedan para asignar' : '')],
-                        ['copiar_precios', $p['tarifas'] > 0, 'Precios', $p['tarifas'] ? 'Matrícula, papelería y mensualidad con los mismos montos' : $origen->nombre.' no tiene precios'],
-                        ['reinscribir', true, $p['pasan'].' alumnos pasan de grado', 'Todos pasan'.($p['egresan'] ? ' · '.$p['egresan'].' de '.collect($p['secciones'])->sortByDesc('orden')->first()['nombre'].' egresan' : '')],
-                    ];
-                @endphp
-                @foreach ($opciones as [$campo, $marcado, $titulo, $detalle])
-                    <li>
-                        <details class="abrir-item" data-abrir-opcion>
-                            <summary>
-                                <span class="abrir-check" aria-hidden="true" data-abrir-check>✓</span>
-                                <span class="abrir-item-texto">
-                                    <strong data-abrir-titulo>{{ $titulo }}</strong>
-                                    <span>{{ $detalle }}</span>
-                                </span>
-                                <span class="abrir-cambiar">Cambiar</span>
-                            </summary>
-                            <div class="abrir-item-cuerpo">
-                                <x-campo.casilla :name="$campo" :checked="$marcado" :label="match ($campo) { 'copiar_clases' => 'Copiar las clases', 'copiar_precios' => 'Copiar los precios', default => 'Pasar a los alumnos al grado siguiente' }" :disabled="$campo === 'copiar_precios' && ! $p['tarifas']"
-                                    :hint="match ($campo) { 'copiar_clases' => 'Si lo quitas, las clases se asignan después en Docentes por sección.', 'copiar_precios' => 'Si lo quitas, los precios se ponen después en Cobros del año.', default => 'Si alguno no regresa, después se retira su matrícula y libera el cupo.' }" />
-                            </div>
-                        </details>
-                    </li>
-                @endforeach
-
-                {{-- Actividades --}}
-                <li>
-                    <details class="abrir-item" data-abrir-actividades>
-                        <summary>
-                            <span class="abrir-check" aria-hidden="true">✓</span>
-                            <span class="abrir-item-texto">
-                                <strong data-abrir-act-titulo></strong>
-                                <span>Los paseos y ferias cambian cada año: elige cuáles se repiten</span>
-                            </span>
-                            <span class="abrir-cambiar">Cambiar</span>
-                        </summary>
-                        <div class="abrir-item-cuerpo abrir-acts">
-                            @forelse ($p['actividades'] as $a)
-                                <label class="check">
-                                    <input type="checkbox" name="actividades[]" value="{{ $a->id }}" data-nombre="{{ $a->nombre }}" @checked(in_array($a->id, $fijas))>
-                                    <span>
-                                        <strong class="text-ink block text-[14px]">{{ $a->nombre }}</strong>
-                                        <span class="field-hint">{{ $a->fecha ? $corto(\App\Servicios\Academico\AperturaAnio::correr($a->fecha)) : 'Sin fecha' }}{{ $a->costos_count ? '' : ' · sin precio' }}</span>
-                                    </span>
-                                </label>
-                            @empty
-                                <p class="field-hint">{{ $origen->nombre }} no tiene actividades.</p>
-                            @endforelse
-                        </div>
-                    </details>
-                </li>
+        {{-- 3. Clases y precios --}}
+        <section class="card card-pad wiz-panel" data-wiz-panel="3" aria-labelledby="w3" hidden>
+            <p class="wiz-eyebrow">Paso 3 de 6</p>
+            <h2 id="w3" class="wiz-h2">¿Se repiten las clases y los precios?</h2>
+            <p class="aca-p">Lo normal es que sí. Lo que cambie después se ajusta en su pantalla.</p>
+            <div class="wiz-opciones">
+                <x-campo.casilla name="copiar_clases" :checked="$marcado('copiar_clases', true)" :label="'Copiar las '.$p['clases'].' clases'"
+                    :hint="'Cada profesor con sus mismas materias en cada sección.'.($p['clasesInactivas'] ? ' '.$p['clasesInactivas'].' de profesores inactivos quedan para asignar en Docentes por sección.' : '')" />
+                <x-campo.casilla name="copiar_precios" :checked="$marcado('copiar_precios', $p['tarifas'] > 0)" label="Copiar los precios" :disabled="! $p['tarifas']"
+                    :hint="$p['tarifas'] ? 'Matrícula, papelería y mensualidad con los mismos montos. Se cambian en Cobros del año.' : $origen->nombre.' no tiene precios que copiar.'" />
+            </div>
+            <ul class="abrir-fijos">
+                <li>{{ count($p['secciones']) }} secciones con su mismo cupo</li>
+                <li>Nota: {{ collect($p['componentes'])->map(fn ($c) => $c->nombre.' '.rtrim(rtrim((string) $c->porcentaje, '0'), '.'))->implode(' + ') }} · aprueba con {{ rtrim(rtrim((string) $p['nota_minima'], '0'), '.') }}</li>
             </ul>
         </section>
 
-        {{-- ---------- Pie: qué va a pasar ---------- --}}
-        <div class="abrir-pie">
-            <p class="abrir-pie-resumen" data-abrir-pie aria-live="polite"></p>
-            <button type="submit" class="btn btn-solid pressable"><span>Abrir <span data-abrir-nombre>{{ $nuevo }}</span></span></button>
+        {{-- 4. Alumnos --}}
+        <section class="card card-pad wiz-panel" data-wiz-panel="4" aria-labelledby="w4" hidden>
+            <p class="wiz-eyebrow">Paso 4 de 6</p>
+            <h2 id="w4" class="wiz-h2">Los alumnos pasan al grado siguiente</h2>
+            <p class="aca-p">En el colegio nadie reprueba: todos pasan. Si alguno no regresa, después se retira su matrícula y libera el cupo.</p>
+            <div class="wiz-opciones">
+                <x-campo.casilla name="reinscribir" :checked="$marcado('reinscribir', true)" :label="'Pasar a los '.$p['pasan'].' alumnos'"
+                    :hint="$ultimo && $p['egresan'] ? $p['egresan'].' de '.$ultimo['nombre'].' egresan y no se reinscriben.' : null" />
+            </div>
+            <ul class="wiz-llegan">
+                @foreach ($secciones as $s)
+                    @continue($s['orden'] === $primerGrado)
+                    <li><span>{{ $s['nombre'] }}</span><strong class="num">{{ $s['llegan'] }}</strong></li>
+                @endforeach
+            </ul>
+        </section>
+
+        {{-- 5. Actividades --}}
+        <section class="card card-pad wiz-panel" data-wiz-panel="5" aria-labelledby="w5" hidden>
+            <p class="wiz-eyebrow">Paso 5 de 6</p>
+            <h2 id="w5" class="wiz-h2">¿Qué actividades se repiten?</h2>
+            <p class="aca-p">Los libros vienen marcados. Los paseos y ferias cambian cada año: marca solo los que se repiten. Se copian con sus precios y la fecha corrida un año.</p>
+            <div class="abrir-acts">
+                @forelse ($p['actividades'] as $a)
+                    <label class="check">
+                        <input type="checkbox" name="actividades[]" value="{{ $a->id }}" data-nombre="{{ $a->nombre }}" @checked(in_array($a->id, $fijas))>
+                        <span>
+                            <strong class="text-ink block text-[14px]">{{ $a->nombre }}</strong>
+                            <span class="field-hint">{{ $a->fecha ? $corto(\App\Servicios\Academico\AperturaAnio::correr($a->fecha)) : 'Sin fecha' }}{{ $a->costos_count ? '' : ' · sin precio' }}</span>
+                        </span>
+                    </label>
+                @empty
+                    <p class="field-hint">{{ $origen->nombre }} no tiene actividades.</p>
+                @endforelse
+            </div>
+        </section>
+
+        {{-- 6. Revisar --}}
+        <section class="wiz-panel" data-wiz-panel="6" aria-labelledby="w6" hidden>
+            <div class="card card-pad wiz-intro">
+                <p class="wiz-eyebrow">Paso 6 de 6</p>
+                <h2 id="w6" class="wiz-h2">Revisa y abre <span data-abrir-nombre>{{ $nuevo }}</span></h2>
+                <p class="aca-p">Así quedará el año. Toca «Editar» para volver a cualquier paso.</p>
+            </div>
+            <div class="card abrir-copia">
+                <ul class="abrir-lista">
+                    @foreach ([1 => 'anio', 2 => 'guias', 3 => 'clases', 4 => 'alumnos', 5 => 'actividades'] as $n => $clave)
+                        <li class="abrir-item-fijo" data-revisar="{{ $clave }}">
+                            <span class="abrir-check" aria-hidden="true" data-revisar-check>✓</span>
+                            <span class="abrir-item-texto">
+                                <strong data-revisar-titulo></strong>
+                                <span data-revisar-detalle></span>
+                            </span>
+                            <button type="button" class="abrir-cambiar pressable" data-wiz-ir="{{ $n }}">Editar</button>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+            @if ($errors->any() && $pasoInicial === 6)
+                <p class="field-error mt-3">{{ $errors->first() }}</p>
+            @endif
+        </section>
+
+        {{-- ---------- Navegación ---------- --}}
+        <div class="abrir-pie wiz-pie">
+            <button type="button" class="btn btn-line pressable" data-wiz-atras>← Atrás</button>
+            <p class="abrir-pie-resumen" data-wiz-donde aria-live="polite"></p>
+            <button type="button" class="btn btn-solid pressable" data-wiz-siguiente>Siguiente →</button>
+            <button type="submit" class="btn btn-solid pressable" data-wiz-abrir hidden><span>Abrir <span data-abrir-nombre>{{ $nuevo }}</span></span></button>
         </div>
     </form>
 </x-layouts.app>

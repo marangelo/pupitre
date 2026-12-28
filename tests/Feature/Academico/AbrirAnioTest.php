@@ -93,10 +93,10 @@ class AbrirAnioTest extends TestCase
         $r = $this->actingAs(Usuario::factory()->conRol(Rol::Administrador)->create())
             ->get("/anios/abrir?desde={$this->origen->id}")->assertOk()
             ->assertSee('Abrir 2091')
-            ->assertSee('Guías de 2091')
+            ->assertSee('¿Quién es el guía de cada sección?')
             ->assertSee('ya no está activo')
-            ->assertSee('Lo demás se copia igual que 2090')
-            ->assertSee('Todos pasan');
+            ->assertSee('nadie reprueba')
+            ->assertSee('Revisa y abre');
 
         $p = $r->viewData('p');
         $this->assertSame('2091', $p['nombre']);
@@ -158,6 +158,8 @@ class AbrirAnioTest extends TestCase
         $base = ['origen_id' => $this->origen->id, 'nombre' => '2091', 'cortes' => $cortes];
 
         $this->post('/anios/abrir', ['nombre' => '2090'] + $base)->assertSessionHasErrors(['nombre' => 'Ya existe un año con ese nombre.']);
+        // Con error, el asistente vuelve al paso que lo tiene (1: nombre y fechas; 2: guías).
+        $this->get("/anios/abrir?desde={$this->origen->id}")->assertSee('data-paso-inicial="1"', false);
         $this->post('/anios/abrir', array_replace_recursive($base, ['cortes' => [2 => ['fecha_inicio' => $cortes[1]['fecha_inicio']]]]))->assertSessionHasErrors('cortes.2.fecha_inicio');
         $this->post('/anios/abrir', array_replace_recursive($base, ['cortes' => [1 => ['fecha_inicio' => '2090-01-01']]]))->assertSessionHasErrors('cortes.1.fecha_inicio');
         $this->post('/anios/abrir', $base + ['guias' => [$this->sec[1]->id => $this->inactivo->id]])->assertSessionHasErrors('guias.'.$this->sec[1]->id);
