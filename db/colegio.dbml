@@ -182,7 +182,7 @@ Table matriculas {
   alumno_id integer [not null]
   seccion_id integer [not null]
   periodo_id integer [not null]
-  fecha_matricula date [not null, default: `current_date`]
+  fecha_matricula date [not null] // sin valor automático: la app la envía siempre
   tipo tipo_ingreso [not null, default: 'nuevo']
   estado estado_matricula [not null, default: 'pendiente']
   colegio_procedencia varchar(150) [note: 'Para traslados: de qué colegio viene']
@@ -400,7 +400,7 @@ Table usuarios {
   docente_id integer [unique, note: 'Solo si el usuario es docente']
   encargado_id integer [unique, note: 'Solo si el usuario es padre, madre o tutor']
   activo boolean [not null, default: true, note: 'Al retirarse se desactiva, no se borra. Inactivo no puede iniciar sesión']
-  debe_cambiar_contrasena boolean [not null, default: true, note: 'La clave la puso el administrador (cuenta nueva o restablecida): se cambia al iniciar sesión']
+  debe_cambiar_contrasena boolean [not null, default: true, note: 'La clave la puso el administrador: se cambia al iniciar sesión']
   ultimo_acceso timestamp [note: 'Último inicio de sesión. Vacío = nunca ha entrado']
   creado_en timestamp [not null, default: `now()`]
 }
@@ -490,7 +490,7 @@ Table cargos {
   descripcion varchar(150)
   monto decimal(10,2) [not null, note: 'Copia del precio al generar el cargo; no cambia si sube la tarifa']
   descuento decimal(10,2) [not null, default: 0, note: 'Becas o rebajas']
-  fecha_emision date [not null, default: `current_date`]
+  fecha_emision date [not null] // sin valor automático: la app la envía siempre
   fecha_vencimiento date [not null]
   anulado boolean [not null, default: false]
 
@@ -512,7 +512,7 @@ Table pagos {
   id integer [pk, increment]
   numero_recibo varchar(30) [not null, unique]
   encargado_id integer [note: 'Quién pagó, si está registrado']
-  fecha_pago date [not null, default: `current_date`]
+  fecha_pago date [not null] // sin valor automático: la app la envía siempre
   metodo metodo_pago [not null]
   referencia varchar(50) [note: 'Número de transferencia o depósito']
   registrado_por integer [not null, note: 'Usuario de caja que recibió el pago']
