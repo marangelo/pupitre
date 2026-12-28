@@ -131,15 +131,15 @@ initEscala();
 initPlan();
 
 /**
- * Abrir año: marca las filas cuyo guía cambió, avisa de guías repetidos o vacíos y
- * repite el nombre del año en el título de la columna y el botón.
+ * Abrir año: estado de cada sección (sigue / cambia / sin guía / repetido), resumen arriba y al pie,
+ * y los títulos de "Lo demás se copia" según lo marcado.
  */
 function initAbrirAnio() {
     const form = document.querySelector('[data-abrir-anio]');
     if (!form) return;
     const filas = [...form.querySelectorAll('[data-abrir-fila]')];
-    const resumen = form.querySelector('[data-abrir-resumen]');
     const nombre = form.querySelector('[name=nombre]');
+    const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
     const pintar = () => {
         const usados = {};
@@ -147,31 +147,62 @@ function initAbrirAnio() {
             const v = f.querySelector('[data-abrir-guia]').value;
             if (v) usados[v] = (usados[v] || 0) + 1;
         });
-        let cambiados = 0;
-        let vacios = 0;
+        let cambian = 0;
+        let vacias = 0;
+        let repetidos = 0;
         filas.forEach((f) => {
             const sel = f.querySelector('[data-abrir-guia]');
-            const aviso = f.querySelector('[data-abrir-aviso]');
-            const cambio = sel.value !== (f.dataset.original || '');
-            f.classList.toggle('abrir-cambiada', cambio);
-            if (cambio) cambiados++;
-            if (!sel.value) vacios++;
-            const repetido = sel.value && usados[sel.value] > 1;
-            aviso.hidden = !repetido;
-            aviso.textContent = repetido ? 'También es guía de otra sección' : '';
+            const nota = f.querySelector('[data-abrir-nota]');
+            const original = f.dataset.original || '';
+            let estado = 'sigue';
+            let texto = original ? 'Sigue igual' : '';
+            if (!sel.value) {
+                estado = 'vacia';
+                texto = 'Sin guía: puedes ponerlo después';
+                vacias++;
+            } else if (sel.value !== original) {
+                estado = 'cambia';
+                texto = f.dataset.antes ? `Antes: ${f.dataset.antes}` : 'Guía nuevo';
+                cambian++;
+            }
+            if (sel.value && usados[sel.value] > 1) {
+                estado = 'repetido';
+                texto = 'También es guía de otra sección';
+                repetidos++;
+            }
+            f.dataset.estado = estado;
+            nota.textContent = texto;
         });
-        const partes = [`${cambiados} ${cambiados === 1 ? 'guía cambiado' : 'guías cambiados'}`];
-        if (vacios) partes.push(`${vacios} sin guía`);
-        resumen.textContent = partes.join(' · ');
+
+        const partes = [];
+        partes.push(cambian ? plural(cambian, 'cambia', 'cambian') : 'Todos siguen igual');
+        if (vacias) partes.push(plural(vacias, 'sin guía', 'sin guía'));
+        if (repetidos) partes.push('hay guías repetidos');
+        form.querySelector('[data-abrir-resumen]').textContent = partes.join(' · ');
+
+        // Actividades marcadas.
+        const acts = [...form.querySelectorAll('[name="actividades[]"]:checked')].map((c) => c.dataset.nombre);
+        const actTitulo = form.querySelector('[data-abrir-act-titulo]');
+        if (actTitulo) actTitulo.textContent = acts.length ? acts.join(', ') : 'Ninguna actividad';
+        form.querySelector('[data-abrir-actividades] [aria-hidden]')?.classList.toggle('abrir-check-no', !acts.length);
+
+        // Opciones desmarcadas: se tachan.
+        form.querySelectorAll('[data-abrir-opcion]').forEach((d) => {
+            const caja = d.querySelector('input[type=checkbox]');
+            d.classList.toggle('abrir-item-no', !caja.checked);
+            d.querySelector('[data-abrir-check]').textContent = caja.checked ? '✓' : '–';
+        });
+
+        const guias = filas.length - vacias;
+        form.querySelector('[data-abrir-pie]').textContent = `Se crea ${nombre?.value.trim() || 'el año'} con ${filas.length} secciones y ${plural(guias, 'guía', 'guías')}.`;
     };
 
-    form.addEventListener('change', (e) => {
-        if (e.target.matches('[data-abrir-guia]')) pintar();
-    });
+    form.addEventListener('change', pintar);
     nombre?.addEventListener('input', () => {
-        form.querySelectorAll('[data-abrir-nombre]').forEach((el) => (el.textContent = nombre.value.trim() || 'nuevo'));
-        const t = form.dataset.swalConfirm?.replace(/¿Abrir el año .*\?/, `¿Abrir el año ${nombre.value.trim()}?`);
-        if (t) form.dataset.swalConfirm = t;
+        const v = nombre.value.trim() || 'año nuevo';
+        form.querySelectorAll('[data-abrir-nombre]').forEach((el) => (el.textContent = v));
+        form.dataset.swalConfirm = `¿Abrir ${v}?`;
+        pintar();
     });
     pintar();
 }

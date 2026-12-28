@@ -92,10 +92,11 @@ class AbrirAnioTest extends TestCase
     {
         $r = $this->actingAs(Usuario::factory()->conRol(Rol::Administrador)->create())
             ->get("/anios/abrir?desde={$this->origen->id}")->assertOk()
-            ->assertSee('Abrir año 2091')
-            ->assertSee('Guía de cada sección')
-            ->assertSee('Ya no está activo')
-            ->assertSee('nadie reprueba');
+            ->assertSee('Abrir 2091')
+            ->assertSee('Guías de 2091')
+            ->assertSee('ya no está activo')
+            ->assertSee('Lo demás se copia igual que 2090')
+            ->assertSee('Todos pasan');
 
         $p = $r->viewData('p');
         $this->assertSame('2091', $p['nombre']);
