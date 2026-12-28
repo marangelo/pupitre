@@ -62,7 +62,7 @@ Versión 16: 32 tablas y 57 relaciones. El detalle de cada campo está en [`db/c
 | 16 | Caja: `turnos_caja`, `turno_conteos`, `caja_salidas` y en `pagos`: `turno_id`, `moneda`, `monto_recibido`, `tipo_cambio`, `vuelto`. Migración: `database/migrations/2026_12_28_100000_agregar_caja.php` |
 | 15 | `usuarios.debe_cambiar_contrasena` (la clave la puso el administrador) y `usuarios.ultimo_acceso`. Migración: `database/migrations/2026_12_25_150000_agregar_acceso_a_usuarios.php` |
 
-El diagrama (`diagrama_colegio.png`) sigue rotulado como versión 14: no muestra las tablas de caja de la v16 (`turnos_caja`, `turno_conteos`, `caja_salidas`). Regenerarlo desde el DBML.
+El diagrama (`diagrama_colegio.png`) corresponde a la versión 16: 32 tablas y 57 relaciones (46 dibujadas y 11 hacia `usuarios`, resumidas en la nota del módulo 5). Al cambiar el modelo hay que regenerarlo.
 
 ## Del DBML a MySQL 5.7
 
@@ -70,9 +70,8 @@ El export de drawDB dio 59 errores en MySQL 5.7.24. `db/db_colegio_mysql57.sql` 
 
 1. Poner nombre a todos los índices (salen como ` `` `).
 2. Cambiar los tipos `SEXO`, `TIPO_INGRESO`, `ESTADO_MATRICULA`, `TIPO_CONCEPTO`, `METODO_PAGO` y `ROL_USUARIO` por `ENUM(...)`.
-3. Quitar `DEFAULT current_date`.
-4. Declarar `modificado_en` como `TIMESTAMP NULL DEFAULT NULL`.
-5. Indicar `ENGINE=InnoDB` y `utf8mb4` en cada tabla.
+3. Declarar `modificado_en` como `TIMESTAMP NULL DEFAULT NULL`.
+4. Indicar `ENGINE=InnoDB` y `utf8mb4` en cada tabla.
 
 ## Consultas de referencia
 
