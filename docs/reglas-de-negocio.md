@@ -6,6 +6,8 @@
 - **Un solo paso: Matricular.** Se busca al alumno y la pantalla trae sus datos, su historial y la sección sugerida (el grado siguiente al de su última matrícula, por `grados.orden`; el mismo si se retiró). El alta con todos los datos se hace solo la primera vez (Registrar alumno nuevo, que vuelve a la matrícula).
 - **El tipo de ingreso no se pregunta ni se muestra** (decisión del colegio, dic. 2026). La columna `tipo` se llena sola como dato interno: `nuevo` si nunca vino, `continuidad` si vino el año anterior, `reingreso` si vino antes. `traslado` y `colegio_procedencia` quedan sin uso en pantalla.
 - "Matricular en grupo" pasa juntos a los alumnos de una sección del año anterior.
+- **Nadie reprueba el año** (mandato del colegio, dic. 2026): todos pasan al grado siguiente, aunque tengan clases bajo la nota mínima. El boletín sigue mostrando esas clases, solo como información.
+- **Abrir año** (Años lectivos → Abrir año siguiente): en una pantalla se copia el año anterior (calendario corrido un año al mismo día de la semana, componentes, secciones con cupo, las clases de cada docente activo y, si se marca, los precios, los libros y las actividades elegidas) y se elige el guía de cada sección, que suele cambiar. Los alumnos pasan todos al grado siguiente y el último grado egresa. Todo en una transacción; nada del año anterior se modifica.
 
 - **Estado inicial:** la matrícula nace **activa** (confirmado por el colegio, dic. 2026). Se puede dejar «Pendiente» (lugar reservado) desde Más opciones.
 - **Cupo:** ocupan lugar las matrículas pendientes, activas y finalizadas; **la retirada libera su cupo** (confirmado por el colegio, dic. 2026).

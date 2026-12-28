@@ -80,14 +80,13 @@ class CalendarioRequest extends FormRequest
         if ($v->errors()->isNotEmpty()) {
             return;
         }
-        /** @var PeriodoLectivo $periodo */
-        $periodo = $this->route('periodo');
+        [$inicioAnio, $finAnio] = $this->limitesDelAnio();
         $f = fn (string $clave) => Carbon::parse($this->input($clave))->startOfDay();
         $romanos = [1 => 'I', 2 => 'II'];
 
         foreach (EstructuraAnio::SEMESTRES as $n) {
-            if ($f("semestres.{$n}.fecha_inicio")->lt($periodo->fecha_inicio) || $f("semestres.{$n}.fecha_fin")->gt($periodo->fecha_fin)) {
-                $v->errors()->add("semestres.{$n}.fecha_inicio", "El semestre {$romanos[$n]} debe quedar dentro del año ({$this->rango($periodo->fecha_inicio, $periodo->fecha_fin)}).");
+            if ($f("semestres.{$n}.fecha_inicio")->lt($inicioAnio) || $f("semestres.{$n}.fecha_fin")->gt($finAnio)) {
+                $v->errors()->add("semestres.{$n}.fecha_inicio", "El semestre {$romanos[$n]} debe quedar dentro del año ({$this->rango($inicioAnio, $finAnio)}).");
             }
         }
         if ($f('semestres.2.fecha_inicio')->lte($f('semestres.1.fecha_fin'))) {
@@ -106,6 +105,15 @@ class CalendarioRequest extends FormRequest
                 $v->errors()->add("cortes.{$n}.fecha_inicio", "El corte {$n} debe empezar después de que termine el corte ".($n - 1).'.');
             }
         }
+    }
+
+    /** Inicio y fin del año en el que deben caer las fechas: el del año de la ruta. */
+    protected function limitesDelAnio(): array
+    {
+        /** @var PeriodoLectivo $periodo */
+        $periodo = $this->route('periodo');
+
+        return [Carbon::parse($periodo->fecha_inicio)->startOfDay(), Carbon::parse($periodo->fecha_fin)->startOfDay()];
     }
 
     private function rango($desde, $hasta): string

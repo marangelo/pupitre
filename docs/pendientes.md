@@ -21,7 +21,7 @@
 - [ ] ¿Los padres ven también pagos y saldos? Hoy: sí, `portal.ver_cobros` (se apaga con `PORTAL_VER_COBROS=false`)
 - [ ] ¿El docente guía puede ver todas las notas de su sección?
 - [ ] ¿Se cobra mora por atraso? Hoy: no se calcula (`cobros.mora_activa`)
-- [ ] ¿Con cuántas clases reprobadas se repite el año?
+- [x] ¿Con cuántas clases reprobadas se repite el año? **Nadie repite:** todos pasan al grado siguiente (mandato del colegio, dic. 2026)
 - [ ] ¿Mensualidades generadas al matricular o mes a mes? (Recomendado: al matricular). Hoy: al matricular, `cobros.mensualidades_al_matricular`
 - [ ] ¿Agregar `actividad_participantes`, para saber quién va y con qué papel (abanderado, banda, escolta)?
 - [ ] ¿Hay más de una jornada? Hoy no cabe un "Sexto A" en la mañana y otro en la tarde

@@ -129,3 +129,51 @@ initAutoenvio();
 initComponentes();
 initEscala();
 initPlan();
+
+/**
+ * Abrir año: marca las filas cuyo guía cambió, avisa de guías repetidos o vacíos y
+ * repite el nombre del año en el título de la columna y el botón.
+ */
+function initAbrirAnio() {
+    const form = document.querySelector('[data-abrir-anio]');
+    if (!form) return;
+    const filas = [...form.querySelectorAll('[data-abrir-fila]')];
+    const resumen = form.querySelector('[data-abrir-resumen]');
+    const nombre = form.querySelector('[name=nombre]');
+
+    const pintar = () => {
+        const usados = {};
+        filas.forEach((f) => {
+            const v = f.querySelector('[data-abrir-guia]').value;
+            if (v) usados[v] = (usados[v] || 0) + 1;
+        });
+        let cambiados = 0;
+        let vacios = 0;
+        filas.forEach((f) => {
+            const sel = f.querySelector('[data-abrir-guia]');
+            const aviso = f.querySelector('[data-abrir-aviso]');
+            const cambio = sel.value !== (f.dataset.original || '');
+            f.classList.toggle('abrir-cambiada', cambio);
+            if (cambio) cambiados++;
+            if (!sel.value) vacios++;
+            const repetido = sel.value && usados[sel.value] > 1;
+            aviso.hidden = !repetido;
+            aviso.textContent = repetido ? 'También es guía de otra sección' : '';
+        });
+        const partes = [`${cambiados} ${cambiados === 1 ? 'guía cambiado' : 'guías cambiados'}`];
+        if (vacios) partes.push(`${vacios} sin guía`);
+        resumen.textContent = partes.join(' · ');
+    };
+
+    form.addEventListener('change', (e) => {
+        if (e.target.matches('[data-abrir-guia]')) pintar();
+    });
+    nombre?.addEventListener('input', () => {
+        form.querySelectorAll('[data-abrir-nombre]').forEach((el) => (el.textContent = nombre.value.trim() || 'nuevo'));
+        const t = form.dataset.swalConfirm?.replace(/¿Abrir el año .*\?/, `¿Abrir el año ${nombre.value.trim()}?`);
+        if (t) form.dataset.swalConfirm = t;
+    });
+    pintar();
+}
+
+initAbrirAnio();

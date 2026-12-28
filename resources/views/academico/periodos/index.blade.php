@@ -1,6 +1,7 @@
 <x-layouts.app title="Años lectivos" sub="Cada año tiene 2 semestres, 4 cortes y sus componentes de nota. Ábrelo para administrar su estructura" section="periodos">
     <x-slot:actions>
-        <a href="{{ route('periodos.create') }}" class="btn btn-solid pressable">Nuevo año</a>
+        <a href="{{ route('periodos.create') }}" class="btn btn-line pressable">Año desde cero</a>
+        <a href="{{ route('periodos.abrir') }}" class="btn btn-solid pressable">Abrir año siguiente</a>
     </x-slot:actions>
 
     @if ($actual)

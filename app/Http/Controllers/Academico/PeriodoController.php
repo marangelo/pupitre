@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Academico;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Academico\AbrirAnioRequest;
 use App\Http\Requests\Academico\CalendarioRequest;
 use App\Http\Requests\Academico\ComponentesRequest;
 use App\Http\Requests\Academico\EstructuraRequest;
 use App\Http\Requests\Academico\PeriodoRequest;
 use App\Models\PeriodoLectivo;
+use App\Servicios\Academico\AperturaAnio;
 use App\Servicios\Academico\EstructuraAnio;
 use App\Servicios\Academico\SeccionesDelAnio;
 use App\Servicios\Academico\PeriodoActual;
@@ -54,6 +56,39 @@ class PeriodoController extends Controller
         $extra = $secciones ? " Se abrió la sección de cada grado ({$secciones})." : '';
 
         return redirect()->route('periodos.show', $periodo)->with('ok', "Se creó el año {$periodo->nombre}.{$extra} Ahora crea su estructura: semestres, cortes y componentes.");
+    }
+
+    /** Abrir año: el siguiente a partir del más reciente, en una sola pantalla (App\Servicios\Academico\AperturaAnio). */
+    public function abrir(Request $request, AperturaAnio $apertura)
+    {
+        $origen = $request->filled('desde') ? PeriodoLectivo::findOrFail($request->integer('desde')) : $apertura->origenSugerido();
+        if (! $origen) {
+            return redirect()->route('periodos.create')->with('aviso', 'Aún no hay un año con calendario del cual partir: crea el primero.');
+        }
+
+        return view('academico.periodos.abrir', [
+            'origen' => $origen,
+            'p' => $apertura->propuesta($origen),
+            'anios' => PeriodoLectivo::whereHas('semestres')->orderByDesc('fecha_inicio')->pluck('nombre', 'id'),
+        ]);
+    }
+
+    public function abrirGuardar(AbrirAnioRequest $request, AperturaAnio $apertura)
+    {
+        $origen = PeriodoLectivo::findOrFail($request->integer('origen_id'));
+        $r = $apertura->abrir($origen, $request->datos());
+
+        $partes = array_filter([
+            "{$r['secciones']} secciones",
+            $r['clases'] ? "{$r['clases']} clases" : null,
+            "{$r['guias']} guías",
+            $r['tarifas'] ? 'los precios' : null,
+            $r['actividades'] ? "{$r['actividades']} ".($r['actividades'] === 1 ? 'actividad' : 'actividades') : null,
+            $r['alumnos'] ? "{$r['alumnos']} alumnos reinscritos" : null,
+        ]);
+
+        return redirect()->route('periodos.show', $r['periodo'])
+            ->with('ok', "Se abrió {$r['periodo']->nombre} con ".implode(', ', $partes).'.');
     }
 
     public function show(PeriodoLectivo $periodo)
